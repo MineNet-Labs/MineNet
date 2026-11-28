@@ -38,18 +38,17 @@ export type Section =
   | "leave"
   | "incidents"
   | "site-reports"
-  | "notifications"
   | "settings"
   | "support";
 
-const ALL: Section[] = ["", "mining-sites", "mine-shafts", "extraction-records", "mineral-lots", "marketplace", "inspections", "workers", "licence", "documents", "payments", "financing", "insurance", "reports", "team", "approvals", "attendance", "payroll", "leave", "incidents", "site-reports", "notifications", "settings", "support"];
+const ALL: Section[] = ["", "mining-sites", "mine-shafts", "extraction-records", "mineral-lots", "marketplace", "inspections", "workers", "licence", "documents", "payments", "financing", "insurance", "reports", "team", "approvals", "attendance", "payroll", "leave", "incidents", "site-reports", "settings", "support"];
 
 export const ACCESS: Record<Role, Section[]> = {
   Owner: ALL,
   // Runs the sites day to day: production, lots, inspections, custody and crews.
-  "Site manager": ["", "approvals", "mining-sites", "mine-shafts", "extraction-records", "mineral-lots", "inspections", "workers", "attendance", "incidents", "site-reports", "documents", "notifications", "settings", "support"],
+  "Site manager": ["", "approvals", "mining-sites", "mine-shafts", "extraction-records", "mineral-lots", "inspections", "workers", "attendance", "incidents", "site-reports", "documents", "settings", "support"],
   // People and pay: workers, salaries and their documents.
-  HR: ["", "workers", "attendance", "payroll", "leave", "payments", "documents", "notifications", "settings", "support"],
+  HR: ["", "workers", "attendance", "payroll", "leave", "payments", "documents", "settings", "support"],
 };
 
 export const ROLE_INFO: Record<Role, string> = {

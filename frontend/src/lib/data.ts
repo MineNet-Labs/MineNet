@@ -4,6 +4,7 @@
 
 import { chainSeed, type OfferMsg } from "./chain";
 import { supplySeed } from "./supplyData";
+import { complianceSeed } from "./complianceData";
 import { teamSeed, approvalSeed } from "./roles";
 import { peopleSeed } from "./people";
 export * from "./people";
@@ -356,6 +357,8 @@ export const seed = {
   ...chainSeed,
 
   ...supplySeed,
+
+  ...complianceSeed,
 
   ...peopleSeed,
 

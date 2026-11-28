@@ -77,7 +77,7 @@ export function PortalTopbar({
                 );
               })}
               {notices.length === 0 && <p className="px-3 py-3 text-sm text-ink/60">No notifications.</p>}
-              <Link href={`${home}/notifications`} onClick={close} className="mt-1 block border-t border-gray-100 px-3 pt-2.5 pb-1.5 text-center text-sm font-medium text-accent hover:underline">See all notifications</Link>
+              {unread > 0 && <button onClick={() => (update((s) => ({ notices: s.notices.map((n) => (n.audience === audience ? { ...n, read: true } : n)) })), close())} className="mt-1 block w-full border-t border-gray-100 px-3 pt-2.5 pb-1.5 text-center text-sm font-medium text-accent hover:underline">Mark all as read</button>}
             </>
           )}
         </Popover>
@@ -101,6 +101,8 @@ export function PortalTopbar({
                 <p className="px-3 pt-1 pb-1 text-[11px] font-medium tracking-wide text-ink/50 uppercase">Demo: other portals</p>
                 <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/miner"))}>Miner portal</MenuItem>
                 <MenuItem icon={IconUmbrella} onClick={() => (close(), router.push("/insurer"))}>Insurer portal</MenuItem>
+                {home !== "/supply" && <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/supply"))}>Supply chain portal</MenuItem>}
+                {home !== "/compliance" && <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/compliance"))}>Compliance portal</MenuItem>}
                 <MenuItem
                   icon={IconRefresh}
                   onClick={async () => {

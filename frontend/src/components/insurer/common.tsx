@@ -33,7 +33,6 @@ export const insurerNav: NavItem[] = [
   { label: "Clients", href: "/insurer/clients", icon: IconBuildingCommunity },
   { label: "Risk & Exposure", href: "/insurer/risk", icon: IconMapPin },
   { label: "Reports", href: "/insurer/reports", icon: IconChartBar },
-  { label: "Notifications", href: "/insurer/notifications", icon: IconBell },
 ];
 
 export const policyTone: Record<PolicyStatus, BadgeTone> = { Requested: "blue", Quoted: "pending", Active: "success", Expired: "neutral", Declined: "danger" };
@@ -92,7 +91,7 @@ export function InsurerTopbar() {
                 );
               })}
               {notices.length === 0 && <p className="px-3 py-3 text-sm text-ink/60">No notifications.</p>}
-              <Link href="/insurer/notifications" onClick={close} className="mt-1 block border-t border-gray-100 px-3 pt-2.5 pb-1.5 text-center text-sm font-medium text-accent hover:underline">See all notifications</Link>
+              {unread > 0 && <button onClick={() => (update((s) => ({ notices: s.notices.map((n) => (n.audience === insurerAudience(me.id) ? { ...n, read: true } : n)) })), close())} className="mt-1 block w-full border-t border-gray-100 px-3 pt-2.5 pb-1.5 text-center text-sm font-medium text-accent hover:underline">Mark all as read</button>}
             </>
           )}
         </Popover>
@@ -115,6 +114,7 @@ export function InsurerTopbar() {
               <div className="mt-1 border-t border-gray-100 pt-1">
                 <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/miner"))}>Miner portal (demo)</MenuItem>
                 <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/supply"))}>Supply chain portal (demo)</MenuItem>
+                <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/compliance"))}>Compliance portal (demo)</MenuItem>
                 <MenuItem
                   icon={IconRefresh}
                   onClick={async () => {

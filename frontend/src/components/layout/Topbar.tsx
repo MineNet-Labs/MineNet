@@ -156,9 +156,11 @@ export function Topbar() {
                   </Link>
                 );
               })}
-              <Link href="/miner/notifications" onClick={close} className="mt-1 block border-t border-gray-100 px-3 pt-2.5 pb-1.5 text-center text-sm font-medium text-accent hover:underline">
-                See all notifications
-              </Link>
+              {unread > 0 && (
+                <button onClick={() => (update((s) => ({ notices: s.notices.map((n) => (isMinerNotice(n) ? { ...n, read: true } : n)) })), close())} className="mt-1 block w-full border-t border-gray-100 px-3 pt-2.5 pb-1.5 text-center text-sm font-medium text-accent hover:underline">
+                  Mark all as read
+                </button>
+              )}
             </>
           )}
         </Popover>
@@ -198,6 +200,7 @@ export function Topbar() {
               ))}
               <MenuItem icon={IconUmbrella} onClick={() => (close(), router.push("/insurer"))}>Insurer portal (demo)</MenuItem>
               <MenuItem icon={IconTruck} onClick={() => (close(), router.push("/supply"))}>Supply chain portal (demo)</MenuItem>
+              <MenuItem icon={IconTruck} onClick={() => (close(), router.push("/compliance"))}>Compliance portal (demo)</MenuItem>
               <div className="border-t border-gray-100 pt-1">
                 <MenuItem icon={IconUser} onClick={() => (close(), router.push("/miner/settings"))}>Settings</MenuItem>
                 <MenuItem icon={IconHeadphones} onClick={() => (close(), router.push("/miner/support"))}>Help & support</MenuItem>
