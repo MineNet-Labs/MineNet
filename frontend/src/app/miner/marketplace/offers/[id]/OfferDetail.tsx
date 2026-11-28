@@ -10,6 +10,7 @@ import { acceptOffer } from "@/components/chain-forms";
 import { fmtKg, fmtNum, today } from "@/lib/data";
 import { orgCanAct, priceGuidance } from "@/lib/domain";
 import { update, useStore } from "@/lib/store";
+import { Split } from "@/components/Split";
 
 export function OfferDetail() {
   const { id } = useParams<{ id: string }>();
@@ -71,7 +72,7 @@ export function OfferDetail() {
         }
       />
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_380px]">
+      <Split cols="xl:grid-cols-[1fr_380px]">
         <Card className="p-5">
           <CardTitle icon={IconMessage} iconClass="text-[#1F5B3A]">Negotiation</CardTitle>
           <ol className="mt-5 space-y-3">
@@ -162,7 +163,7 @@ export function OfferDetail() {
             </Card>
           )}
         </div>
-      </div>
+      </Split>
     </>
   );
 }

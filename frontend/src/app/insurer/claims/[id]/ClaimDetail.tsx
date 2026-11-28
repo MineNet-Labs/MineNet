@@ -10,6 +10,7 @@ import { claimTone, useInsurer } from "@/components/insurer/common";
 import { ClaimDecisionModal } from "@/components/insurer/forms";
 import { fmtNum } from "@/lib/data";
 import { lotCustody, lotTimeline } from "@/lib/domain";
+import { Split } from "@/components/Split";
 
 export function ClaimDetail() {
   const { id } = useParams<{ id: string }>();
@@ -41,7 +42,7 @@ export function ClaimDetail() {
         }
       />
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_380px]">
+      <Split cols="xl:grid-cols-[1fr_380px]">
         <div className="space-y-5">
           <Card className="p-5">
             <CardTitle icon={IconAlertTriangle} iconClass="text-danger">Claim</CardTitle>
@@ -84,7 +85,7 @@ export function ClaimDetail() {
             </ul>
           </Card>
         </div>
-      </div>
+      </Split>
       {decide !== null && <ClaimDecisionModal claim={c} approve={decide} onClose={() => setDecide(null)} />}
     </>
   );

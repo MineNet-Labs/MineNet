@@ -20,6 +20,7 @@ import { Card, CardTitle, PageHeader, PrimaryButton, StatusBadge, toast, type Ba
 import { today, type OrgStatus } from "@/lib/data";
 import { daysUntil, licenceState, orgCanAct, makeNotice, type LicenceState } from "@/lib/domain";
 import { update, useStore } from "@/lib/store";
+import { Split } from "@/components/Split";
 
 const orgTone: Record<OrgStatus, BadgeTone> = { Validated: "success", Pending: "pending", Suspended: "danger" };
 const licTone: Record<LicenceState, BadgeTone> = { Valid: "success", Expiring: "pending", Expired: "danger" };
@@ -69,7 +70,7 @@ export default function LicencePage() {
         }
       />
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1.3fr_1fr]">
+      <Split cols="xl:grid-cols-[1.3fr_1fr]">
         <Card className="p-5">
           <div className="flex items-start justify-between gap-4">
             <CardTitle icon={IconBuildingBank} iconClass="text-[#1F5B3A]">Organisation validation</CardTitle>
@@ -180,7 +181,7 @@ export default function LicencePage() {
             </div>
           </Card>
         </div>
-      </div>
+      </Split>
 
       <Card className="pt-5">
         <div className="flex flex-wrap items-center justify-between gap-3 px-5">

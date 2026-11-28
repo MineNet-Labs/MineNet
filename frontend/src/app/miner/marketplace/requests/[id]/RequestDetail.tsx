@@ -10,6 +10,7 @@ import { MakeOfferModal } from "@/components/forms";
 import { fmtKg } from "@/lib/data";
 import { orgCanAct } from "@/lib/domain";
 import { siteName, useStore } from "@/lib/store";
+import { Split } from "@/components/Split";
 
 export function RequestDetail() {
   const { id } = useParams<{ id: string }>();
@@ -33,7 +34,7 @@ export function RequestDetail() {
         actions={<PrimaryButton icon={IconSend2} disabled={!orgCanAct(state)} onClick={() => setOffering(true)} className="disabled:opacity-50">Make offer</PrimaryButton>}
       />
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_380px]">
+      <Split cols="xl:grid-cols-[1fr_380px]">
         <div className="space-y-5">
           <Card className="p-5">
             <CardTitle icon={IconShoppingCart} iconClass="text-[#1F5B3A]">Request</CardTitle>
@@ -97,7 +98,7 @@ export function RequestDetail() {
             </ul>
           )}
         </Card>
-      </div>
+      </Split>
 
       {offering && <MakeOfferModal request={req} onClose={() => setOffering(false)} />}
     </>

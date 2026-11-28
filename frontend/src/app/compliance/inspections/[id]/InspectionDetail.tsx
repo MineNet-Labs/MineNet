@@ -11,6 +11,7 @@ import { CompleteInspectionModal } from "@/components/compliance/forms";
 import { downloadFile } from "@/lib/csv";
 import { useStore } from "@/lib/store";
 import { facilityName, setInspection } from "@/lib/compliance";
+import { Split } from "@/components/Split";
 
 const CHECKLIST: Record<string, string[]> = {
   "Site Audit": ["Mining licence valid and displayed", "Production register up to date", "Worker register and PPE", "Tagging of lots at the pit"],
@@ -55,7 +56,7 @@ export function InspectionDetail() {
         }
       />
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_380px]">
+      <Split cols="xl:grid-cols-[1fr_380px]">
         <div className="min-w-0 space-y-5">
           <Card className="p-5">
             <CardTitle icon={IconClipboardCheck} iconClass="text-accent">Inspection</CardTitle>
@@ -88,7 +89,7 @@ export function InspectionDetail() {
             <p className="mt-4 text-sm text-ink/60">Facility not found.</p>
           )}
         </Card>
-      </div>
+      </Split>
 
       {recording && <CompleteInspectionModal inspection={i} onClose={() => setRecording(false)} />}
     </>

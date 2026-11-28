@@ -115,6 +115,7 @@ export function InsurerTopbar() {
                 <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/miner"))}>Miner portal (demo)</MenuItem>
                 <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/supply"))}>Supply chain portal (demo)</MenuItem>
                 <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/compliance"))}>Compliance portal (demo)</MenuItem>
+                <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/trade"))}>Trade & Commerce portal (demo)</MenuItem>
                 <MenuItem
                   icon={IconRefresh}
                   onClick={async () => {

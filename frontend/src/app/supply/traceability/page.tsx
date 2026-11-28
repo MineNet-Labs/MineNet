@@ -9,6 +9,7 @@ import { MineralThumb } from "@/components/ui";
 import { downloadFile } from "@/lib/csv";
 import { useStore } from "@/lib/store";
 import { traceLot } from "@/lib/supply";
+import { Split } from "@/components/Split";
 
 const ICON: Record<string, TablerIcon> = { mining: IconPick, logistics: IconTruck, processing: IconSettings, refinery: IconBuildingFactory2, export: IconShip };
 
@@ -69,12 +70,12 @@ export default function TraceabilityPage() {
             })}
           </div>
 
-          <div className="grid items-start gap-5 xl:grid-cols-[420px_1fr]">
+          <Split cols="xl:grid-cols-[420px_1fr]">
         <div className="min-w-0 space-y-5">
               <Card className="p-5">
                 <CardTitle icon={IconBox} iconClass="text-accent">Mineral Details</CardTitle>
                 <div className="mt-4 flex items-center gap-4">
-                  <MineralThumb size={52} />
+                  <MineralThumb size={52} mineral={t.mineral} />
                   <div>
                     <p className="font-semibold">{t.id}</p>
                     <StatusBadge tone={t.complete ? "success" : "pending"} icon={t.complete ? IconCheck : IconClock}>{t.complete ? "Exported" : t.stages.find((s) => !s.done)?.label}</StatusBadge>
@@ -117,6 +118,20 @@ export default function TraceabilityPage() {
                   <div><b className={`block text-2xl font-semibold ${t.discrepancies ? "text-danger" : ""}`}>{t.discrepancies}</b><span className="text-sm text-ink/70">Discrepancies</span></div>
                 </div>
               </Card>
+              <Card className="p-5">
+                <CardTitle icon={IconFileText} iconClass="text-accent">Export Documents</CardTitle>
+                <ul className="mt-4 space-y-3">
+                  {docs.map((d) => (
+                    <li key={d.name} className="flex items-center justify-between gap-3 rounded-2xl border border-gray-100 p-3">
+                      <span><b className="block font-medium">{d.name}</b><span className="text-xs text-ink/60">{d.ref} · PDF · {d.size}</span></span>
+                      <button aria-label={`Download ${d.name}`} onClick={() => (downloadFile(`${d.ref}.txt`, `${d.name}\nReference: ${d.ref}\nLot: ${t.id}\nMineral: ${t.mineral}\nOrigin: ${t.origin}`), toast(`${d.name} downloaded`))} className="grid size-9 place-items-center rounded-full border border-gray-200 hover:bg-page">
+                        <IconDownload className="size-4" />
+                      </button>
+                    </li>
+                  ))}
+                  {docs.length === 0 && <li className="text-sm text-ink/60">Documents appear once the lot is declared for export.</li>}
+                </ul>
+              </Card>
         </div>
         <div className="min-w-0 space-y-5">
               <Card className="p-5">
@@ -137,22 +152,8 @@ export default function TraceabilityPage() {
                   })}
                 </ol>
               </Card>
-              <Card className="p-5">
-                <CardTitle icon={IconFileText} iconClass="text-accent">Export Documents</CardTitle>
-                <ul className="mt-4 space-y-3">
-                  {docs.map((d) => (
-                    <li key={d.name} className="flex items-center justify-between gap-3 rounded-2xl border border-gray-100 p-3">
-                      <span><b className="block font-medium">{d.name}</b><span className="text-xs text-ink/60">{d.ref} · PDF · {d.size}</span></span>
-                      <button aria-label={`Download ${d.name}`} onClick={() => (downloadFile(`${d.ref}.txt`, `${d.name}\nReference: ${d.ref}\nLot: ${t.id}\nMineral: ${t.mineral}\nOrigin: ${t.origin}`), toast(`${d.name} downloaded`))} className="grid size-9 place-items-center rounded-full border border-gray-200 hover:bg-page">
-                        <IconDownload className="size-4" />
-                      </button>
-                    </li>
-                  ))}
-                  {docs.length === 0 && <li className="text-sm text-ink/60">Documents appear once the lot is declared for export.</li>}
-                </ul>
-              </Card>
         </div>
-      </div>
+      </Split>
         </>
       )}
     </>

@@ -9,6 +9,7 @@ import { CRUMB, RefLink, caseTone } from "@/components/compliance/common";
 import { ScheduleInspectionModal } from "@/components/compliance/forms";
 import { useStore } from "@/lib/store";
 import { facilityName, type CoCase } from "@/lib/compliance";
+import { Split } from "@/components/Split";
 
 const STAGES: { key: CoCase["stage"]; icon: typeof IconPick; label: string }[] = [
   { key: "Mining Origin", icon: IconPick, label: "Mining Origin" },
@@ -61,7 +62,7 @@ export default function ComplianceOverview() {
         ))}
       </Card>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_380px]">
+      <Split cols="xl:grid-cols-[1fr_380px]">
         <div className="min-w-0 space-y-5">
           <Card className="pt-5">
             <div className="px-5"><CardTitle icon={IconAlertTriangle} iconClass="text-accent" action={<ViewAll href="/compliance/cases" />}>Priority Review Queue</CardTitle></div>
@@ -137,7 +138,7 @@ export default function ComplianceOverview() {
             </div>
           </Card>
         </div>
-      </div>
+      </Split>
 
       {open && <ScheduleInspectionModal onClose={() => setOpen(false)} />}
     </>

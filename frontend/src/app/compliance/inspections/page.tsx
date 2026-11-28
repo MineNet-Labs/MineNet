@@ -12,6 +12,7 @@ import { CompleteInspectionModal, ScheduleInspectionModal } from "@/components/c
 import { fmtInputDate } from "@/lib/domain";
 import { useStore } from "@/lib/store";
 import { facilityName, setInspection, type CoInspection } from "@/lib/compliance";
+import { Split } from "@/components/Split";
 
 const TABS = [
   { key: "Inspection Queue", icon: IconClipboardCheck },
@@ -47,7 +48,7 @@ export default function InspectionQueuePage() {
         <StatCard icon={IconClock} tone="gray" label="Overdue Inspections" value={n("Overdue")} delta="+1%" note="vs last month" spark={[1, 2, 2, 3, 2, 3, 3]} />
       </div>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_340px]">
+      <Split cols="xl:grid-cols-[1fr_340px]">
         <div className="min-w-0 space-y-5">
           <Card className="pt-3">
             <div className="flex flex-wrap gap-2 border-b border-gray-100 px-5">
@@ -159,7 +160,7 @@ export default function InspectionQueuePage() {
           <Card className="p-5">
             <CardTitle icon={IconCalendarEvent} iconClass="text-[#1F5B3A]" action={<button onClick={() => setTab("Calendar")} className="text-[15px] text-accent hover:underline">View Calendar →</button>}>Upcoming Inspections</CardTitle>
             <ul className="mt-4 space-y-3 border-l-2 border-gray-100 pl-4 text-sm">
-              {open.slice(0, 3).map((i) => (
+              {open.slice(0, 5).map((i) => (
                 <li key={i.id} className="relative flex items-center justify-between gap-3">
                   <i className="absolute top-1.5 -left-[21px] size-2.5 rounded-full bg-[#1F5B3A]" />
                   <Link href={`/compliance/inspections/${i.id}`} className="hover:text-[#1F5B3A]"><b className="block font-medium">{i.due} – {i.time}</b>{facilityName(s, i.facilityId)}</Link>
@@ -169,7 +170,7 @@ export default function InspectionQueuePage() {
             </ul>
           </Card>
         </div>
-      </div>
+      </Split>
 
       {modal === "new" && <ScheduleInspectionModal onClose={() => setModal(null)} />}
       {modal && typeof modal === "object" && "result" in modal && <CompleteInspectionModal inspection={modal.result} onClose={() => setModal(null)} />}

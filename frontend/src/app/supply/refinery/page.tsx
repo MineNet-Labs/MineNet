@@ -9,6 +9,7 @@ import { StartRefiningModal } from "@/components/supply/forms";
 import { downloadCSV } from "@/lib/csv";
 import { useStore } from "@/lib/store";
 import { advanceRefining, type RefBatch } from "@/lib/supply";
+import { Split } from "@/components/Split";
 
 export default function RefineryPage() {
   const refinery = useStore((s) => s.refinery);
@@ -24,7 +25,7 @@ export default function RefineryPage() {
     <>
       <PageHeader title="Refinery" subtitle="Manage refinery intake, refining operations and outputs." actions={<><DateRange label="Last 30 days" /><PrimaryButton icon={IconPlus} onClick={() => setModal("start")}>Start batch</PrimaryButton></>} />
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_440px]">
+      <Split cols="xl:grid-cols-[1fr_440px]">
         <div className="min-w-0 space-y-5">
           <Card className="p-5">
             <CardTitle icon={IconBuildingFactory2} iconClass="text-accent">Refinery Workflow</CardTitle>
@@ -99,7 +100,7 @@ export default function RefineryPage() {
             />
           </div>
         </div>
-      </div>
+      </Split>
 
       {modal === "start" && <StartRefiningModal onClose={() => setModal(null)} />}
       {modal && typeof modal === "object" && (

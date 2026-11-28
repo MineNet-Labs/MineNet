@@ -11,6 +11,7 @@ import { CRUMB, caseTone } from "@/components/compliance/common";
 import type { AppData } from "@/lib/data";
 import { useStore } from "@/lib/store";
 import { traceLot } from "@/lib/supply";
+import { Split } from "@/components/Split";
 
 const ICON: Record<string, TablerIcon> = { mining: IconPick, logistics: IconTruck, processing: IconSettings, refinery: IconBuildingFactory2, export: IconShip };
 
@@ -66,7 +67,7 @@ export default function AuditPage() {
     <>
       <PageHeader crumb={CRUMB} title="Audit & Traceability" subtitle="Verify the complete history of any mineral across the supply chain." actions={<><DateRange label="Jun 29, 2025 – Jul 29, 2025" /><PrimaryButton icon={IconPlus} onClick={() => box.current?.focus()}>Track Mineral Lot</PrimaryButton></>} />
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_340px]">
+      <Split cols="xl:grid-cols-[1fr_340px]">
         <div className="min-w-0 space-y-5">
           <Card className="p-5">
             <form className="flex gap-3" onSubmit={(e) => (e.preventDefault(), go(input))}>
@@ -102,7 +103,7 @@ export default function AuditPage() {
                 </div>
                 <div className="mt-5 grid gap-5 md:grid-cols-2">
                   <div className="flex gap-4 rounded-2xl border border-gray-100 p-4">
-                    <MineralThumb size={88} />
+                    <MineralThumb size={88} mineral={t.mineral} />
                     <dl className="flex-1 space-y-1.5 text-sm">
                       <p className="font-semibold">Mineral Details</p>
                       {[["Mineral ID", t.id], ["Mineral Type", t.mineral], ["Quantity", `${t.qtyKg} kg`], ["Origin", t.origin]].map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-ink/60">{k}</dt><dd className="font-medium">{v}</dd></div>)}
@@ -161,14 +162,14 @@ export default function AuditPage() {
             </Card>
             <Card className="p-5">
               <CardTitle icon={IconLink} iconClass="text-accent">Related Records</CardTitle>
-              <div className="mt-4 grid grid-cols-2 gap-3 text-center text-xs">
+              <div className="mt-3 divide-y divide-gray-100 text-sm">
                 {[["Shipment", t.ship.length, IconTruck], ["Processing Batch", t.batch ? 1 : 0, IconSettings], ["Refinery Batch", t.ref ? 1 : 0, IconBuildingFactory2], ["Export Declaration", t.decl ? 1 : 0, IconShip]].map(([label, n, Icon]) => {
                   const I = Icon as TablerIcon;
                   return (
-                    <div key={label as string} className="rounded-2xl border border-gray-100 p-2.5">
-                      <I className="mx-auto size-5 text-[#1F5B3A]" />
-                      <b className="block text-base font-semibold">{n as number}</b>
-                      {label as string}
+                    <div key={label as string} className="flex items-center gap-3 py-2">
+                      <I className="size-5 text-[#1F5B3A]" />
+                      <span className="flex-1">{label as string}</span>
+                      <b className="font-semibold">{n as number}</b>
                     </div>
                   );
                 })}
@@ -182,7 +183,7 @@ export default function AuditPage() {
             <Card className="p-5">
               <CardTitle icon={IconShieldCheck} iconClass="text-accent">Compliance Status</CardTitle>
               <div className="mt-4 flex flex-wrap items-center gap-5">
-                <Donut size={120} thickness={14} segments={[{ value: compliant || 0.001, color: GREEN }, { value: 100 - compliant || 0.001, color: "#E5E7EB" }]}>
+                <Donut size={100} thickness={12} segments={[{ value: compliant || 0.001, color: GREEN }, { value: 100 - compliant || 0.001, color: "#E5E7EB" }]}>
                   <span><b className="block text-xl font-semibold">{compliant}%</b><span className="text-xs text-ink/60">Compliant</span></span>
                 </Donut>
                 <ul className="space-y-2 text-sm">
@@ -192,7 +193,7 @@ export default function AuditPage() {
             </Card>
           </div>
         )}
-      </div>
+      </Split>
     </>
   );
 }

@@ -11,6 +11,7 @@ import { DonutLegend, ShareBars, TH } from "@/components/supply/common";
 import { REPORTS, REPORT_MONTHS } from "@/components/supply/reports";
 import { downloadCSV, downloadFile } from "@/lib/csv";
 import { useStore } from "@/lib/store";
+import { Split } from "@/components/Split";
 
 type Row = (string | number)[];
 
@@ -80,7 +81,7 @@ export function ReportView({ base }: { base: string }) {
         <PrimaryButton icon={IconChartBar} className="ml-auto" onClick={() => (csv(), setReady(true), toast("Report generated"))}>Generate Report</PrimaryButton>
       </Card>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_460px]">
+      <Split cols="xl:grid-cols-[1fr_460px]">
         <div className="min-w-0 space-y-5">
           <Card className="p-5">
             <CardTitle icon={IconChartBar} iconClass="text-accent">{r.splitTitle}</CardTitle>
@@ -147,7 +148,7 @@ export function ReportView({ base }: { base: string }) {
             )}
           </Card>
         </div>
-      </div>
+      </Split>
     </>
   );
 }

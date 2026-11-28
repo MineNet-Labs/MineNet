@@ -9,6 +9,7 @@ import { withConfirm, confirmAction } from "@/components/ui/Confirm";
 import { today } from "@/lib/data";
 import { ROLE_INFO, ACCESS, type Member, type MemberStatus, type Role } from "@/lib/roles";
 import { getState, nextId, update, useStore } from "@/lib/store";
+import { Split } from "@/components/Split";
 
 const statusTone: Record<MemberStatus, BadgeTone> = { Active: "success", Invited: "pending", Disabled: "neutral" };
 const inviteLink = (m: Member) => (typeof window === "undefined" ? "" : `${window.location.origin}/invite/${m.token}`);
@@ -35,7 +36,7 @@ export default function TeamPage() {
     <>
       <PageHeader title="Team" subtitle="Give each site its own manager and invite HR by email. Managers run their site and send hiring, new shafts, site documents and handovers to you for approval." />
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_400px]">
+      <Split cols="xl:grid-cols-[1fr_400px]">
         <Card className="pt-5">
           <div className="px-5"><CardTitle icon={IconUsersGroup} iconClass="text-[#1F5B3A]">Members</CardTitle></div>
           <div className="mt-4 overflow-x-auto px-2 pb-4">
@@ -138,7 +139,7 @@ export default function TeamPage() {
             </p>
           </form>
         </Card>
-      </div>
+      </Split>
 
       <Card className="p-5">
         <CardTitle>What each role can open</CardTitle>

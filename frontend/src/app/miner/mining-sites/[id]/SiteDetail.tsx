@@ -35,6 +35,7 @@ import { AddShaftModal, AddWorkerModal, CreateLotModal, NewRecordModal } from "@
 import { fmtKg, fmtNum } from "@/lib/data";
 import { useStore } from "@/lib/store";
 import { downloadCSV } from "@/lib/csv";
+import { Split } from "@/components/Split";
 
 type Tab = "workers" | "shafts" | "lots" | "records" | "documents";
 
@@ -142,7 +143,7 @@ export function SiteDetail() {
         ))}
       </div>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_380px]">
+      <Split cols="xl:grid-cols-[1fr_380px]">
         <Card className="pt-5">
           <div className="flex items-center justify-between border-b border-gray-100 px-5">
             <div className="flex gap-7">
@@ -221,7 +222,7 @@ export function SiteDetail() {
                   <tbody>
                     {lots.map((l) => (
                       <tr key={l.id} className="border-b border-gray-100">
-                        <td className="px-3 py-3"><span className="flex items-center gap-3 font-medium"><MineralThumb />{l.id}</span></td>
+                        <td className="px-3 py-3"><span className="flex items-center gap-3 font-medium"><MineralThumb mineral={l.mineral} />{l.id}</span></td>
                         <td className="px-3">{l.mineral}</td>
                         <td className="px-3">{fmtKg(l.quantityKg)}</td>
                         <td className="px-3">{l.grade}%</td>
@@ -308,8 +309,21 @@ export function SiteDetail() {
             )}
             <button onClick={() => setTab("documents")} className="mt-4 block w-full text-center text-sm font-medium text-accent hover:underline">Site documents →</button>
           </Card>
+          <Card className="p-5">
+            <CardTitle icon={IconClipboardList}>Latest extraction</CardTitle>
+            <ul className="mt-3 divide-y divide-gray-100 text-sm">
+              {[...records].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, 4).map((r) => (
+                <li key={r.id} className="flex items-center justify-between gap-3 py-2.5">
+                  <span><b className="font-medium">{r.mineral}</b><span className="block text-xs text-ink/60">{r.id} · {r.date}</span></span>
+                  <span className="font-medium">{fmtKg(r.quantityKg)}</span>
+                </li>
+              ))}
+              {records.length === 0 && <li className="py-2.5 text-ink/60">No extraction recorded yet.</li>}
+            </ul>
+            <button onClick={() => setTab("records")} className="mt-3 block w-full text-center text-sm font-medium text-accent hover:underline">All records →</button>
+          </Card>
         </div>
-      </div>
+      </Split>
 
       {modal === "worker" && <AddWorkerModal siteId={site.id} onClose={() => setModal(null)} />}
       {modal === "shaft" && <AddShaftModal siteId={site.id} onClose={() => setModal(null)} />}

@@ -44,6 +44,7 @@ import type { Access } from "@/lib/data";
 import { siteName, update, useStore } from "@/lib/store";
 import { downloadCSV } from "@/lib/csv";
 import { useQueryParam } from "@/lib/useQueryParam";
+import { Split } from "@/components/Split";
 
 function AccessBadge({ value }: { value: Access }) {
   if (value === "Setup pending") return <StatusBadge tone="pending" icon={IconClock}>{value}</StatusBadge>;
@@ -115,7 +116,7 @@ export default function WorkersPage() {
         )}
       </Card>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_300px]">
+      <Split cols="xl:grid-cols-[1fr_300px]">
         <Card className="px-5 pt-5">
           <div className="flex items-center justify-between border-b border-gray-100 px-2">
             <Tabs
@@ -250,7 +251,7 @@ export default function WorkersPage() {
             </p>
           </Card>
         </div>
-      </div>
+      </Split>
 
       {open && <AddWorkerModal onClose={() => setOpen(false)} />}
     </>

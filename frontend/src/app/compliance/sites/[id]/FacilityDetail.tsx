@@ -11,6 +11,7 @@ import { caseTone, complianceTone, facTone, inspTone } from "@/components/compli
 import { FacilityStatusModal, ScheduleInspectionModal } from "@/components/compliance/forms";
 import { useStore } from "@/lib/store";
 import type { FacilityStatus } from "@/lib/compliance";
+import { Split } from "@/components/Split";
 
 export function FacilityDetail() {
   const { id } = useParams<{ id: string }>();
@@ -38,7 +39,7 @@ export function FacilityDetail() {
         }
       />
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_380px]">
+      <Split cols="xl:grid-cols-[1fr_380px]">
         <div className="min-w-0 space-y-5">
           <Card className="pt-5">
             <div className="px-5"><CardTitle icon={IconClipboardCheck} iconClass="text-accent">Inspections</CardTitle></div>
@@ -74,7 +75,7 @@ export function FacilityDetail() {
           <div className="mt-4"><Facts cols={2} items={[["Type", f.type], ["Operator", f.operator], ["Licence", f.licence], ["Last audit", f.lastAudit], ["Compliance", <StatusBadge key="c" tone={complianceTone[f.compliance]}>{f.compliance}</StatusBadge>], ["Location", f.location]]} /></div>
           <RwandaMap className="mt-4" height={200} shade={false} live={false} valueLabel="Facility" sites={[{ name: f.name, district: f.location.split(",")[0], lat: f.lat, lng: f.lng, status: f.status === "Operational" ? "active" : "inactive", value: 1 }]} />
         </Card>
-      </div>
+      </Split>
 
       {modal === "inspect" && <ScheduleInspectionModal facilityId={f.id} onClose={() => setModal(null)} />}
       {modal && modal !== "inspect" && <FacilityStatusModal facility={f} status={modal} onClose={() => setModal(null)} />}

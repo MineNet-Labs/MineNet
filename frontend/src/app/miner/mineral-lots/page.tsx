@@ -53,6 +53,7 @@ import { fmtKg, type Lot } from "@/lib/data";
 import { siteName, useStore, useMe } from "@/lib/store";
 import { downloadCSV } from "@/lib/csv";
 import { useQueryParam } from "@/lib/useQueryParam";
+import { Split } from "@/components/Split";
 
 const mineralChip: Record<string, string> = {
   Gold: "bg-accent-soft text-[#B5551A]",
@@ -131,7 +132,7 @@ export default function MineralLotsPage() {
         <StatCard icon={IconMapPin} tone="green" label="Active Sites" value={sites.filter((s) => s.status === "Active").length} delta="+1" note="from last period" spark={[3, 4, 3.5, 5, 3, 6, 8]} />
       </div>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_394px]">
+      <Split cols="xl:grid-cols-[1fr_394px]">
         <div className="min-w-0 space-y-5">
           <Card className="grid gap-6 p-5 lg:grid-cols-[1fr_280px]">
             <div>
@@ -143,7 +144,7 @@ export default function MineralLotsPage() {
               <ul className="mt-8 space-y-6">
                 {byMineral.map(({ name, pct: p }) => (
                   <li key={name} className="flex items-center gap-4">
-                    <MineralThumb size={44} />
+                    <MineralThumb size={44} mineral={name} />
                     <div className="flex-1 space-y-2">
                       <p className="flex justify-between text-[15px]"><span>{name}</span><span>{p}%</span></p>
                       <Bar value={p} color={mineralColor(name)} />
@@ -176,7 +177,7 @@ export default function MineralLotsPage() {
                   <tbody>
                     {page.map((l) => (
                       <tr key={l.id} className="border-b border-gray-100 last:border-0">
-                        <td className="px-3 py-3"><Link href={`/miner/mineral-lots/${l.id}`} className="flex items-center gap-3 text-[15px] hover:text-[#1F5B3A] hover:underline"><MineralThumb />{l.id}</Link></td>
+                        <td className="px-3 py-3"><Link href={`/miner/mineral-lots/${l.id}`} className="flex items-center gap-3 text-[15px] hover:text-[#1F5B3A] hover:underline"><MineralThumb mineral={l.mineral} />{l.id}</Link></td>
                         <td className="px-3"><span className={`rounded-full px-3 py-1 ${mineralChip[l.mineral] ?? "bg-gray-100"}`}>{l.mineral}</span></td>
                         <td className="px-3">{fmtKg(l.quantityKg)}</td>
                         <td className="px-3">{l.grade}%</td>
@@ -256,7 +257,7 @@ export default function MineralLotsPage() {
           <AnomalyCard limit={4} />
           </div>
         </div>
-      </div>
+      </Split>
 
       {modal === "create" && <CreateLotModal onClose={() => setModal(null)} />}
       {modal === "history" && (

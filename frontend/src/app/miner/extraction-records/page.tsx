@@ -29,6 +29,7 @@ import { NewRecordModal } from "@/components/forms";
 import { fmtNum } from "@/lib/data";
 import { siteName, useStore } from "@/lib/store";
 import { downloadCSV } from "@/lib/csv";
+import { Split } from "@/components/Split";
 
 
 export default function ExtractionRecordsPage() {
@@ -88,7 +89,7 @@ export default function ExtractionRecordsPage() {
         }
       />
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_410px]">
+      <Split cols="xl:grid-cols-[1fr_410px]">
         <Card className="self-start px-5 pt-5">
           <div className="flex items-center justify-between border-b border-gray-100 px-2">
             <Tabs
@@ -132,7 +133,7 @@ export default function ExtractionRecordsPage() {
                 <tbody>
                   {page.map((r) => (
                     <tr key={r.id} className="border-b border-gray-100">
-                      <td className="py-3 pl-3"><span className="flex items-center gap-2"><MineralThumb size={36} />{r.id}</span></td>
+                      <td className="py-3 pl-3"><span className="flex items-center gap-2"><MineralThumb size={36} mineral={r.mineral} />{r.id}</span></td>
                       <td className="px-3"><Link href={`/miner/mining-sites/${r.siteId}`} className="hover:text-[#1F5B3A] hover:underline">{siteName(state, r.siteId)}</Link></td>
                       <td className="px-3">{r.mineral}</td>
                       <td className="px-4">{fmtNum(r.quantityKg)}</td>
@@ -193,7 +194,7 @@ export default function ExtractionRecordsPage() {
             </div>
           </Card>
         </div>
-      </div>
+      </Split>
 
       {open && <NewRecordModal onClose={() => setOpen(false)} />}
     </>

@@ -17,6 +17,7 @@ import { addDays } from "@/lib/domain";
 import { getState, nextId, update, useStore } from "@/lib/store";
 import { ME, type ReportRun } from "@/lib/compliance";
 import type { Schedule } from "@/lib/supply";
+import { Split } from "@/components/Split";
 
 const TABS = ["Overview", "Scheduled Reports", "Report History", "Data Exports"];
 
@@ -80,18 +81,7 @@ export default function ComplianceReportsPage() {
             <StatCard icon={IconClock} tone="gray" label="Avg. Generation Time" value="2.6 hrs" deltaDir="down" delta="-12%" note="vs last month" spark={[5, 4, 4, 3, 3, 2, 2]} />
           </div>
 
-          <div className="grid items-start gap-5 xl:grid-cols-[280px_1fr_300px]">
-            <Card className="p-5">
-              <CardTitle icon={IconLayoutGrid} iconClass="text-accent">Report Catalogue</CardTitle>
-              <ul className="mt-3 divide-y divide-gray-100">
-                {REPORTS.map((r) => (
-                  <li key={r.slug}>
-                    <Link href={`/compliance/reports/${r.slug}`} className="flex items-center gap-3 py-2.5 text-sm hover:text-[#1F5B3A]"><r.icon className="size-5 text-[#1e3a5f]" /><span className="flex-1 font-medium">{r.title}</span><IconChevronRight className="size-4" /></Link>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-
+          <Split cols="xl:grid-cols-[1fr_320px]">
             <div className="min-w-0 space-y-5">
               <Card className="p-5">
                 <CardTitle icon={IconChartBar} iconClass="text-accent">Report Trends</CardTitle>
@@ -99,7 +89,7 @@ export default function ComplianceReportsPage() {
                   <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-full bg-[#1F5B3A]" />Downloads</span>
                   <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-full bg-accent" />Report requests</span>
                 </div>
-                <GroupedBars height={200} live={false} labels={["Feb", "Mar", "Apr", "May", "Jun", "Jul"]} names={["Downloads", "Report requests"]} series={[{ color: GREEN, values: [10, 11, 13, 11, 15, downloads % 20 || 12] }, { color: ORANGE, values: [10, 12, 13, 13, 17, s.reportRuns.length + 12] }]} />
+                <GroupedBars height={130} live={false} labels={["Feb", "Mar", "Apr", "May", "Jun", "Jul"]} names={["Downloads", "Report requests"]} series={[{ color: GREEN, values: [10, 11, 13, 11, 15, downloads % 20 || 12] }, { color: ORANGE, values: [10, 12, 13, 13, 17, s.reportRuns.length + 12] }]} />
               </Card>
               <Card className="pt-5">
                 <div className="px-5"><CardTitle icon={IconFileText} iconClass="text-accent" action={<button onClick={() => setTab("Report History")} className="text-[15px] text-accent hover:underline">View All →</button>}>Recent Reports</CardTitle></div>
@@ -108,6 +98,16 @@ export default function ComplianceReportsPage() {
             </div>
 
             <div className="min-w-0 space-y-5">
+              <Card className="p-5">
+                <CardTitle icon={IconLayoutGrid} iconClass="text-accent">Report Catalogue</CardTitle>
+                <ul className="mt-3 divide-y divide-gray-100">
+                  {REPORTS.map((r) => (
+                    <li key={r.slug}>
+                      <Link href={`/compliance/reports/${r.slug}`} className="flex items-center gap-3 py-2.5 text-sm hover:text-[#1F5B3A]"><r.icon className="size-5 text-[#1e3a5f]" /><span className="flex-1 font-medium">{r.title}</span><IconChevronRight className="size-4" /></Link>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
               <Card className="bg-primary-soft/50 p-5">
                 <CardTitle icon={IconBulb} iconClass="text-[#1F5B3A]">Quick Insights</CardTitle>
                 <ul className="mt-4 space-y-4 text-sm">
@@ -122,7 +122,7 @@ export default function ComplianceReportsPage() {
                 <button onClick={() => setModal("schedule")} className="mt-4 flex w-full items-center justify-center gap-2 rounded-full border border-accent py-2.5 font-medium text-accent hover:bg-accent-soft"><IconCalendarEvent className="size-5" /> Set Schedule</button>
               </Card>
             </div>
-          </div>
+          </Split>
         </>
       )}
 

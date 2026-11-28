@@ -1,4 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
+import { PHOTOS, mineralPhoto } from "@/lib/images";
 import {
   IconArrowDown as ArrowDown,
   IconArrowRight as ArrowRight,
@@ -227,25 +229,14 @@ export function PageHeader({
 
 /* ---------------------------------------------------------- thumbnails */
 
-/** Placeholder mineral image; replace with exported Figma assets. */
-export function MineralThumb({ size = 32 }: { size?: number }) {
-  return (
-    <span className="inline-grid shrink-0 place-items-center rounded-full bg-[#efe9df]" style={{ width: size, height: size }}>
-      <span
-        className="rounded-[40%] bg-[radial-gradient(circle_at_35%_35%,#f4d27a,#b88a2c_60%,#6b5326)]"
-        style={{ width: size * 0.62, height: size * 0.45 }}
-      />
-    </span>
-  );
+/** Small round photo of a mineral. */
+export function MineralThumb({ size = 32, mineral = "Gold" }: { size?: number; mineral?: string }) {
+  return <Image src={mineralPhoto(mineral, 120)} alt={mineral} width={size} height={size} className="shrink-0 rounded-full object-cover" style={{ width: size, height: size }} />;
 }
 
-/** Placeholder site photo. */
+/** Small photo of a mine site. */
 export function SiteThumb({ className = "h-8 w-12" }: { className?: string }) {
-  return (
-    <span
-      className={`block shrink-0 rounded-md bg-[linear-gradient(160deg,#7a9a6b_0%,#a8754a_45%,#c98a55_70%,#6d4a2f_100%)] ${className}`}
-    />
-  );
+  return <Image src={PHOTOS.site} alt="" width={96} height={64} className={`shrink-0 rounded-md object-cover ${className}`} />;
 }
 
 export function Initials({ name, className = "" }: { name: string; className?: string }) {

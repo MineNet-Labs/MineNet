@@ -11,6 +11,7 @@ import { UploadDocModal } from "@/components/compliance/forms";
 import { downloadFile } from "@/lib/csv";
 import { useStore } from "@/lib/store";
 import { DOC_CATEGORIES, daysLeft, setDoc, type CoDoc, type CoDocStatus } from "@/lib/compliance";
+import { Split } from "@/components/Split";
 
 const FILTERS: ("All" | CoDocStatus)[] = ["All", "Verified", "Pending Review", "Expired", "Archived"];
 const typeTone = { Certificate: "success", Report: "blue", Declaration: "pending", Licence: "info", Record: "neutral" } as const;
@@ -49,7 +50,7 @@ export default function DocumentsPage() {
         <StatCard icon={IconStack2} tone="gray" label="Compliance Rate" value={`${Math.round((verified / Math.max(1, docs.length)) * 100)}%`} deltaDir="none" delta="" note="verified" spark={[4, 4, 5, 5, 5, 6, 6]} />
       </div>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[270px_1fr]">
+      <Split cols="xl:grid-cols-[270px_1fr]">
         <div className="min-w-0 space-y-5">
           <Card className="p-5">
             <CardTitle icon={IconFolder} iconClass="text-accent">Document Categories</CardTitle>
@@ -152,7 +153,7 @@ export default function DocumentsPage() {
             <Pagination {...pager} noun="documents" />
           </Card>
         </div>
-      </div>
+      </Split>
 
       <div className="grid items-start gap-5 xl:grid-cols-2">
         <Card className="p-5">

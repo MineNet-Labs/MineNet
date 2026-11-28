@@ -10,6 +10,7 @@ import { Pri, verTone } from "@/components/compliance/common";
 import { DecisionModal } from "@/components/compliance/forms";
 import { useStore } from "@/lib/store";
 import { setVerification } from "@/lib/compliance";
+import { Split } from "@/components/Split";
 
 export function VerificationDetail() {
   const { id } = useParams<{ id: string }>();
@@ -40,7 +41,7 @@ export function VerificationDetail() {
       />
       {open && !allChecked && <p className="pl-2 text-sm text-accent">Mark every check before approving.</p>}
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_380px]">
+      <Split cols="xl:grid-cols-[1fr_380px]">
         <Card className="p-5">
           <CardTitle icon={IconListCheck} iconClass="text-accent">Checks</CardTitle>
           <ul className="mt-4 space-y-2">
@@ -66,7 +67,7 @@ export function VerificationDetail() {
           <div className="mt-4"><Facts cols={2} items={[["Type", v.type], ["Related", v.ref], ["Submitted by", v.submittedBy], ["Submitted", v.submitted], ["Priority", <Pri key="p" p={v.priority} />], ["Decided", v.decided ?? "—"]]} /></div>
           <Link href={`/compliance/audit?lot=${v.ref}`} className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline"><IconRoute className="size-4" /> Audit trail for {v.ref}</Link>
         </Card>
-      </div>
+      </Split>
 
       {decide !== null && <DecisionModal record={v} approve={decide} onClose={() => setDecide(null)} />}
     </>

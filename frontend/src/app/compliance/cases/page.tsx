@@ -11,6 +11,7 @@ import { CRUMB, CoActivityCard, Pri, RefLink, caseTone } from "@/components/comp
 import { NewCaseModal } from "@/components/compliance/forms";
 import { useStore } from "@/lib/store";
 import type { CoCase } from "@/lib/compliance";
+import { Split } from "@/components/Split";
 
 const TABS: Record<string, (c: CoCase) => boolean> = {
   Open: (c) => c.status !== "Closed" && c.status !== "Resolved" && c.status !== "Escalated",
@@ -39,7 +40,7 @@ export default function CasesPage() {
         <StatCard icon={IconCircleCheck} tone="green" label="Closed" value={cases.length - active.length} delta="+12%" note="this month" spark={[3, 4, 5, 5, 6, 6, 7]} />
       </div>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_360px]">
+      <Split cols="xl:grid-cols-[1fr_360px]">
         <Card className="pt-5">
           <div className="border-b border-gray-100 px-5"><Tabs value={tab} onChange={setTab} items={Object.keys(TABS).map((k) => ({ key: k, label: k }))} /></div>
           <div className="px-2 pt-4">
@@ -72,9 +73,9 @@ export default function CasesPage() {
             <CardTitle icon={IconStack2} iconClass="text-accent">Open cases by stage</CardTitle>
             {active.length ? <ShareBars rows={[...new Set(active.map((c) => c.stage))].map((st) => ({ label: st, value: active.filter((c) => c.stage === st).length })).sort((a, b) => b.value - a.value)} /> : <Empty>No open cases.</Empty>}
           </Card>
-          <CoActivityCard area="case" title="Recent Decisions" showActor />
+          <CoActivityCard area="case" title="Recent Decisions" showActor limit={2} />
         </div>
-      </div>
+      </Split>
 
       {open && <NewCaseModal onClose={() => setOpen(false)} />}
     </>

@@ -201,6 +201,7 @@ export function Topbar() {
               <MenuItem icon={IconUmbrella} onClick={() => (close(), router.push("/insurer"))}>Insurer portal (demo)</MenuItem>
               <MenuItem icon={IconTruck} onClick={() => (close(), router.push("/supply"))}>Supply chain portal (demo)</MenuItem>
               <MenuItem icon={IconTruck} onClick={() => (close(), router.push("/compliance"))}>Compliance portal (demo)</MenuItem>
+              <MenuItem icon={IconBuildingStore} onClick={() => (close(), router.push("/trade"))}>Trade & Commerce portal (demo)</MenuItem>
               <div className="border-t border-gray-100 pt-1">
                 <MenuItem icon={IconUser} onClick={() => (close(), router.push("/miner/settings"))}>Settings</MenuItem>
                 <MenuItem icon={IconHeadphones} onClick={() => (close(), router.push("/miner/support"))}>Help & support</MenuItem>

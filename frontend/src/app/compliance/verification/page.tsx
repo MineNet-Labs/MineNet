@@ -11,6 +11,7 @@ import { CRUMB, CoActivityCard, Pri, verTone } from "@/components/compliance/com
 import { DecisionModal, SubmitVerificationModal } from "@/components/compliance/forms";
 import { useStore } from "@/lib/store";
 import { setVerification, type Verification, type VerifyType } from "@/lib/compliance";
+import { Split } from "@/components/Split";
 
 const ICON: Record<VerifyType, TablerIcon> = { Certificate: IconFileText, "Quality Report": IconShieldCheck, "Compliance Doc": IconScale, "Origin Certificate": IconCertificate, "Lab Certificate": IconFlask };
 const TABS = ["All", "Pending", "In Review", "Approved", "Rejected"] as const;
@@ -36,7 +37,7 @@ export default function VerificationPage() {
         <StatCard icon={IconClock} tone="gray" label="Avg. Verification Time" value="2.4 hrs" deltaDir="down" delta="-18%" note="vs last month" spark={[5, 4, 4, 3, 3, 2, 2]} />
       </div>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_400px]">
+      <Split cols="xl:grid-cols-[1fr_400px]">
         <div className="min-w-0 space-y-5">
           <Card className="pt-5">
             <div className="px-5"><CardTitle icon={IconShieldCheck} iconClass="text-accent">Verification Queue</CardTitle></div>
@@ -105,7 +106,7 @@ export default function VerificationPage() {
             <AreaChart height={180} live={false} xLabels={["Jan", "Feb", "Mar", "Apr", "May", "Jun"]} series={[{ color: GREEN, values: [55, 72, 98, 104, 108, 100 + decided] }, { color: ORANGE, values: [30, 50, 72, 80, 82, 90 + n("Pending")] }]} />
           </Card>
         </div>
-      </div>
+      </Split>
 
       {modal === "new" && <SubmitVerificationModal onClose={() => setModal(null)} />}
       {modal && typeof modal === "object" && <DecisionModal record={modal.rec} approve={modal.approve} onClose={() => setModal(null)} />}

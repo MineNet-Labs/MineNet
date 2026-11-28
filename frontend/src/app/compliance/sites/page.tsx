@@ -11,6 +11,7 @@ import { CRUMB, CoActivityCard, facTone } from "@/components/compliance/common";
 import { FacilityStatusModal, RegisterFacilityModal, ScheduleInspectionModal } from "@/components/compliance/forms";
 import { useStore } from "@/lib/store";
 import { FACILITY_TYPES, type Facility, type FacilityStatus } from "@/lib/compliance";
+import { Split } from "@/components/Split";
 
 export default function SitesPage() {
   const router = useRouter();
@@ -33,7 +34,7 @@ export default function SitesPage() {
         <StatCard icon={IconAlertTriangle} tone="gray" label="Under Review" value={n("status", "Under Review") + n("status", "Suspended")} delta="+0%" note="vs last month" spark={[1, 2, 2, 3, 2, 3, 3]} />
       </div>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_1.4fr]">
+      <Split cols="xl:grid-cols-[1fr_1.4fr]">
         <div className="min-w-0 space-y-5">
           <Card className="p-5">
             <CardTitle icon={IconMapPin} iconClass="text-accent">Sites Overview</CardTitle>
@@ -98,7 +99,7 @@ export default function SitesPage() {
           </Card>
           <CoActivityCard area="site" />
         </div>
-      </div>
+      </Split>
 
       {modal === "new" && <RegisterFacilityModal onClose={() => setModal(null)} />}
       {modal && typeof modal === "object" && "inspect" in modal && <ScheduleInspectionModal facilityId={modal.inspect} onClose={() => setModal(null)} />}

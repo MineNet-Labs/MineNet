@@ -11,6 +11,7 @@ import { DeclineModal, QuoteModal } from "@/components/insurer/forms";
 import { fmtKg, fmtNum } from "@/lib/data";
 import { activeLien, lotCustody, lotTimeline, tokenId } from "@/lib/domain";
 import { siteName } from "@/lib/store";
+import { Split } from "@/components/Split";
 
 /** One policy with the insured lot's passport, so the insurer sees custody and history. */
 export function PolicyDetail() {
@@ -44,7 +45,7 @@ export function PolicyDetail() {
         }
       />
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_380px]">
+      <Split cols="xl:grid-cols-[1fr_380px]">
         <div className="space-y-5">
           <Card className="p-5">
             <CardTitle icon={IconUmbrella} iconClass="text-[#0e7490]">Policy</CardTitle>
@@ -110,7 +111,7 @@ export function PolicyDetail() {
             </ul>
           </Card>
         </div>
-      </div>
+      </Split>
       {modal === "quote" && <QuoteModal policy={p} onClose={() => setModal(null)} />}
       {modal === "decline" && <DeclineModal policy={p} onClose={() => setModal(null)} />}
     </>

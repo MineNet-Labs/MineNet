@@ -37,6 +37,7 @@ import { RwandaMap, type MapSite } from "@/components/ui/RwandaMap";
 import { fmtNum, parseDate } from "@/lib/data";
 import { update, useMe, useStore } from "@/lib/store";
 import { can } from "@/lib/roles";
+import { Split } from "@/components/Split";
 
 type Sort = "Name" | "Area" | "Last activity";
 
@@ -99,7 +100,7 @@ export default function MiningSitesPage() {
         <StatCard icon={IconMapPin} tone="green" label="Total Area" value={`${fmtNum(area, 1)} ha`} delta="+2%" spark={[3, 4, 3.5, 5, 4.5, 6, 8]} />
       </div>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_400px]">
+      <Split cols="xl:grid-cols-[1fr_400px]">
         <Card className="pt-5 pb-1">
           <div className="px-5">
             <CardTitle
@@ -188,7 +189,7 @@ export default function MiningSitesPage() {
             </div>
           </Card>
         </div>
-      </div>
+      </Split>
 
       {modal === "map" && (
         <Modal title="All mining sites" subtitle="Click a pin to focus a site. Use + / − to zoom." onClose={() => setModal(null)} width={1100}>

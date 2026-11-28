@@ -10,6 +10,7 @@ import { DetailHeader, Facts, NotFound } from "@/components/DetailShell";
 import { NewRecordModal } from "@/components/forms";
 import { fmtKg, type ShaftStatus } from "@/lib/data";
 import { siteName, update, useStore } from "@/lib/store";
+import { Split } from "@/components/Split";
 
 export function ShaftDetail() {
   const { id } = useParams<{ id: string }>();
@@ -67,7 +68,7 @@ export function ShaftDetail() {
         </div>
       </Card>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_380px]">
+      <Split cols="xl:grid-cols-[1fr_380px]">
         <Card className="pt-5">
           <div className="px-5"><CardTitle icon={IconClipboardList} iconClass="text-[#B5551A]">Extraction records</CardTitle></div>
           <div className="mt-4 overflow-x-auto px-2 pb-4">
@@ -105,7 +106,7 @@ export function ShaftDetail() {
             {inspections.length === 0 && <li className="text-ink/60">No inspections at this shaft.</li>}
           </ul>
         </Card>
-      </div>
+      </Split>
 
       {adding && <NewRecordModal siteId={shaft.siteId} onClose={() => setAdding(false)} />}
     </>

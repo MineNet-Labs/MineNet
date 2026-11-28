@@ -68,6 +68,8 @@ export type Transfer = {
   vehicle?: string;
   status: TransferStatus;
   senderConfirmed: boolean;
+  /** Who released the lot (the site manager when it leaves a mine site). */
+  senderBy?: string;
   receiverConfirmed: boolean;
   created: string;
 };

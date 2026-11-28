@@ -8,6 +8,7 @@ import { DetailHeader, Facts, NotFound } from "@/components/DetailShell";
 import { Pri, RefLink, caseTone } from "@/components/compliance/common";
 import { useStore } from "@/lib/store";
 import { addCaseNote, setCase } from "@/lib/compliance";
+import { Split } from "@/components/Split";
 
 export function CaseDetail() {
   const { id } = useParams<{ id: string }>();
@@ -37,7 +38,7 @@ export function CaseDetail() {
         }
       />
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_360px]">
+      <Split cols="xl:grid-cols-[1fr_360px]">
         <Card className="p-5">
           <CardTitle icon={IconMessage} iconClass="text-accent">Notes and evidence</CardTitle>
           <ul className="mt-4 space-y-3">
@@ -68,7 +69,7 @@ export function CaseDetail() {
           <CardTitle icon={IconFileText} iconClass="text-accent">Case</CardTitle>
           <div className="mt-4"><Facts cols={2} items={[["Record", <RefLink key="r" id={c.ref} />], ["Stage", c.stage], ["Responsible", c.responsible], ["Severity", <Pri key="s" p={c.severity} />], ["Opened", c.opened], ["Status", c.status]]} /></div>
         </Card>
-      </div>
+      </Split>
     </>
   );
 }

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Select } from "@/components/ui/Select";
 import { IconChevronDown, IconHeadphones, IconMail, IconMessage, IconPhone, IconUser, IconSend } from "@tabler/icons-react";
 import { Card, CardTitle, Field, PageHeader, inputClass, toast } from "@/components/ui";
+import { Split } from "@/components/Split";
 
 export type Faq = { q: string; a: string };
 
@@ -16,7 +17,7 @@ export function SupportView({ faqs, subtitle = "Answers to common questions, or 
     <>
       <PageHeader title="Support" subtitle={subtitle} />
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_400px]">
+      <Split cols="xl:grid-cols-[1fr_400px]">
         <Card className="p-5">
           <CardTitle icon={IconMessage}>Frequently asked questions</CardTitle>
           <ul className="mt-4 divide-y divide-gray-100">
@@ -72,6 +73,19 @@ export function SupportView({ faqs, subtitle = "Answers to common questions, or 
             </div>
           </Card>
 
+          <Card className="p-5">
+            <CardTitle icon={IconMessage}>Service status</CardTitle>
+            <ul className="mt-4 space-y-2.5 text-sm">
+              {["Portal and records", "Notifications and email", "Document downloads", "Payments reconciliation"].map((s) => (
+                <li key={s} className="flex items-center justify-between gap-3">
+                  <span>{s}</span>
+                  <span className="flex items-center gap-1.5 text-[#1F5B3A]"><i className="size-2 rounded-full bg-[#1F5B3A]" /> Operational</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-xs text-ink/60">Support hours: Mon–Fri, 08:00–18:00 (Africa/Kigali)</p>
+          </Card>
+
           <Card id="account" className="p-6">
             <CardTitle icon={IconUser}>My account</CardTitle>
             <dl className="mt-4 space-y-3 text-sm">
@@ -82,7 +96,7 @@ export function SupportView({ faqs, subtitle = "Answers to common questions, or 
             </dl>
           </Card>
         </div>
-      </div>
+      </Split>
     </>
   );
 }

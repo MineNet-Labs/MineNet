@@ -15,6 +15,7 @@ import { today } from "@/lib/data";
 import { addDays } from "@/lib/domain";
 import { nextId, update, useStore } from "@/lib/store";
 import { traceLot, type Schedule } from "@/lib/supply";
+import { Split } from "@/components/Split";
 
 const TABS = ["Reports", "Documents", "Audit Logs", "Compliance Records", "Data Exports"];
 
@@ -63,13 +64,13 @@ export default function RecordsReportsPage() {
 
       {tab === "Reports" && (
         <>
-          <div className="grid items-start gap-5 xl:grid-cols-[400px_1fr]">
+          <Split cols="xl:grid-cols-[400px_1fr]">
             <Card className="p-5">
               <CardTitle>Report Catalogue</CardTitle>
               <ul className="mt-3 divide-y divide-gray-100">
                 {REPORTS.map((r) => (
                   <li key={r.slug}>
-                    <Link href={`/supply/reports/${r.slug}`} className="flex items-center gap-3 py-3 hover:text-[#1F5B3A]">
+                    <Link href={`/supply/reports/${r.slug}`} className="flex items-center gap-3 py-4 hover:text-[#1F5B3A]">
                       <span className={`grid size-12 shrink-0 place-items-center rounded-xl ${r.tint}`}><r.icon className="size-6" /></span>
                       <span className="flex-1"><b className="block font-medium">{r.title}</b><span className="text-sm text-ink/60">{r.blurb}</span></span>
                       <IconArrowRight className="size-5" />
@@ -138,7 +139,7 @@ export default function RecordsReportsPage() {
                 </div>
               </Card>
             </div>
-          </div>
+          </Split>
         </>
       )}
 

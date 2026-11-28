@@ -52,10 +52,12 @@ import {
   lotTimeline,
   orgCanAct,
   priceGuidance,
+  siteRelease,
   tokenId,
 } from "@/lib/domain";
 import { siteName, useStore, useMe } from "@/lib/store";
 import { downloadFile } from "@/lib/csv";
+import { Split } from "@/components/Split";
 
 const eventColor: Partial<Record<EventKind, string>> = {
   Registered: "bg-[#1F5B3A]",
@@ -169,7 +171,7 @@ export function LotPassport() {
             <IconArrowLeft className="size-5" /> Mineral Lots
           </Link>
           <div className="flex items-center gap-3">
-            <MineralThumb size={48} />
+            <MineralThumb size={48} mineral={lot.mineral} />
             <div>
               <h1 className="flex items-center gap-3">
                 {lot.id}{" "}
@@ -280,7 +282,7 @@ export function LotPassport() {
         </ol>
       </Card>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_380px]">
+      <Split cols="xl:grid-cols-[1fr_380px]">
         <div className="space-y-5">
           {/* Passport summary */}
           <Card className="p-5">
@@ -392,6 +394,7 @@ export function LotPassport() {
                       const party = state.parties.find(
                         (p) => p.id === t.partyId,
                       );
+                      const release = siteRelease(state, lot, t, me.id);
                       return (
                         <tr
                           key={t.id}
@@ -437,26 +440,32 @@ export function LotPassport() {
                               <div className="space-y-1.5">
                                 {t.senderConfirmed ? (
                                   <p className="flex items-center gap-1.5 text-[#1F5B3A]">
-                                    <IconCircleCheck className="size-4" /> You
-                                    confirmed
+                                    <IconCircleCheck className="size-4" />{" "}
+                                    {release.leaving ? `Left ${release.site}` : "Sender confirmed"}
+                                    {t.senderBy ? ` · ${t.senderBy}` : ""}
+                                  </p>
+                                ) : !release.canConfirm ? (
+                                  <p className="text-xs text-ink/60">
+                                    Waiting for {release.manager!.name}, site
+                                    manager, to confirm it left {release.site}.
                                   </p>
                                 ) : (
                                   <button
                                     disabled={!canAct}
                                     onClick={withConfirm(
                                       {
-                                        title: "Confirm handover?",
-                                        message: `Confirm that ${party?.name} has collected ${lot.id} with seal ${t.seal}. Custody moves once both sides confirm, and it can\'t be undone.`,
-                                        confirmLabel: "Confirm handover",
+                                        title: release.leaving ? `Confirm ${lot.id} left ${release.site}?` : "Confirm handover?",
+                                        message: `${release.leaving ? `As the person responsible for ${release.site}, you confirm` : "Confirm"} that ${party?.name} has collected ${lot.id} with seal ${t.seal}. Custody moves once both sides confirm, and it can't be undone.`,
+                                        confirmLabel: release.leaving ? "Confirm it left" : "Confirm handover",
                                       },
                                       () => (
-                                        confirmTransfer(t.id, "sender"),
-                                        toast("Handover confirmed on your side")
+                                        confirmTransfer(t.id, "sender", me.name),
+                                        toast(release.leaving ? `${lot.id} released from ${release.site}` : "Handover confirmed on your side")
                                       ),
                                     )}
                                     className="rounded-full bg-[#1F5B3A] px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
                                   >
-                                    Confirm handover
+                                    {release.leaving ? "Confirm it left the site" : "Confirm handover"}
                                   </button>
                                 )}
                                 {t.receiverConfirmed ? (
@@ -727,7 +736,7 @@ export function LotPassport() {
             </button>
           </Card>
         </div>
-      </div>
+      </Split>
 
       {modal === "dispatch" && (
         <DispatchModal lot={lot} onClose={() => setModal(null)} />

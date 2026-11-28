@@ -23,6 +23,7 @@ export function PortalTopbar({
   audience,
   searchHint = "Search (e.g. Lot ID, Site…)",
   onSearch,
+  menu,
 }: {
   nav: NavItem[];
   home: string;
@@ -31,6 +32,8 @@ export function PortalTopbar({
   audience: string;
   searchHint?: string;
   onSearch: (q: string) => string;
+  /** Extra account-menu entries for this portal (e.g. a workspace switch). */
+  menu?: (close: () => void) => React.ReactNode;
 }) {
   const router = useRouter();
   const [q, setQ] = useState("");
@@ -97,12 +100,14 @@ export function PortalTopbar({
                 <p className="font-medium">{name}</p>
                 <p className="text-xs text-ink/60">{role}</p>
               </div>
+              {menu && <div className="border-t border-gray-100 py-1">{menu(close)}</div>}
               <div className="border-t border-gray-100 pt-1">
                 <p className="px-3 pt-1 pb-1 text-[11px] font-medium tracking-wide text-ink/50 uppercase">Demo: other portals</p>
                 <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/miner"))}>Miner portal</MenuItem>
                 <MenuItem icon={IconUmbrella} onClick={() => (close(), router.push("/insurer"))}>Insurer portal</MenuItem>
                 {home !== "/supply" && <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/supply"))}>Supply chain portal</MenuItem>}
                 {home !== "/compliance" && <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/compliance"))}>Compliance portal</MenuItem>}
+                {home !== "/trade" && <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/trade"))}>Trade & Commerce portal</MenuItem>}
                 <MenuItem
                   icon={IconRefresh}
                   onClick={async () => {
