@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { IconChevronDown, IconMail, IconMessage, IconPhone } from "@tabler/icons-react";
 import { Card, CardTitle, PageHeader } from "@/components/ui";
+import { Split } from "@/components/Split";
 
 const faqs = [
   { q: "Where do cover requests come from?", a: "Validated mining companies request cover for a specific lot. You see its passport (inspection, custody and history) before you quote." },
@@ -16,7 +17,7 @@ export default function InsurerSupportPage() {
   return (
     <>
       <PageHeader title="Support" subtitle="Answers for insurers, or reach the MineNet team." />
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_380px]">
+      <Split cols="xl:grid-cols-[1fr_380px]">
         <Card className="p-5">
           <CardTitle icon={IconMessage}>Frequently asked questions</CardTitle>
           <ul className="mt-4 divide-y divide-gray-100">
@@ -36,7 +37,7 @@ export default function InsurerSupportPage() {
           <p className="flex items-center gap-3"><IconMail className="size-5 text-accent" /> support@minenet.rw</p>
           <p className="flex items-center gap-3"><IconPhone className="size-5 text-accent" /> +250 788 000 000</p>
         </Card>
-      </div>
+      </Split>
     </>
   );
 }

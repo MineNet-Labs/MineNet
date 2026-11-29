@@ -8,6 +8,7 @@ import { ActivityFeed, DonutLegend, GREEN, ORANGE, Pipeline, Progress, TH, batch
 import { NewBatchModal } from "@/components/supply/forms";
 import { useStore } from "@/lib/store";
 import { advanceBatch } from "@/lib/supply";
+import { Split } from "@/components/Split";
 
 export default function ProcessingPage() {
   const batches = useStore((s) => s.batches);
@@ -46,7 +47,7 @@ export default function ProcessingPage() {
         />
       </Card>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_420px]">
+      <Split cols="xl:grid-cols-[1fr_420px]">
         <Card className="pt-5">
           <div className="flex flex-wrap items-center justify-between gap-3 px-5">
             <CardTitle icon={IconBox} iconClass="text-accent">Batches</CardTitle>
@@ -97,7 +98,7 @@ export default function ProcessingPage() {
           </Card>
           <ActivityFeed area="processing" />
         </div>
-      </div>
+      </Split>
 
       {open && <NewBatchModal onClose={() => setOpen(false)} />}
     </>

@@ -1,5 +1,6 @@
 "use client";
 
+import { pendingReleases } from "@/lib/domain";
 import { HrOverview } from "@/components/HrOverview";
 
 import { can } from "@/lib/roles";
@@ -40,6 +41,7 @@ import { Donut,  LiveBadge, MineralBars } from "@/components/ui/charts";
 import { CreateLotModal } from "@/components/forms";
 import { fmtKg } from "@/lib/data";
 import { siteName, useStore, useMe } from "@/lib/store";
+import { Split } from "@/components/Split";
 
 function OwnerOverview() {
   const me = useMe();
@@ -66,6 +68,16 @@ function OwnerOverview() {
         }
       />
 
+      {pendingReleases(state, me.id).length > 0 && (
+        <Link href={`/miner/mineral-lots/${pendingReleases(state, me.id)[0].lotId}`} className="flex flex-wrap items-center gap-4 rounded-[22px] border border-[#f6d6bd] bg-accent-soft/60 p-5 hover:shadow-sm">
+          <IconClock className="size-6 text-accent" />
+          <span className="flex-1 text-[15px]">
+            <b className="font-semibold">Lots are waiting to leave your site</b> · confirm when the transporter collects{" "}
+            {pendingReleases(state, me.id).map((t) => `${t.lotId} (${t.id})`).join(" · ")}
+          </span>
+          <span className="text-sm font-medium text-accent">Review</span>
+        </Link>
+      )}
       {me.role === "Owner" && state.approvals.some((a) => a.status === "Pending") && (
         <Link href="/miner/approvals" className="flex flex-wrap items-center gap-4 rounded-[22px] border border-[#f6d6bd] bg-accent-soft/60 p-5 hover:shadow-sm">
           <IconClock className="size-6 text-accent" />
@@ -95,7 +107,7 @@ function OwnerOverview() {
         </Link>
       </div>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_392px]">
+      <Split cols="xl:grid-cols-[1fr_392px]">
         <div className="min-w-0 space-y-5">
           <Card className="p-5">
             <CardTitle icon={IconChartBar} action={<MiniSelect options={["Last 6 Months", "Last 3 Months", "This year"]} />}>
@@ -122,7 +134,7 @@ function OwnerOverview() {
                   <tr>{["Lot ID", "Mineral", "Site", "Weight", "Status", "Date"].map((h) => <th key={h} className="px-3 py-3 font-medium">{h}</th>)}</tr>
                 </thead>
                 <tbody>
-                  {lots.slice(0, 4).map((l) => (
+                  {lots.slice(0, 8).map((l) => (
                     <tr key={l.id} className="border-b border-gray-100 last:border-0">
                       <td className="px-3 py-3">
                         <Link href={`/miner/mineral-lots?q=${l.id}`} className="hover:text-[#1F5B3A] hover:underline">{l.id}</Link>
@@ -200,9 +212,9 @@ function OwnerOverview() {
               </div>
             </div>
           </Card>
-          <AnomalyCard />
+          <AnomalyCard limit={2} />
         </div>
-      </div>
+      </Split>
 
 
       {open && <CreateLotModal onClose={() => setOpen(false)} />}

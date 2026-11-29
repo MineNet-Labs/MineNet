@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { IconX } from "@tabler/icons-react";
 
 /** Stops the page behind from scrolling while a dialog is open. */
@@ -62,7 +63,8 @@ export function Modal({
     return () => (ro.disconnect(), window.removeEventListener("resize", fit));
   }, []);
 
-  return (
+  // Portalled to <body> so a sticky / blurred header never clips it.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-ink/10 p-4" onClick={onClose} role="presentation">
       <div
         ref={box}
@@ -85,7 +87,8 @@ export function Modal({
         <div className="px-5 py-5">{children}</div>
         {footer && <div className="flex items-center justify-end gap-4 border-t border-gray-100 px-5 py-4">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

@@ -9,6 +9,7 @@ import { Card, CardTitle, Empty, Initials, StatusBadge, statusTone, toast } from
 import { DetailHeader, Facts, NotFound } from "@/components/DetailShell";
 import { WORK_CATEGORIES, fmtNum, type Worker } from "@/lib/data";
 import { siteName, update, useStore } from "@/lib/store";
+import { Split } from "@/components/Split";
 
 export function WorkerDetail() {
   const { id } = useParams<{ id: string }>();
@@ -51,7 +52,7 @@ export function WorkerDetail() {
         }
       />
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_380px]">
+      <Split cols="xl:grid-cols-[1fr_380px]">
         <Card className="p-5">
           <CardTitle icon={IconUser} iconClass="text-[#1F5B3A]">Profile</CardTitle>
           <div className="mt-5">
@@ -98,7 +99,7 @@ export function WorkerDetail() {
             </ul>
           )}
         </Card>
-      </div>
+      </Split>
     </>
   );
 }

@@ -6,6 +6,7 @@ import { Card, CardTitle, PageHeader, StatCard, ViewAll } from "@/components/ui"
 import { Donut } from "@/components/ui/charts";
 import { PolicyBadge, useInsurer } from "@/components/insurer/common";
 import { fmtNum } from "@/lib/data";
+import { Split } from "@/components/Split";
 
 export default function InsurerOverview() {
   const { me, policies, claims } = useInsurer();
@@ -34,7 +35,7 @@ export default function InsurerOverview() {
         <StatCard deltaDir="none" icon={IconAlertTriangle} tone="gray" label="Loss ratio" value={`${lossRatio}%`} delta={`${claims.filter((c) => c.status === "Filed").length}`} note="open claims" spark={[1, 1, 2, 1, 2, 2, 1]} />
       </div>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_380px]">
+      <Split cols="xl:grid-cols-[1fr_380px]">
         <div className="min-w-0 space-y-5">
           <Card className="p-5">
             <CardTitle icon={IconInbox} iconClass="text-accent" action={<ViewAll href="/insurer/requests" />}>Waiting for your quote</CardTitle>
@@ -89,7 +90,7 @@ export default function InsurerOverview() {
             </ul>
           </Card>
         </div>
-      </div>
+      </Split>
     </>
   );
 }

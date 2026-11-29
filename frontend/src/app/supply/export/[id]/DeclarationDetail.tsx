@@ -10,6 +10,7 @@ import { declTone, kg } from "@/components/supply/common";
 import { downloadFile } from "@/lib/csv";
 import { useStore } from "@/lib/store";
 import { EXPORT_DOCS, NEXT_DECL, ROYALTY, attachExportDoc, missingDocs, payRoyalty, royaltyUsd, setDeclStatus, type ExportDecl } from "@/lib/supply";
+import { Split } from "@/components/Split";
 
 const usd = (n: number) => `USD ${n.toLocaleString()}`;
 
@@ -59,7 +60,7 @@ export function DeclarationDetail() {
       />
       {blocked && <p className="pl-2 text-sm text-accent">{blocked}.</p>}
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_400px]">
+      <Split cols="xl:grid-cols-[1fr_400px]">
         <Card className="p-5">
           <CardTitle icon={IconFileText} iconClass="text-accent">Required documents</CardTitle>
           <p className="mt-1 text-sm text-ink/60">{EXPORT_DOCS.length - missing.length} of {EXPORT_DOCS.length} attached. Customs won&apos;t accept the declaration until all are attached.</p>
@@ -109,7 +110,7 @@ export function DeclarationDetail() {
             )}
           </Card>
         </div>
-      </div>
+      </Split>
     </>
   );
 }

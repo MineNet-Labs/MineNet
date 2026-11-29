@@ -10,6 +10,7 @@ import { NewDeclarationModal } from "@/components/supply/forms";
 import { downloadFile } from "@/lib/csv";
 import { useStore } from "@/lib/store";
 import { type DeclStatus, type ExportDecl } from "@/lib/supply";
+import { Split } from "@/components/Split";
 
 const certificate = (d: ExportDecl) =>
   downloadFile(`${d.id}-declaration.txt`, `EXPORT DECLARATION ${d.id}\n\nLot: ${d.lotId}\nMineral: ${d.mineral}\nQuantity: ${d.qtyKg} kg\nDestination: ${d.destination}\nBuyer: ${d.buyer}\nStatus: ${d.status}\nSubmitted: ${d.submitted}\n\nTraceability: every stage of ${d.lotId} is recorded on MineNet.`);
@@ -28,7 +29,7 @@ export default function ExportPage() {
     <>
       <PageHeader crumb={{ icon: IconShip, label: "Export" }} title="Export" subtitle="Manage export declarations, customs clearance and international shipments." actions={<><DateRange label="Last 30 days" /><PrimaryButton icon={IconPlus} onClick={() => setOpen(true)}>New Export Declaration</PrimaryButton></>} />
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_440px]">
+      <Split cols="xl:grid-cols-[1fr_440px]">
         <div className="min-w-0 space-y-5">
           <Card className="p-5">
             <CardTitle icon={IconWorld} iconClass="text-accent">Export Pipeline</CardTitle>
@@ -106,7 +107,7 @@ export default function ExportPage() {
             />
           </div>
         </div>
-      </div>
+      </Split>
 
       {open && <NewDeclarationModal onClose={() => setOpen(false)} />}
     </>

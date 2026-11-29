@@ -12,6 +12,7 @@ import { CreateShipmentModal, RegisterStockModal } from "@/components/supply/for
 import { useStore } from "@/lib/store";
 import { CAPACITY, WAREHOUSES, roomKg, setStock, type StockLot } from "@/lib/supply";
 import { getState } from "@/lib/store";
+import { Split } from "@/components/Split";
 
 export default function InventoryPage() {
   const router = useRouter();
@@ -46,7 +47,7 @@ export default function InventoryPage() {
         <StatCard icon={IconAlertTriangle} tone="gray" label="Pending Verification" value={tonnes(sum((l) => l.status === "Pending"))} deltaDir="down" delta="-20%" spark={[5, 4, 4, 3, 3, 2, 2]} />
       </div>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_400px]">
+      <Split cols="xl:grid-cols-[1fr_400px]">
         <div className="space-y-5">
           <Card className="p-5">
             <CardTitle icon={IconChartBar} iconClass="text-accent">Inventory Trend (t)</CardTitle>
@@ -114,7 +115,7 @@ export default function InventoryPage() {
           </Card>
           <ActivityFeed area="inventory" title="Recent Movements" limit={5} />
         </div>
-      </div>
+      </Split>
 
       {modal === "register" && <RegisterStockModal onClose={() => setModal(null)} />}
       {modal && typeof modal === "object" && "ship" in modal && <CreateShipmentModal lotId={modal.ship} onClose={() => setModal(null)} />}

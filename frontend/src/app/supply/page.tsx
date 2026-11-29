@@ -7,6 +7,7 @@ import { Card, CardTitle, DateRange, PageHeader, PrimaryButton, StatCard, Status
 import { Pipeline, TH, kg, shipTone, tonnes } from "@/components/supply/common";
 import { CreateShipmentModal } from "@/components/supply/forms";
 import { useStore } from "@/lib/store";
+import { Split } from "@/components/Split";
 
 export default function SupplyOverview() {
   const s = useStore((x) => x);
@@ -61,7 +62,7 @@ export default function SupplyOverview() {
         />
       </Card>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_420px]">
+      <Split cols="xl:grid-cols-[1fr_420px]">
         <Card className="pt-5">
           <div className="px-5"><CardTitle icon={IconHistory} iconClass="text-accent" action={<ViewAll href="/supply/shipments" />}>Recent shipment activity</CardTitle></div>
           <div className="mt-4 px-2 pb-4">
@@ -112,7 +113,7 @@ export default function SupplyOverview() {
             </div>
           </Card>
         </div>
-      </div>
+      </Split>
 
       {open && <CreateShipmentModal onClose={() => setOpen(false)} />}
     </>

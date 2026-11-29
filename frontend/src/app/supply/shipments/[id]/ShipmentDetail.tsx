@@ -12,6 +12,7 @@ import { ReceiveModal } from "@/components/supply/forms";
 import { downloadFile } from "@/lib/csv";
 import { useStore } from "@/lib/store";
 import { NEXT_SHIPMENT, setShipmentStatus, type Shipment } from "@/lib/supply";
+import { Split } from "@/components/Split";
 
 const docs = (x: Shipment): [string, string[]][] => [
   ["Waybill", [`Carrier: ${x.carrier}`, `Vehicle: ${x.vehicle} · Driver: ${x.driver}`, `From ${x.origin} to ${x.destination}`, `Cargo: ${x.qtyKg} kg ${x.mineral}, lot ${x.lotId}`, `Seal: ${x.seal}`, `Expected arrival: ${x.eta}`]],
@@ -48,7 +49,7 @@ export function ShipmentDetail() {
         }
       />
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_380px]">
+      <Split cols="xl:grid-cols-[1fr_380px]">
         <div className="space-y-5">
           <Card className="p-5">
             <CardTitle icon={IconTruck} iconClass="text-accent">Transport</CardTitle>
@@ -108,7 +109,7 @@ export function ShipmentDetail() {
           </ul>
           {x.status === "Delivered" && <p className="mt-4 flex items-center gap-2 text-sm text-[#1F5B3A]"><IconCircleCheck className="size-5" /> In stock at {x.destination}</p>}
         </Card>
-      </div>
+      </Split>
 
       {receiving && <ReceiveModal shipment={x} onClose={() => setReceiving(false)} />}
     </>

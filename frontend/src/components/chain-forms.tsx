@@ -31,6 +31,7 @@ import {
   makeNotice,
   orgCanAct,
   priceGuidance,
+  siteManagerOf,
 } from "@/lib/domain";
 import { getState, nextId, siteName, update, useStore } from "@/lib/store";
 
@@ -141,7 +142,9 @@ export function DispatchModal({ onClose, lot }: Close & { lot: Lot }) {
                 makeNotice(
                   s,
                   "custody",
-                  `Handover ${id} for ${lot.id} created with ${party.name}: confirm it when the lot leaves`,
+                  siteManagerOf(s, lot.siteId) && custody.place === siteName(s, lot.siteId)
+                    ? `Handover ${id}: ${siteManagerOf(s, lot.siteId)!.name}, confirm ${lot.id} left ${custody.place} when ${party.name} collects it`
+                    : `Handover ${id} for ${lot.id} created with ${party.name}: confirm it when the lot leaves`,
                   `/miner/mineral-lots/${lot.id}`,
                 ),
                 ...s.notices,
@@ -243,6 +246,7 @@ export function DispatchModal({ onClose, lot }: Close & { lot: Lot }) {
 export function confirmTransfer(
   transferId: string,
   side: "sender" | "receiver" | "delivered",
+  by?: string,
 ) {
   update((s) => {
     const t = s.transfers.find((x) => x.id === transferId)!;
@@ -250,7 +254,7 @@ export function confirmTransfer(
     let next = { ...t };
     const events = [...s.events];
     const notices = [...s.notices];
-    if (side === "sender") next.senderConfirmed = true;
+    if (side === "sender") next = { ...next, senderConfirmed: true, senderBy: by };
     if (side === "receiver") next.receiverConfirmed = true;
     if (side === "delivered") {
       next.status = "Delivered";

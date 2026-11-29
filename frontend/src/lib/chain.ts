@@ -68,6 +68,8 @@ export type Transfer = {
   vehicle?: string;
   status: TransferStatus;
   senderConfirmed: boolean;
+  /** Who released the lot (the site manager when it leaves a mine site). */
+  senderBy?: string;
   receiverConfirmed: boolean;
   created: string;
 };
@@ -234,6 +236,9 @@ export const chainSeed = {
   } as Record<string, Record<Policy["cover"], number>>,
 
   notices: [
+    { id: "N-C003", kind: "alert", text: "Case CC-2026-0049 escalated: BATCH-2026-00126 quality report not verified", href: "/compliance/cases/CC-2026-0049", date: "Jul 29, 2025", read: false, audience: "compliance" },
+    { id: "N-C002", kind: "inspection", text: "INSP-2025-1052 at Kigali Refinery is overdue", href: "/compliance/inspections/INSP-2025-1052", date: "Jul 29, 2025", read: false, audience: "compliance" },
+    { id: "N-C001", kind: "licence", text: "Mining Licence – Nyabihu expires in 5 days", href: "/compliance/documents", date: "Jul 29, 2025", read: false, audience: "compliance" },
     { id: "N-S003", kind: "alert", text: "Shipment SHP-2026-00329 delayed at Rusumo border", href: "/supply/shipments/SHP-2026-00329", date: "Jun 28, 2025", read: false, audience: "supply" },
     { id: "N-S002", kind: "alert", text: "Weight discrepancy on SHP-2026-00322: weighed 80 kg, expected 85 kg", href: "/supply/shipments/SHP-2026-00322", date: "Jun 21, 2025", read: false, audience: "supply" },
     { id: "N-S001", kind: "custody", text: "Customs asked for changes on EXP-2026-00076", href: "/supply/export/EXP-2026-00076", date: "Jun 19, 2025", read: true, audience: "supply" },

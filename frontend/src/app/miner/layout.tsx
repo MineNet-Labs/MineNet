@@ -8,6 +8,7 @@ import { ConfirmHost } from "@/components/ui/Confirm";
 import { RoleGuard } from "@/components/layout/RoleGuard";
 import { FormHost } from "@/components/FormHost";
 import { SectionTabs } from "@/components/layout/SectionTabs";
+import { AutoPayroll } from "@/components/wallet/AutoPayroll";
 
 // Sidebar and Topbar read the current path, so on dynamic routes
 // (e.g. /miner/mining-sites/[id]) they stream in inside Suspense.
@@ -35,6 +36,7 @@ export default function MinerLayout({ children }: LayoutProps<"/miner">) {
       <Suspense>
         <Assistant />
       </Suspense>
+      <AutoPayroll />
       <FormHost />
       <ConfirmHost />
       <Toaster />

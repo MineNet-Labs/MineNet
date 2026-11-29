@@ -96,6 +96,31 @@ export function lotCustody(s: AppData, lot: Lot) {
   return { holder: latest.to, place: latest.to, state: "Delivered" as const };
 }
 
+/** The active manager of a site, if it has one. */
+export const siteManagerOf = (s: AppData, siteId: string) => s.members.find((m) => m.role === "Site manager" && m.status === "Active" && m.siteIds.includes(siteId));
+
+/**
+ * A lot leaving its mine site is released by that site's manager: they
+ * confirm it physically left. Returns who must confirm and whether `memberId` may.
+ */
+export function siteRelease(s: AppData, lot: Lot, t: { from: string }, memberId: string) {
+  const site = s.sites.find((x) => x.id === lot.siteId);
+  const leaving = !!site && t.from === site.name;
+  const mgr = leaving ? siteManagerOf(s, lot.siteId) : undefined;
+  return { leaving, site: site?.name ?? "the site", manager: mgr, canConfirm: !mgr || mgr.id === memberId };
+}
+
+/** Handovers waiting for a site manager to confirm the lot left their site. */
+export function pendingReleases(s: AppData, memberId: string) {
+  return s.transfers.filter((t) => {
+    if (t.status !== "Awaiting handover" || t.senderConfirmed) return false;
+    const lot = s.lots.find((l) => l.id === t.lotId);
+    if (!lot) return false;
+    const r = siteRelease(s, lot, t, memberId);
+    return r.leaving && r.manager?.id === memberId;
+  });
+}
+
 export const activeLien = (s: AppData, lotId: string) => s.loans.find((l) => l.lotId === lotId && l.status === "Active");
 export const activePolicies = (s: AppData, lotId: string) => s.policies.filter((p) => p.lotId === lotId && p.status === "Active");
 export const lotSold = (s: AppData, lotId: string) => s.escrows.some((e) => e.lotId === lotId) || s.listings.some((l) => l.lotId === lotId && l.status === "Sold");

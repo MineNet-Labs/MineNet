@@ -5,7 +5,7 @@ export type AttendanceStatus = "Present" | "Absent" | "Leave" | "Half day";
 export type Attendance = { id: string; workerId: string; date: string; status: AttendanceStatus };
 
 export type PayLine = { workerId: string; days: number; rate: number; gross: number; deductions: number; net: number };
-export type PayRun = { id: string; month: string; status: "Draft" | "Approved" | "Paid"; lines: PayLine[]; created: string; paid?: string };
+export type PayRun = { id: string; month: string; status: "Draft" | "Approved" | "Paid"; lines: PayLine[]; created: string; paid?: string; /** "auto" when the payroll wallet paid it on pay day. */ by?: "auto" | "manual" };
 
 export type LeaveType = "Annual" | "Sick" | "Family" | "Unpaid";
 export type LeaveStatus = "Pending" | "Approved" | "Rejected";
