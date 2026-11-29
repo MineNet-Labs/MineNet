@@ -8,7 +8,12 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { InspectionStatus } from '@prisma/client';
+import { InspectionStatus, ParticipantRole } from '@prisma/client';
+import {
+  paginateArray,
+  parsePagination,
+} from '../../common/pagination.js';
+import { Roles } from '../auth/guards/roles.guard.js';
 import {
   AssignInspectorDto,
   CreateInspectionDto,
@@ -30,14 +35,19 @@ export class InspectionsController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'List inspections' })
+  @ApiOperation({ summary: 'List inspections (optional ?page=&limit=)' })
   @ApiQuery({ name: 'lotId', required: false })
   @ApiQuery({ name: 'status', enum: InspectionStatus, required: false })
-  findAll(
+  @ApiQuery({ name: 'page', required: false, example: 1 })
+  @ApiQuery({ name: 'limit', required: false, example: 6 })
+  async findAll(
     @Query('lotId') lotId?: string,
     @Query('status') status?: InspectionStatus,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ) {
-    return this.inspectionsService.findAll({ lotId, status });
+    const rows = await this.inspectionsService.findAll({ lotId, status });
+    return paginateArray(rows, parsePagination(page, limit));
   }
 
   @Get(':id')
@@ -47,15 +57,17 @@ export class InspectionsController {
   }
 
   @Patch(':id/assign')
-  @ApiOperation({ summary: 'Assign an inspector to an inspection' })
+  @Roles(ParticipantRole.REGULATOR, ParticipantRole.ADMIN)
+  @ApiOperation({ summary: 'Assign an inspector to an inspection (REGULATOR / ADMIN)' })
   assign(@Param('id') id: string, @Body() dto: AssignInspectorDto) {
     return this.inspectionsService.assignInspector(id, dto);
   }
 
   @Patch(':id/result')
+  @Roles(ParticipantRole.INSPECTOR, ParticipantRole.ADMIN)
   @ApiOperation({
     summary:
-      'Submit inspection assay result (updates lot status & appends INSPECTED passport event)',
+      'Submit inspection assay result (INSPECTOR; updates lot status & appends INSPECTED passport event)',
   })
   submitResult(
     @Param('id') id: string,

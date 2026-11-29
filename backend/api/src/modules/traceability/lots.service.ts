@@ -9,7 +9,11 @@ import { LotStatus, OrgStatus, Prisma, SiteStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { CreateLotEventDto } from './dto/create-lot-event.dto.js';
 import { CreateLotDto } from './dto/create-lot.dto.js';
-import { ToggleLotFreezeDto, UpdateLotDto } from './dto/update-lot.dto.js';
+import {
+  SplitLotDto,
+  ToggleLotFreezeDto,
+  UpdateLotDto,
+} from './dto/update-lot.dto.js';
 
 function sha256Hex(payload: string): string {
   return `0x${createHash('sha256').update(payload).digest('hex')}`;
@@ -320,5 +324,105 @@ export class LotsService {
     });
 
     return this.serializeLot(updated);
+  }
+
+  /** Splits an INSPECTED lot into child lots (mass-balance enforced; mirrors SupplyChain.splitLot). */
+  async splitLot(lotId: string, dto: SplitLotDto) {
+    const parent = await this.prisma.mineralLot.findUnique({
+      where: { id: lotId },
+      include: { organization: { select: { name: true, contactName: true } } },
+    });
+    if (!parent) {
+      throw new NotFoundException(`Mineral lot ${lotId} not found`);
+    }
+    if (parent.status !== LotStatus.INSPECTED) {
+      throw new BadRequestException(
+        `Lot ${parent.lotCode} must be INSPECTED to split (current: ${parent.status})`,
+      );
+    }
+    if (parent.regulatorHold || parent.openFlags > 0) {
+      throw new BadRequestException(
+        `Lot ${parent.lotCode} is frozen or flagged and cannot be split`,
+      );
+    }
+
+    const childGrams = dto.childQuantitiesKg.map((kg) =>
+      BigInt(Math.round(kg * 1000)),
+    );
+    const totalChildGrams = childGrams.reduce((a, b) => a + b, 0n);
+    if (totalChildGrams > parent.quantityGrams) {
+      throw new BadRequestException(
+        `Mass-balance violation: child weights (${Number(totalChildGrams) / 1000} kg) exceed parent lot (${Number(parent.quantityGrams) / 1000} kg)`,
+      );
+    }
+
+    const actorName =
+      dto.actorName ?? parent.organization.contactName ?? parent.organization.name;
+
+    const result = await this.prisma.$transaction(async (tx) => {
+      const updatedParent = await tx.mineralLot.update({
+        where: { id: lotId },
+        data: {
+          status: LotStatus.CONSUMED,
+          events: {
+            create: {
+              eventType: 'PROCESSING_INPUT',
+              actorWallet: parent.ownerWallet,
+              actorName,
+              actorRole: 'Miner',
+              detail: `Split into ${childGrams.length} child lots (${dto.childQuantitiesKg.join(' kg, ')} kg)`,
+              dataHash: sha256Hex(
+                JSON.stringify({ parentLotId: lotId, splits: dto.childQuantitiesKg }),
+              ),
+            },
+          },
+        },
+      });
+
+      const children = [];
+      for (let i = 0; i < childGrams.length; i++) {
+        const childCode = `${parent.lotCode}-S${i + 1}`;
+        const child = await tx.mineralLot.create({
+          data: {
+            lotCode: childCode,
+            mineralType: parent.mineralType,
+            quantityGrams: childGrams[i],
+            gradePct: parent.gradePct,
+            status: LotStatus.INSPECTED,
+            ownerWallet: parent.ownerWallet,
+            custodianWallet: parent.custodianWallet,
+            organizationId: parent.organizationId,
+            siteId: parent.siteId,
+            shaftId: parent.shaftId,
+            parentLotId: parent.id,
+            events: {
+              create: {
+                eventType: 'PROCESSING_OUTPUT',
+                actorWallet: parent.ownerWallet,
+                actorName,
+                actorRole: 'Miner',
+                detail: `Derived from ${parent.lotCode} (${dto.childQuantitiesKg[i]} kg ${parent.mineralType}, inherited grade ${parent.gradePct ?? 'N/A'}%)`,
+                dataHash: sha256Hex(
+                  JSON.stringify({
+                    childCode,
+                    parentLotId: parent.id,
+                    quantityGrams: childGrams[i].toString(),
+                  }),
+                ),
+              },
+            },
+          },
+          include: { events: { orderBy: { occurredAt: 'asc' } } },
+        });
+        children.push(this.serializeLot(child));
+      }
+
+      return {
+        parent: this.serializeLot(updatedParent),
+        children,
+      };
+    });
+
+    return result;
   }
 }

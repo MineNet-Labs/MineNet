@@ -11,6 +11,7 @@ import {
   CreateIncidentDto,
   CreateLeaveRequestDto,
   CreatePayrollDto,
+  CreateStaffingRequestDto,
   CreateWorkerDto,
   DecideApprovalDto,
   RecordAttendanceDto,
@@ -240,26 +241,81 @@ export class WorkforceService {
     });
   }
 
+  /* --------------------------------------------------- Staffing Requests */
+
+  async createStaffingRequest(dto: CreateStaffingRequestDto) {
+    const count = await this.prisma.staffingRequest.count();
+    const code = `STF-${String(count + 1).padStart(4, '0')}`;
+    const monthlyBudgetRwf = dto.neededWorkers * dto.dailyRateRwf * 26;
+    return this.prisma.staffingRequest.create({
+      data: {
+        code,
+        siteId: dto.siteId,
+        roleCategory: dto.roleCategory,
+        availableWorkers: dto.availableWorkers,
+        neededWorkers: dto.neededWorkers,
+        dailyRateRwf: dto.dailyRateRwf,
+        monthlyBudgetRwf,
+        justification: dto.justification,
+        requestedBy: dto.requestedBy,
+      },
+      include: { site: { select: { id: true, code: true, name: true } } },
+    });
+  }
+
+  listStaffingRequests(siteId?: string, status?: ApprovalStatus) {
+    return this.prisma.staffingRequest.findMany({
+      where: { siteId, status },
+      include: { site: { select: { id: true, code: true, name: true } } },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async decideStaffingRequest(id: string, dto: DecideApprovalDto) {
+    const req = await this.prisma.staffingRequest.findUnique({ where: { id } });
+    if (!req) throw new NotFoundException(`Staffing request ${id} not found`);
+    return this.prisma.staffingRequest.update({
+      where: { id },
+      data: {
+        status: dto.status,
+        decidedBy: dto.decidedBy,
+        decidedAt: new Date(),
+      },
+    });
+  }
+
   /* --------------------------------------------------- Unified Approvals */
 
   async listPendingApprovals() {
-    const [pendingLeaves, pendingExtractions] = await Promise.all([
-      this.prisma.leaveRequest.findMany({
-        where: { status: ApprovalStatus.PENDING },
-        include: { worker: { select: { id: true, code: true, fullName: true } } },
-        orderBy: { createdAt: 'desc' },
-      }),
-      this.prisma.extractionRecord.findMany({
-        where: { status: ApprovalStatus.PENDING },
-        include: { site: { select: { id: true, code: true, name: true } } },
-        orderBy: { createdAt: 'desc' },
-      }),
-    ]);
+    const [pendingLeaves, pendingExtractions, pendingStaffing] =
+      await Promise.all([
+        this.prisma.leaveRequest.findMany({
+          where: { status: ApprovalStatus.PENDING },
+          include: {
+            worker: { select: { id: true, code: true, fullName: true } },
+          },
+          orderBy: { createdAt: 'desc' },
+        }),
+        this.prisma.extractionRecord.findMany({
+          where: { status: ApprovalStatus.PENDING },
+          include: { site: { select: { id: true, code: true, name: true } } },
+          orderBy: { createdAt: 'desc' },
+        }),
+        this.prisma.staffingRequest.findMany({
+          where: { status: ApprovalStatus.PENDING },
+          include: { site: { select: { id: true, code: true, name: true } } },
+          orderBy: { createdAt: 'desc' },
+        }),
+      ]);
 
     return {
-      totalPending: pendingLeaves.length + pendingExtractions.length,
+      totalPending:
+        pendingLeaves.length +
+        pendingExtractions.length +
+        pendingStaffing.length,
       leaveRequests: pendingLeaves,
       extractionRecords: pendingExtractions,
+      staffingRequests: pendingStaffing,
     };
   }
 }

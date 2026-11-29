@@ -20,6 +20,10 @@ import {
 } from '@nestjs/swagger';
 import type { Response } from 'express';
 import {
+  paginateArray,
+  parsePagination,
+} from '../../common/pagination.js';
+import {
   DocumentsService,
   type UploadedFileLike,
 } from './documents.service.js';
@@ -61,16 +65,35 @@ export class DocumentsController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'List stored documents' })
+  @ApiOperation({ summary: 'List stored documents (optional ?page=&limit=&search=)' })
   @ApiQuery({ name: 'organizationId', required: false })
   @ApiQuery({ name: 'lotId', required: false })
   @ApiQuery({ name: 'docType', required: false })
-  findAll(
+  @ApiQuery({ name: 'search', required: false })
+  @ApiQuery({ name: 'page', required: false, example: 1 })
+  @ApiQuery({ name: 'limit', required: false, example: 6 })
+  async findAll(
     @Query('organizationId') organizationId?: string,
     @Query('lotId') lotId?: string,
     @Query('docType') docType?: string,
+    @Query('search') search?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ) {
-    return this.documentsService.findAll({ organizationId, lotId, docType });
+    let rows = await this.documentsService.findAll({
+      organizationId,
+      lotId,
+      docType,
+    });
+    if (search) {
+      const q = search.toLowerCase();
+      rows = rows.filter(
+        (d) =>
+          d.fileName.toLowerCase().includes(q) ||
+          d.docType.toLowerCase().includes(q),
+      );
+    }
+    return paginateArray(rows, parsePagination(page, limit));
   }
 
   @Get(':id')

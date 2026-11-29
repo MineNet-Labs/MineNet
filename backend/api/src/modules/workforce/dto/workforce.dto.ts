@@ -205,3 +205,36 @@ export class UpdateIncidentStatusDto {
   @IsEnum(IncidentStatus)
   status: IncidentStatus;
 }
+
+export class CreateStaffingRequestDto {
+  @ApiProperty({ description: 'MineSite ID' })
+  @IsString()
+  siteId: string;
+
+  @ApiProperty({ example: 'Driller' })
+  @IsString()
+  roleCategory: string;
+
+  @ApiProperty({ example: 12 })
+  @IsNumber()
+  @Min(0)
+  availableWorkers: number;
+
+  @ApiProperty({ example: 5 })
+  @IsNumber()
+  @IsPositive()
+  neededWorkers: number;
+
+  @ApiProperty({ example: 10000, description: 'Daily wage per worker in RWF' })
+  @IsNumber()
+  @IsPositive()
+  dailyRateRwf: number;
+
+  @ApiProperty({ example: 'Expanding North Tunnel A for Q1 production targets' })
+  @IsString()
+  justification: string;
+
+  @ApiProperty({ example: 'Claudine Mukamana (HR)' })
+  @IsString()
+  requestedBy: string;
+}

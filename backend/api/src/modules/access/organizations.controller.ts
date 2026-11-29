@@ -9,7 +9,12 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { OrgStatus } from '@prisma/client';
+import { OrgStatus, ParticipantRole } from '@prisma/client';
+import {
+  paginateArray,
+  parsePagination,
+} from '../../common/pagination.js';
+import { Roles } from '../auth/guards/roles.guard.js';
 import { CreateOrganizationDto } from './dto/create-organization.dto.js';
 import {
   RequestLicenceRenewalDto,
@@ -30,14 +35,30 @@ export class OrganizationsController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'List all organizations' })
+  @ApiOperation({ summary: 'List all organizations (optional ?page=&limit=&search=)' })
   @ApiQuery({ name: 'status', enum: OrgStatus, required: false })
   @ApiQuery({ name: 'kind', required: false })
-  findAll(
+  @ApiQuery({ name: 'search', required: false })
+  @ApiQuery({ name: 'page', required: false, example: 1 })
+  @ApiQuery({ name: 'limit', required: false, example: 6 })
+  async findAll(
     @Query('status') status?: OrgStatus,
     @Query('kind') kind?: string,
+    @Query('search') search?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ) {
-    return this.organizationsService.findAll({ status, kind });
+    let rows = await this.organizationsService.findAll({ status, kind });
+    if (search) {
+      const q = search.toLowerCase();
+      rows = rows.filter(
+        (o) =>
+          o.name.toLowerCase().includes(q) ||
+          (o.licenceNumber ?? '').toLowerCase().includes(q) ||
+          (o.rdbNumber ?? '').toLowerCase().includes(q),
+      );
+    }
+    return paginateArray(rows, parsePagination(page, limit));
   }
 
   @Get(':id')
@@ -53,7 +74,8 @@ export class OrganizationsController {
   }
 
   @Patch(':id/status')
-  @ApiOperation({ summary: 'Update regulator validation status' })
+  @Roles(ParticipantRole.REGULATOR, ParticipantRole.ADMIN)
+  @ApiOperation({ summary: 'Update regulator validation status (REGULATOR / ADMIN)' })
   updateStatus(
     @Param('id') id: string,
     @Body() dto: UpdateOrganizationStatusDto,

@@ -3,10 +3,10 @@ import {
   Controller,
   Get,
   Param,
+  Patch,
   Post,
   Query,
   Req,
-  UseGuards,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -14,6 +14,7 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
+import { ParticipantRole } from '@prisma/client';
 import type { Request } from 'express';
 import { AuthService } from './auth.service.js';
 import {
@@ -21,37 +22,43 @@ import {
   CreateInviteDto,
   LoginDto,
   RegisterUserDto,
+  UpdateUserRolesDto,
   WalletNonceDto,
   WalletVerifyDto,
 } from './dto/auth.dto.js';
 import {
-  JwtAuthGuard,
+  Public,
   type JwtUserPayload,
 } from './guards/jwt-auth.guard.js';
+import { Roles } from './guards/roles.guard.js';
 
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  @Public()
   @Post('register')
   @ApiOperation({ summary: 'Register a new user with email & password' })
   register(@Body() dto: RegisterUserDto) {
     return this.authService.register(dto);
   }
 
+  @Public()
   @Post('login')
   @ApiOperation({ summary: 'Log in with email & password (returns JWT)' })
   login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
   }
 
+  @Public()
   @Post('wallet/nonce')
   @ApiOperation({ summary: 'Request a sign-in nonce for an EVM wallet' })
   requestWalletNonce(@Body() dto: WalletNonceDto) {
     return this.authService.requestWalletNonce(dto.walletAddress);
   }
 
+  @Public()
   @Post('wallet/verify')
   @ApiOperation({ summary: 'Verify wallet signature and return JWT' })
   verifyWallet(@Body() dto: WalletVerifyDto) {
@@ -59,11 +66,38 @@ export class AuthController {
   }
 
   @Get('me')
-  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get the currently authenticated user profile' })
   me(@Req() req: Request & { user?: JwtUserPayload }) {
-    return this.authService.getProfile(req.user!.sub);
+    if (!req.user?.sub || req.user.sub === 'dev-user') {
+      return {
+        message: 'No Bearer JWT supplied (running in open dev mode)',
+        roles: req.user?.roles ?? [],
+      };
+    }
+    return this.authService.getProfile(req.user.sub);
+  }
+
+  /* --------------------------------------------------- Multi-Role Users */
+
+  @Get('users')
+  @Roles(ParticipantRole.ADMIN, ParticipantRole.REGULATOR)
+  @ApiOperation({ summary: 'List users and their assigned roles' })
+  @ApiQuery({ name: 'organizationId', required: false })
+  listUsers(@Query('organizationId') organizationId?: string) {
+    return this.authService.listUsers(organizationId);
+  }
+
+  @Patch('users/:id/roles')
+  @Roles(ParticipantRole.ADMIN, ParticipantRole.REGULATOR)
+  @ApiOperation({
+    summary: 'Assign or update multiple platform roles & company staff seats on a user',
+  })
+  updateUserRoles(
+    @Param('id') id: string,
+    @Body() dto: UpdateUserRolesDto,
+  ) {
+    return this.authService.updateUserRoles(id, dto);
   }
 
   /* --------------------------------------------------------- Team Invites */

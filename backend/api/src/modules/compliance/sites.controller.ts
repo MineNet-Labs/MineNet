@@ -10,6 +10,10 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { SiteStatus } from '@prisma/client';
+import {
+  paginateArray,
+  parsePagination,
+} from '../../common/pagination.js';
 import { CreateShaftDto } from './dto/create-shaft.dto.js';
 import { CreateSiteDto } from './dto/create-site.dto.js';
 import { UpdateShaftDto } from './dto/update-shaft.dto.js';
@@ -28,16 +32,36 @@ export class SitesController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'List mining sites with licence status' })
+  @ApiOperation({ summary: 'List mining sites with licence status (optional ?page=&limit=&search=)' })
   @ApiQuery({ name: 'organizationId', required: false })
   @ApiQuery({ name: 'status', enum: SiteStatus, required: false })
   @ApiQuery({ name: 'district', required: false })
-  findAllSites(
+  @ApiQuery({ name: 'search', required: false })
+  @ApiQuery({ name: 'page', required: false, example: 1 })
+  @ApiQuery({ name: 'limit', required: false, example: 6 })
+  async findAllSites(
     @Query('organizationId') organizationId?: string,
     @Query('status') status?: SiteStatus,
     @Query('district') district?: string,
+    @Query('search') search?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ) {
-    return this.sitesService.findAllSites({ organizationId, status, district });
+    let rows = await this.sitesService.findAllSites({
+      organizationId,
+      status,
+      district,
+    });
+    if (search) {
+      const q = search.toLowerCase();
+      rows = rows.filter(
+        (s) =>
+          s.name.toLowerCase().includes(q) ||
+          s.code.toLowerCase().includes(q) ||
+          s.district.toLowerCase().includes(q),
+      );
+    }
+    return paginateArray(rows, parsePagination(page, limit));
   }
 
   @Get(':id')

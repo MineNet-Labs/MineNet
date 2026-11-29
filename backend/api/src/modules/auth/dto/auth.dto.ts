@@ -123,3 +123,24 @@ export class AcceptInviteDto {
   @IsString()
   walletAddress?: string;
 }
+
+export class UpdateUserRolesDto {
+  @ApiProperty({
+    enum: ParticipantRole,
+    isArray: true,
+    example: [ParticipantRole.MINER, ParticipantRole.PROCESSOR],
+  })
+  @IsArray()
+  @IsEnum(ParticipantRole, { each: true })
+  roles: ParticipantRole[];
+
+  @ApiPropertyOptional({
+    type: [String],
+    example: ['SITE_MANAGER', 'HR'],
+    description: 'Optional company-level staff seats (SITE_MANAGER, HR, INTERNAL_INSPECTOR, FINANCE)',
+  })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  staffRoles?: string[];
+}

@@ -1,8 +1,10 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { Public } from '../auth/guards/jwt-auth.guard.js';
 import { RatesService } from './rates.service.js';
 
 @ApiTags('finance-rates')
+@Public()
 @Controller('finance')
 export class RatesController {
   constructor(private readonly ratesService: RatesService) {}

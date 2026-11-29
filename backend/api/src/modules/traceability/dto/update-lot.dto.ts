@@ -1,10 +1,13 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { LotStatus } from '@prisma/client';
 import {
+  ArrayMinSize,
+  IsArray,
   IsBoolean,
   IsEnum,
   IsNumber,
   IsOptional,
+  IsPositive,
   IsString,
   Max,
   Min,
@@ -66,4 +69,23 @@ export class ToggleLotFreezeDto {
   @IsOptional()
   @IsString()
   actorWallet?: string;
+}
+
+export class SplitLotDto {
+  @ApiProperty({
+    type: [Number],
+    example: [500, 400],
+    description:
+      'Child lot weights in kg (must contain at least 2 weights and sum to <= parent lot quantityKg)',
+  })
+  @IsArray()
+  @ArrayMinSize(2)
+  @IsNumber({}, { each: true })
+  @IsPositive({ each: true })
+  childQuantitiesKg: number[];
+
+  @ApiPropertyOptional({ example: 'Jean Uwimana' })
+  @IsOptional()
+  @IsString()
+  actorName?: string;
 }

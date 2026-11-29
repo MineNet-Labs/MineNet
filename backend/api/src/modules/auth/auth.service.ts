@@ -15,6 +15,7 @@ import {
   CreateInviteDto,
   LoginDto,
   RegisterUserDto,
+  UpdateUserRolesDto,
   WalletVerifyDto,
 } from './dto/auth.dto.js';
 
@@ -259,5 +260,34 @@ export class AuthService {
 
     const jwt = await this.signToken(user);
     return { ...jwt, user: this.sanitizeUser(user) };
+  }
+
+  /* --------------------------------------------------- Multi-Role Users */
+
+  async listUsers(organizationId?: string) {
+    const users = await this.prisma.user.findMany({
+      where: { organizationId },
+      include: {
+        organization: { select: { id: true, name: true, status: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    return users.map((u) => this.sanitizeUser(u));
+  }
+
+  async updateUserRoles(userId: string, dto: UpdateUserRolesDto) {
+    const existing = await this.prisma.user.findUnique({
+      where: { id: userId },
+    });
+    if (!existing) throw new NotFoundException(`User ${userId} not found`);
+
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        roles: dto.roles,
+        ...(dto.staffRoles !== undefined ? { staffRoles: dto.staffRoles } : {}),
+      },
+    });
+    return this.sanitizeUser(updated);
   }
 }

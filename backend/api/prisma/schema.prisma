@@ -191,6 +191,52 @@ enum TicketStatus {
   RESOLVED
 }
 
+enum ShipmentStatus {
+  PENDING
+  DISPATCHED
+  IN_TRANSIT
+  RECEIVING
+  DELIVERED
+  DELAYED
+  DISCREPANCY
+}
+
+enum StockStatus {
+  AVAILABLE
+  IN_TRANSIT
+  PENDING
+  RESERVED
+}
+
+enum BatchStatus {
+  PENDING
+  IN_PROGRESS
+  QUALITY_CHECK
+  COMPLETED
+  REJECTED
+}
+
+enum RefineStage {
+  INTAKE
+  REFINING
+  QUALITY_TESTING
+  REFINED
+}
+
+enum DeclStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  REQUIRES_ACTION
+  CLEARED
+  EXPORTED
+}
+
+enum ScheduleStatus {
+  ACTIVE
+  PAUSED
+}
+
 model Organization {
   id              String     @id @default(cuid())
   orgIdBytes32    String?    @unique
@@ -248,6 +294,7 @@ model MineSite {
   extractionRecords ExtractionRecord[]
   incidents         SafetyIncident[]
   siteReports       SiteReport[]
+  staffingRequests  StaffingRequest[]
 
   @@index([organizationId])
 }
@@ -275,6 +322,7 @@ model User {
   email          String?           @unique
   passwordHash   String?
   roles          ParticipantRole[]
+  staffRoles     String[]          @default([])
   isSuspended    Boolean           @default(false)
   nonce          String?
   organizationId String?
@@ -301,6 +349,9 @@ model MineralLot {
   siteId          String?
   site            MineSite?    @relation(fields: [siteId], references: [id])
   shaftId         String?
+  parentLotId     String?
+  parentLot       MineralLot?  @relation("LotSplit", fields: [parentLotId], references: [id])
+  childLots       MineralLot[] @relation("LotSplit")
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
 
@@ -780,4 +831,147 @@ model SupportTicket {
   updatedAt      DateTime     @updatedAt
 
   @@index([portal, status])
+}
+
+model Shipment {
+  id          String         @id @default(cuid())
+  code        String         @unique
+  lotCode     String
+  mineralType String
+  origin      String
+  destination String
+  qtyKg       Float
+  receivedKg  Float?
+  status      ShipmentStatus @default(PENDING)
+  carrier     String
+  vehicle     String
+  driver      String
+  sealId      String
+  departedAt  DateTime?
+  eta         DateTime
+  note        String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  history ShipmentEvent[]
+
+  @@index([lotCode])
+  @@index([status])
+}
+
+model ShipmentEvent {
+  id         String         @id @default(cuid())
+  shipmentId String
+  shipment   Shipment       @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  status     ShipmentStatus
+  note       String?
+  occurredAt DateTime       @default(now())
+
+  @@index([shipmentId, occurredAt])
+}
+
+model StockLot {
+  id          String      @id @default(cuid())
+  lotCode     String      @unique
+  mineralType String
+  qtyKg       Float
+  location    String
+  status      StockStatus @default(AVAILABLE)
+  origin      String
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([location])
+  @@index([status])
+}
+
+model ProcessingBatch {
+  id          String      @id @default(cuid())
+  code        String      @unique
+  lotCode     String
+  mineralType String
+  inputT      Float
+  outputT     Float?
+  progress    Int         @default(0)
+  status      BatchStatus @default(PENDING)
+  startedAt   DateTime    @default(now())
+  completedAt DateTime?
+  updatedAt   DateTime    @updatedAt
+
+  refineryBatches RefineryBatch[]
+
+  @@index([lotCode])
+  @@index([status])
+}
+
+model RefineryBatch {
+  id                String           @id @default(cuid())
+  code              String           @unique
+  lotCode           String
+  processingBatchId String?
+  processingBatch   ProcessingBatch? @relation(fields: [processingBatchId], references: [id])
+  mineralType       String
+  qtyT              Float
+  progress          Int              @default(0)
+  stage             RefineStage      @default(INTAKE)
+  purityPct         Float?
+  startedAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  @@index([lotCode])
+  @@index([stage])
+}
+
+model ExportDeclaration {
+  id          String     @id @default(cuid())
+  code        String     @unique
+  lotCode     String
+  mineralType String
+  qtyKg       Float
+  destination String
+  buyer       String
+  valueUsd    Float
+  royaltyUsd  Float
+  royaltyPaid Boolean    @default(false)
+  status      DeclStatus @default(DRAFT)
+  docs        Json       @default("{}")
+  submittedAt DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([lotCode])
+  @@index([status])
+}
+
+model ReportSchedule {
+  id        String         @id @default(cuid())
+  code      String         @unique
+  report    String
+  frequency String         // Weekly | Monthly | Quarterly
+  nextRunAt DateTime
+  status    ScheduleStatus @default(ACTIVE)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+}
+
+model StaffingRequest {
+  id               String         @id @default(cuid())
+  code             String         @unique
+  siteId           String
+  site             MineSite       @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  roleCategory     String
+  availableWorkers Int
+  neededWorkers    Int
+  dailyRateRwf     Float
+  monthlyBudgetRwf Float          // 26-day month estimate (mirrors SiteOperations.sol)
+  justification    String
+  requestedBy      String
+  status           ApprovalStatus @default(PENDING)
+  decidedBy        String?
+  decidedAt        DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([siteId])
+  @@index([status])
 }
