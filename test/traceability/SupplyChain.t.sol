@@ -274,7 +274,7 @@ contract SupplyChainTest is MineNetFixture {
         _record(customs, id, SupplyChainLib.CheckpointType.CustomsDeclared, 10_000);
 
         vm.prank(regulator);
-        certs.issue(id, EXPORT_PERMIT, uint64(block.timestamp + 30 days), H);
+        certs.issue(id, EXPORT_PERMIT, uint64(vm.getBlockTimestamp() + 30 days), H);
         _record(customs, id, SupplyChainLib.CheckpointType.CustomsDeclared, 10_000); // declared weight
 
         // release confirmed by an oracle against the RRA record

@@ -36,7 +36,7 @@ contract SiteDispatchTest is MineNetFixture {
         d.tokenIds[0] = id;
         d.carrier = transporter;
         d.consignee = warehouse;
-        d.eta = uint64(block.timestamp + 2 days);
+        d.eta = uint64(vm.getBlockTimestamp() + 2 days);
         d.sealId = SEAL;
         d.routeHash = H;
         d.plateNo = PLATE;
@@ -139,7 +139,7 @@ contract SiteDispatchTest is MineNetFixture {
         uint256 id = _inspected(10_000);
         _grade(id, 7_000);
         vm.prank(regulator);
-        certs.issue(id, EXPORT_PERMIT, uint64(block.timestamp + 90 days), H);
+        certs.issue(id, EXPORT_PERMIT, uint64(vm.getBlockTimestamp() + 90 days), H);
 
         uint128[] memory w = new uint128[](2);
         w[0] = cut;

@@ -71,7 +71,7 @@ contract B2BFlowFuzzTest is MineNetFixture {
         });
         t.paymentToken = usdc;
         t.reviewPeriod = 3 days;
-        t.proposalExpiresAt = uint64(block.timestamp + 7 days);
+        t.proposalExpiresAt = uint64(vm.getBlockTimestamp() + 7 days);
         t.termsHash = keccak256("fuzz");
     }
 
@@ -151,7 +151,7 @@ contract B2BFlowFuzzTest is MineNetFixture {
         });
         t.paymentToken = usdc;
         t.reviewPeriod = 3 days;
-        t.proposalExpiresAt = uint64(block.timestamp + 7 days);
+        t.proposalExpiresAt = uint64(vm.getBlockTimestamp() + 7 days);
         t.termsHash = keccak256("fuzz");
         vm.prank(miner);
         uint256 id = services.propose(auditor, t);

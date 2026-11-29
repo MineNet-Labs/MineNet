@@ -132,7 +132,7 @@ contract InspectionsTest is MineNetFixture {
         assertFalse(supplyChain.isAssigned(id, first));
         assertTrue(supplyChain.isAssigned(id, second));
 
-        vm.warp(block.timestamp + 7 days + 1); // the second never inspected: reassigned after the window
+        vm.warp(vm.getBlockTimestamp() + 7 days + 1); // the second never inspected: reassigned after the window
         vm.prank(miner);
         assertEq(inspections.requestInspection(id), first);
         assertEq(inspections.getAssignment(id).round, 3);

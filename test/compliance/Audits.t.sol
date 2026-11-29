@@ -21,7 +21,7 @@ contract AuditsTest is MineNetFixture {
         vm.startPrank(admin);
         registry.onboard(icglr, Roles.ACCREDITOR, "org-icglr", H, 0);
         registry.onboard(rmi, Roles.ACCREDITOR, "org-rmi", H, 0);
-        registry.onboard(auditor2, Roles.AUDITOR, "org-audit-2", H, uint64(block.timestamp + 10 * 365 days));
+        registry.onboard(auditor2, Roles.AUDITOR, "org-audit-2", H, uint64(vm.getBlockTimestamp() + 10 * 365 days));
         audits.setScheme(
             ICGLR,
             AuditLib.Scheme({
@@ -47,8 +47,10 @@ contract AuditsTest is MineNetFixture {
         vm.stopPrank();
 
         vm.startPrank(icglr);
-        audits.accredit("org-audit", ICGLR, uint64(block.timestamp + 5 * 365 days), keccak256("accreditation-1"));
-        audits.accredit("org-audit-2", ICGLR, uint64(block.timestamp + 5 * 365 days), keccak256("accreditation-2"));
+        audits.accredit("org-audit", ICGLR, uint64(vm.getBlockTimestamp() + 5 * 365 days), keccak256("accreditation-1"));
+        audits.accredit(
+            "org-audit-2", ICGLR, uint64(vm.getBlockTimestamp() + 5 * 365 days), keccak256("accreditation-2")
+        );
         vm.stopPrank();
     }
 
@@ -69,15 +71,15 @@ contract AuditsTest is MineNetFixture {
     function test_Accreditation_OnlyTheSchemesBody() public {
         vm.prank(rmi); // RMI does not govern ICGLR audits
         vm.expectRevert(abi.encodeWithSelector(AuditLib.AuditRegistry__NotAccreditor.selector, rmi, ICGLR));
-        audits.accredit("org-buyer", ICGLR, uint64(block.timestamp + 365 days), H);
+        audits.accredit("org-buyer", ICGLR, uint64(vm.getBlockTimestamp() + 365 days), H);
 
         vm.prank(auditor); // auditors cannot accredit themselves
         vm.expectRevert(abi.encodeWithSelector(AuditLib.AuditRegistry__NotAccreditor.selector, auditor, ICGLR));
-        audits.accredit("org-audit", ICGLR, uint64(block.timestamp + 365 days), H);
+        audits.accredit("org-audit", ICGLR, uint64(vm.getBlockTimestamp() + 365 days), H);
 
         vm.prank(icglr); // unregistered firm
         vm.expectRevert(AuditLib.AuditRegistry__InvalidAccreditation.selector);
-        audits.accredit("org-ghost", ICGLR, uint64(block.timestamp + 365 days), H);
+        audits.accredit("org-ghost", ICGLR, uint64(vm.getBlockTimestamp() + 365 days), H);
 
         assertEq(audits.accreditedFirms(ICGLR).length, 2);
         vm.prank(icglr);
@@ -162,7 +164,7 @@ contract AuditsTest is MineNetFixture {
         assertTrue(audits.isCertified("org-miner", ICGLR));
         assertEq(audits.getEngagement(id).summaryHash, keccak256("executive-summary"));
 
-        vm.warp(block.timestamp + 365 days + 1); // certification lapses after the validity period
+        vm.warp(vm.getBlockTimestamp() + 365 days + 1); // certification lapses after the validity period
         assertFalse(audits.isCertified("org-miner", ICGLR));
     }
 
@@ -175,7 +177,7 @@ contract AuditsTest is MineNetFixture {
 
     function test_SchemeWithoutReview_CompletesOnReport() public {
         vm.prank(rmi);
-        audits.accredit("org-audit", RMAP, uint64(block.timestamp + 365 days), H);
+        audits.accredit("org-audit", RMAP, uint64(vm.getBlockTimestamp() + 365 days), H);
         vm.prank(refinery); // a refiner orders its own RMAP audit
         uint256 id = audits.requestAudit(RMAP, "org-refinery", "org-audit", keccak256("scope"));
         vm.prank(auditor);
@@ -192,7 +194,7 @@ contract AuditsTest is MineNetFixture {
         _auditCycle("org-audit", auditor, true, true); // second consecutive: the limit
         assertEq(audits.rotationOf("org-miner", ICGLR).consecutive, 2);
 
-        uint64 availableAt = uint64(block.timestamp + 365 days);
+        uint64 availableAt = uint64(vm.getBlockTimestamp() + 365 days);
         vm.prank(miner);
         vm.expectRevert(
             abi.encodeWithSelector(AuditLib.AuditRegistry__RotationRequired.selector, bytes32("org-audit"), availableAt)
@@ -209,9 +211,9 @@ contract AuditsTest is MineNetFixture {
         attempts = uint8(bound(attempts, 1, 6));
         gap = bound(gap, 0, 300 days); // up to ~5 years in total: inside the firm's accreditation
         vm.prank(admin); // keep the auditor licensed for the whole campaign
-        registry.updateLicence(auditor, H, uint64(block.timestamp + 10 * 365 days));
+        registry.updateLicence(auditor, H, uint64(vm.getBlockTimestamp() + 10 * 365 days));
         for (uint256 i; i < attempts; ++i) {
-            vm.warp(block.timestamp + gap);
+            vm.warp(vm.getBlockTimestamp() + gap);
             vm.prank(miner);
             try audits.requestAudit(ICGLR, "org-miner", "org-audit", keccak256(abi.encode(i))) returns (uint256 id) {
                 vm.prank(auditor);

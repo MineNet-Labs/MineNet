@@ -754,7 +754,7 @@ contract SiteOperations is ISiteOperations {
             for (uint256 i; i < list.length; ++i) {
                 if (list[i] == currency) return b;
             }
-            list.push(currency);
+            _budgetCurrencies[siteId].push(currency);
         }
     }
 

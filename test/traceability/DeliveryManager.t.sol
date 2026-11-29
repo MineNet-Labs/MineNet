@@ -24,7 +24,7 @@ contract DeliveryManagerTest is MineNetFixture {
 
     function _ship(uint256[] memory ids, address consignee) internal returns (uint256 sid) {
         vm.prank(miner);
-        sid = delivery.createShipment(ids, transporter, consignee, uint64(block.timestamp + 2 days), SEAL, H);
+        sid = delivery.createShipment(ids, transporter, consignee, uint64(vm.getBlockTimestamp() + 2 days), SEAL, H);
     }
 
     function _pickedUp() internal returns (uint256 a, uint256 b, uint256 sid) {
@@ -75,7 +75,7 @@ contract DeliveryManagerTest is MineNetFixture {
 
     function test_LateArrival_HurtsOnTimeRate() public {
         (,, uint256 sid) = _pickedUp();
-        vm.warp(block.timestamp + 3 days);
+        vm.warp(vm.getBlockTimestamp() + 3 days);
         vm.prank(transporter);
         delivery.markArrived(sid, H);
         vm.prank(warehouse);
@@ -174,7 +174,7 @@ contract DeliveryManagerTest is MineNetFixture {
 
     function test_Create_Guards() public {
         uint256 a = _register(1_000);
-        uint64 eta = uint64(block.timestamp + 1 days);
+        uint64 eta = uint64(vm.getBlockTimestamp() + 1 days);
 
         vm.startPrank(miner);
         vm.expectRevert(abi.encodeWithSelector(DeliveryLib.DeliveryManager__InvalidCarrier.selector, warehouse));
@@ -182,9 +182,9 @@ contract DeliveryManagerTest is MineNetFixture {
         vm.expectRevert(abi.encodeWithSelector(DeliveryLib.DeliveryManager__InvalidConsignee.selector, inspector));
         delivery.createShipment(_ids(a, a), transporter, inspector, eta, SEAL, H);
         vm.expectRevert(
-            abi.encodeWithSelector(DeliveryLib.DeliveryManager__InvalidEta.selector, uint64(block.timestamp))
+            abi.encodeWithSelector(DeliveryLib.DeliveryManager__InvalidEta.selector, uint64(vm.getBlockTimestamp()))
         );
-        delivery.createShipment(_ids(a, a), transporter, buyer, uint64(block.timestamp), SEAL, H);
+        delivery.createShipment(_ids(a, a), transporter, buyer, uint64(vm.getBlockTimestamp()), SEAL, H);
         vm.expectRevert(DeliveryLib.DeliveryManager__InvalidSeal.selector);
         delivery.createShipment(_ids(a, a), transporter, buyer, eta, bytes32(0), H);
         vm.expectRevert(abi.encodeWithSelector(DeliveryLib.DeliveryManager__AlreadyInShipment.selector, a, 1));
@@ -259,7 +259,7 @@ contract DeliveryManagerTest is MineNetFixture {
         (,, uint256 sid) = _pickedUp();
         vm.startPrank(transporter);
         delivery.reportException(sid, DeliveryLib.ExceptionKind.Delay, H);
-        delivery.updateEta(sid, uint64(block.timestamp + 5 days), H);
+        delivery.updateEta(sid, uint64(vm.getBlockTimestamp() + 5 days), H);
         vm.stopPrank();
         assertFalse(delivery.getShipment(sid).onHold);
     }

@@ -37,7 +37,7 @@ contract B2BServicesTest is MineNetFixture {
         });
         t.paymentToken = usdc;
         t.reviewPeriod = 3 days;
-        t.proposalExpiresAt = uint64(block.timestamp + 7 days);
+        t.proposalExpiresAt = uint64(vm.getBlockTimestamp() + 7 days);
         t.termsHash = keccak256("service-contract");
     }
 
@@ -92,7 +92,7 @@ contract B2BServicesTest is MineNetFixture {
 
     function test_Haulage_RejectsShipmentsBeforeActivationOrNotDelivered() public {
         uint256 early = _deliver(_inspected(1_000_000), miner, refinery); // before the agreement
-        vm.warp(block.timestamp + 1 hours);
+        vm.warp(vm.getBlockTimestamp() + 1 hours);
         uint256 id = _active(transporter, _terms(ServicesLib.ServiceKind.Haulage, 50_000, 2_000_000));
         _fund(id, 0);
         vm.prank(transporter);
@@ -101,7 +101,8 @@ contract B2BServicesTest is MineNetFixture {
 
         uint256[] memory ids = _one(_inspected(1_000_000));
         vm.prank(miner);
-        uint256 open = delivery.createShipment(ids, transporter, refinery, uint64(block.timestamp + 1 days), SEAL, H);
+        uint256 open =
+            delivery.createShipment(ids, transporter, refinery, uint64(vm.getBlockTimestamp() + 1 days), SEAL, H);
         vm.prank(transporter);
         vm.expectRevert(abi.encodeWithSelector(ServicesLib.B2BServices__InvalidWork.selector, open));
         services.claimJob(id, 0, _one(open), none, 0, H);
@@ -190,7 +191,7 @@ contract B2BServicesTest is MineNetFixture {
         services.claimJob(id, 0, _one(lot), _one(cp), 0, keccak256("assay-certificate"));
         assertEq(services.getJob(id, 0).amount, 25e6);
 
-        vm.warp(block.timestamp + 3 days + 1);
+        vm.warp(vm.getBlockTimestamp() + 3 days + 1);
         services.releaseAfterReview(id, 0);
         assertEq(services.claimable(usdc, inspector), 25e6);
         assertEq(services.claimable(usdc, miner), 225e6);

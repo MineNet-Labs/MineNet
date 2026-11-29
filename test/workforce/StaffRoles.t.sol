@@ -101,21 +101,21 @@ contract StaffRolesTest is MineNetFixture {
         vm.stopPrank();
 
         vm.prank(labW);
-        workforce.recordAttendance(site, uint64(block.timestamp / 1 days), _ids(LAB));
+        workforce.recordAttendance(site, uint64(vm.getBlockTimestamp() / 1 days), _ids(LAB));
 
         // the company takes attendance away from every supervisor at once
         vm.prank(miner);
         workforce.defineRole(StaffLib.SUPERVISOR, 0);
         vm.prank(superW);
         vm.expectRevert(abi.encodeWithSelector(StaffLib.WorkforceManager__OutOfScope.selector, superW, site));
-        workforce.recordAttendance(site, uint64(block.timestamp / 1 days), _ids(LAB));
+        workforce.recordAttendance(site, uint64(vm.getBlockTimestamp() / 1 days), _ids(LAB));
         assertEq(workforce.definedRoles("org-miner").length, 2);
     }
 
     // ---------------------------------------------------------------- scope
 
     function test_SupervisorRecordsAttendanceOnlyAtOwnSite() public {
-        uint64 today = uint64(block.timestamp / 1 days);
+        uint64 today = uint64(vm.getBlockTimestamp() / 1 days);
         vm.prank(superW);
         workforce.recordAttendance(site, today, _ids(LAB));
         assertTrue(workforce.attendedOn(LAB, today));
@@ -134,11 +134,11 @@ contract StaffRolesTest is MineNetFixture {
     function test_LabourerHasNoPermissions() public {
         vm.prank(labW);
         vm.expectRevert(abi.encodeWithSelector(StaffLib.WorkforceManager__OutOfScope.selector, labW, site));
-        workforce.recordAttendance(site, uint64(block.timestamp / 1 days), _ids(LAB));
+        workforce.recordAttendance(site, uint64(vm.getBlockTimestamp() / 1 days), _ids(LAB));
     }
 
     function test_DeactivatedOrUnassignedStaffLoseRights() public {
-        uint64 today = uint64(block.timestamp / 1 days);
+        uint64 today = uint64(vm.getBlockTimestamp() / 1 days);
         vm.prank(miner);
         workforce.setWorkerActive(SUPER, false);
         vm.prank(superW);

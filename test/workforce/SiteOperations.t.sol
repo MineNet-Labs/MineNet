@@ -40,8 +40,8 @@ contract SiteOperationsTest is SiteTeamFixture {
     function _shift(bytes32 ref, uint128 estimated) internal view returns (SiteOpsLib.ReportInput memory r) {
         r.kind = SiteOpsLib.ReportKind.Shift;
         r.shiftRef = ref;
-        r.periodStart = uint64(block.timestamp - 8 hours);
-        r.periodEnd = uint64(block.timestamp);
+        r.periodStart = uint64(vm.getBlockTimestamp() - 8 hours);
+        r.periodEnd = uint64(vm.getBlockTimestamp());
         r.workersOnSite = 18;
         r.reportHash = keccak256(abi.encode("shift-log", ref));
         r.outputs = new SiteOpsLib.MineralOutput[](1);
@@ -146,7 +146,7 @@ contract SiteOperationsTest is SiteTeamFixture {
         assertEq(uint8(r.status), uint8(SiteOpsLib.ReportStatus.Accepted));
         assertEq(r.inspectedBy, inspW);
         assertEq(r.inspectorId, INSP); // the internal sign-off: employee id and time
-        assertEq(r.inspectedAt, block.timestamp);
+        assertEq(r.inspectedAt, vm.getBlockTimestamp());
         assertEq(sites.productionOf(site, GOLD).extracted, weighed);
         assertEq(siteOps.verifiedOutput(site, GOLD), weighed);
         assertEq(siteOps.reportVerified(id)[0], weighed);
@@ -226,7 +226,7 @@ contract SiteOperationsTest is SiteTeamFixture {
     //////////////////////////////////////////////////////////////*/
 
     function test_VerifiedPeriodReportUpdatesTunnelsNotExtraction() public {
-        uint64 t0 = uint64(block.timestamp - 7 days);
+        uint64 t0 = uint64(vm.getBlockTimestamp() - 7 days);
         uint256 id = _filePeriod(t0, t0 + 7 days, SHAFT1, SiteOpsLib.TunnelStatus.Active);
         vm.prank(inspW);
         siteOps.inspectReport(id, true, _none(), keccak256("site visit"));
@@ -237,7 +237,7 @@ contract SiteOperationsTest is SiteTeamFixture {
     }
 
     function test_TunnelLifecycleAcrossReports() public {
-        uint64 t0 = uint64(block.timestamp - 21 days);
+        uint64 t0 = uint64(vm.getBlockTimestamp() - 21 days);
         SiteOpsLib.TunnelStatus[3] memory steps =
             [SiteOpsLib.TunnelStatus.Active, SiteOpsLib.TunnelStatus.Inactive, SiteOpsLib.TunnelStatus.Closed];
         for (uint256 i; i < 3; ++i) {
@@ -252,7 +252,7 @@ contract SiteOperationsTest is SiteTeamFixture {
     }
 
     function test_RevertWhen_PeriodOverlapsAcceptedReport() public {
-        uint64 t0 = uint64(block.timestamp - 7 days);
+        uint64 t0 = uint64(vm.getBlockTimestamp() - 7 days);
         uint256 id = _filePeriod(t0, t0 + 7 days, SHAFT1, SiteOpsLib.TunnelStatus.Active);
         vm.prank(inspW);
         siteOps.inspectReport(id, true, _none(), H);

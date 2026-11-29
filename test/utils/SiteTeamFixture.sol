@@ -122,7 +122,7 @@ abstract contract SiteTeamFixture is MineNetFixture {
     }
 
     function _today() internal view returns (uint64) {
-        return uint64(block.timestamp / 1 days);
+        return uint64(vm.getBlockTimestamp() / 1 days);
     }
 
     /// The supervisor checks `worker` in today.
@@ -137,7 +137,7 @@ abstract contract SiteTeamFixture is MineNetFixture {
     function _live(bytes32 worker, uint256 n, uint256 mask) internal {
         for (uint256 i; i < n; ++i) {
             if ((mask >> i) & 1 == 1) _checkIn(worker);
-            vm.warp(block.timestamp + 1 days);
+            vm.warp(vm.getBlockTimestamp() + 1 days);
         }
     }
 

@@ -136,7 +136,7 @@ contract SupplyHandler is Test {
     function release(uint256 seed) external counted {
         (bool ok, uint256 index) = _find(B2BLib.DeliveryStatus.Arrived, seed);
         if (!ok) return;
-        vm.warp(block.timestamp + 3 days + 1);
+        vm.warp(vm.getBlockTimestamp() + 3 days + 1);
         try b2b.releaseAfterReview(agreementId, index) {
             hits["release"]++;
         } catch {}
@@ -203,7 +203,7 @@ contract SupplyHandler is Test {
     }
 
     function warp(uint256 secondsAhead) external counted {
-        vm.warp(block.timestamp + bound(secondsAhead, 1 hours, 10 days));
+        vm.warp(vm.getBlockTimestamp() + bound(secondsAhead, 1 hours, 10 days));
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -251,7 +251,7 @@ contract B2BInvariantTest is MineNetFixture {
         });
         t.paymentToken = usdc;
         t.reviewPeriod = 3 days;
-        t.proposalExpiresAt = uint64(block.timestamp + 7 days);
+        t.proposalExpiresAt = uint64(vm.getBlockTimestamp() + 7 days);
         t.termsHash = keccak256("offtake");
         vm.prank(miner);
         id = b2b.propose(refinery, t);

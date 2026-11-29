@@ -93,7 +93,7 @@ contract PayrollEngineTest is SiteTeamFixture {
         vm.expectRevert(abi.encodeWithSelector(PayrollLib.PayrollEngine__InsufficientLeave.selector, hid, 0, 1));
         payroll.grantLeave(hid, PayrollLib.LeaveType.Annual, _days(TUE), H);
 
-        vm.warp(block.timestamp + 40 days); // 40 days employed: 2 days of annual leave (1.5 per 30)
+        vm.warp(vm.getBlockTimestamp() + 40 days); // 40 days employed: 2 days of annual leave (1.5 per 30)
         assertEq(payroll.annualLeaveBalance(hid), 2);
         uint64[] memory two = new uint64[](2);
         two[0] = MON + 42; // a Monday
@@ -203,7 +203,7 @@ contract PayrollEngineTest is SiteTeamFixture {
 
     function test_WorkersOutsideTheHiringFlowAreNotGated() public {
         _policy(usdc, rwfCoin, 0, 0);
-        vm.warp(block.timestamp + 6 days); // Sunday
+        vm.warp(vm.getBlockTimestamp() + 6 days); // Sunday
         bytes32[] memory ids = new bytes32[](1);
         ids[0] = MGR;
         vm.prank(miner);
@@ -240,7 +240,7 @@ contract PayrollEngineTest is SiteTeamFixture {
     function test_GraceDaysWaitForLateAttendance() public {
         _policy(usdc, rwfCoin, 3, 0);
         uint256 hid = _hireDriller(SiteOpsLib.PayFrequency.Daily, SiteOpsLib.PayBasis.Daily, RATE);
-        vm.warp(block.timestamp + 2 days);
+        vm.warp(vm.getBlockTimestamp() + 2 days);
         _settle(hid); // ended 1 day ago: still in grace
         assertEq(payroll.payStateOf(hid).settledPeriods, 0);
 
@@ -248,7 +248,7 @@ contract PayrollEngineTest is SiteTeamFixture {
         ids[0] = NEW1;
         vm.prank(supW);
         workforce.recordAttendance(site, MON, ids); // filed late from an offline site
-        vm.warp(block.timestamp + 2 days);
+        vm.warp(vm.getBlockTimestamp() + 2 days);
         _settle(hid);
         assertEq(usdc.balanceOf(new1W), RATE);
     }
