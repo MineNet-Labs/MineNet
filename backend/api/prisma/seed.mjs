@@ -448,6 +448,113 @@ async function main() {
     },
   });
 
+  await prisma.shipment.upsert({
+    where: { code: 'SHP-2026-00001' },
+    update: {},
+    create: {
+      code: 'SHP-2026-00001',
+      lotCode: 'LOT-00117',
+      mineralType: 'Wolframite',
+      origin: 'Gatumba Mine',
+      destination: 'Kigali Port',
+      qtyKg: 900,
+      status: 'IN_TRANSIT',
+      carrier: 'Kigali Mineral Haulage',
+      vehicle: 'RAD 412 K',
+      driver: 'Emmanuel Habyarimana',
+      sealId: 'SEAL-70412',
+      departedAt: new Date('2026-11-26T00:00:00.000Z'),
+      eta: new Date('2026-11-30T00:00:00.000Z'),
+      history: {
+        create: [
+          { status: 'PENDING' },
+          { status: 'DISPATCHED' },
+          { status: 'IN_TRANSIT', note: 'Departed Gatumba checkpoint' },
+        ],
+      },
+    },
+  });
+
+  await prisma.stockLot.upsert({
+    where: { lotCode: 'LOT-00120' },
+    update: {},
+    create: {
+      lotCode: 'LOT-00120',
+      mineralType: 'Cassiterite',
+      qtyKg: 1800,
+      location: 'Main Warehouse',
+      status: 'AVAILABLE',
+      origin: 'Gatumba Mine',
+    },
+  });
+
+  const procBatch = await prisma.processingBatch.upsert({
+    where: { code: 'BATCH-2026-00001' },
+    update: {},
+    create: {
+      code: 'BATCH-2026-00001',
+      lotCode: 'LOT-00120',
+      mineralType: 'Cassiterite',
+      inputT: 1.8,
+      outputT: 1.72,
+      progress: 100,
+      status: 'COMPLETED',
+      completedAt: new Date('2026-11-25T00:00:00.000Z'),
+    },
+  });
+
+  await prisma.refineryBatch.upsert({
+    where: { code: 'REF-2026-00001' },
+    update: {},
+    create: {
+      code: 'REF-2026-00001',
+      lotCode: 'LOT-00120',
+      processingBatchId: procBatch.id,
+      mineralType: 'Cassiterite',
+      qtyT: 1.72,
+      progress: 70,
+      stage: 'REFINING',
+    },
+  });
+
+  await prisma.exportDeclaration.upsert({
+    where: { code: 'EXP-2026-00001' },
+    update: {},
+    create: {
+      code: 'EXP-2026-00001',
+      lotCode: 'LOT-00117',
+      mineralType: 'Wolframite',
+      qtyKg: 900,
+      destination: 'Antwerp, BE',
+      buyer: 'Umicore Trading',
+      valueUsd: 19800,
+      royaltyUsd: 792,
+      royaltyPaid: true,
+      status: 'CLEARED',
+      docs: {
+        'Commercial invoice': 'invoice.pdf',
+        'Packing list': 'packing-list.pdf',
+        'Certificate of origin': 'coo.pdf',
+        'ICGLR regional certificate': 'icglr.pdf',
+        'Assay certificate': 'assay.pdf',
+        'RMB export permit': 'permit.pdf',
+      },
+      submittedAt: new Date('2026-11-24T00:00:00.000Z'),
+    },
+  });
+
+  await prisma.reportSchedule.upsert({
+    where: { code: 'SCH-001' },
+    update: {},
+    create: {
+      code: 'SCH-001',
+      report: 'Compliance Report',
+      frequency: 'Monthly',
+      nextRunAt: new Date('2026-12-31T00:00:00.000Z'),
+      status: 'ACTIVE',
+    },
+  });
+
   console.log(
     `Seeded full MineNet dataset for "${org.name}" (${org.id}).`,
   );

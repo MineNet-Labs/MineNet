@@ -16,10 +16,15 @@ import {
   WorkerStatus,
 } from '@prisma/client';
 import {
+  paginateArray,
+  parsePagination,
+} from '../../common/pagination.js';
+import {
   CreateExtractionRecordDto,
   CreateIncidentDto,
   CreateLeaveRequestDto,
   CreatePayrollDto,
+  CreateStaffingRequestDto,
   CreateWorkerDto,
   DecideApprovalDto,
   RecordAttendanceDto,
@@ -42,20 +47,36 @@ export class WorkforceController {
   }
 
   @Get('workers')
-  @ApiOperation({ summary: 'List workers' })
+  @ApiOperation({ summary: 'List workers (optional ?page=&limit=&search=)' })
   @ApiQuery({ name: 'organizationId', required: false })
   @ApiQuery({ name: 'siteId', required: false })
   @ApiQuery({ name: 'status', enum: WorkerStatus, required: false })
-  findAllWorkers(
+  @ApiQuery({ name: 'search', required: false })
+  @ApiQuery({ name: 'page', required: false, example: 1 })
+  @ApiQuery({ name: 'limit', required: false, example: 6 })
+  async findAllWorkers(
     @Query('organizationId') organizationId?: string,
     @Query('siteId') siteId?: string,
     @Query('status') status?: WorkerStatus,
+    @Query('search') search?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ) {
-    return this.workforceService.findAllWorkers({
+    let rows = await this.workforceService.findAllWorkers({
       organizationId,
       siteId,
       status,
     });
+    if (search) {
+      const q = search.toLowerCase();
+      rows = rows.filter(
+        (w) =>
+          w.fullName.toLowerCase().includes(q) ||
+          w.code.toLowerCase().includes(q) ||
+          w.category.toLowerCase().includes(q),
+      );
+    }
+    return paginateArray(rows, parsePagination(page, limit));
   }
 
   @Get('workers/:id')
@@ -146,14 +167,19 @@ export class WorkforceController {
   }
 
   @Get('extractions')
-  @ApiOperation({ summary: 'List extraction records' })
+  @ApiOperation({ summary: 'List extraction records (optional ?page=&limit=)' })
   @ApiQuery({ name: 'siteId', required: false })
   @ApiQuery({ name: 'status', enum: ApprovalStatus, required: false })
-  listExtractions(
+  @ApiQuery({ name: 'page', required: false, example: 1 })
+  @ApiQuery({ name: 'limit', required: false, example: 6 })
+  async listExtractions(
     @Query('siteId') siteId?: string,
     @Query('status') status?: ApprovalStatus,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ) {
-    return this.workforceService.listExtractions(siteId, status);
+    const rows = await this.workforceService.listExtractions(siteId, status);
+    return paginateArray(rows, parsePagination(page, limit));
   }
 
   @Patch('extractions/:id/decide')
@@ -190,12 +216,42 @@ export class WorkforceController {
     return this.workforceService.updateIncidentStatus(id, dto);
   }
 
+  /* --------------------------------------------------- Staffing Requests */
+
+  @Post('staffing-requests')
+  @ApiOperation({
+    summary: 'File an HR staffing request (auto-calculates 26-day monthly budget)',
+  })
+  createStaffingRequest(@Body() dto: CreateStaffingRequestDto) {
+    return this.workforceService.createStaffingRequest(dto);
+  }
+
+  @Get('staffing-requests')
+  @ApiOperation({ summary: 'List HR staffing requests' })
+  @ApiQuery({ name: 'siteId', required: false })
+  @ApiQuery({ name: 'status', enum: ApprovalStatus, required: false })
+  listStaffingRequests(
+    @Query('siteId') siteId?: string,
+    @Query('status') status?: ApprovalStatus,
+  ) {
+    return this.workforceService.listStaffingRequests(siteId, status);
+  }
+
+  @Patch('staffing-requests/:id/decide')
+  @ApiOperation({ summary: 'Approve or reject an HR staffing request' })
+  decideStaffingRequest(
+    @Param('id') id: string,
+    @Body() dto: DecideApprovalDto,
+  ) {
+    return this.workforceService.decideStaffingRequest(id, dto);
+  }
+
   /* --------------------------------------------------- Unified Approvals */
 
   @Get('approvals')
   @ApiOperation({
     summary:
-      'Get unified pending approvals queue (leave requests + extraction records)',
+      'Get unified pending approvals queue (leave, extraction & staffing requests)',
   })
   listPendingApprovals() {
     return this.workforceService.listPendingApprovals();

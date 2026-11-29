@@ -10,6 +10,10 @@ import {
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { EscrowStatus } from '@prisma/client';
 import {
+  paginateArray,
+  parsePagination,
+} from '../../common/pagination.js';
+import {
   CreateEscrowDto,
   RefundEscrowDto,
   ReleaseEscrowDto,
@@ -28,14 +32,19 @@ export class EscrowController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'List escrow payment records' })
+  @ApiOperation({ summary: 'List escrow payment records (optional ?page=&limit=)' })
   @ApiQuery({ name: 'lotId', required: false })
   @ApiQuery({ name: 'status', enum: EscrowStatus, required: false })
-  findAll(
+  @ApiQuery({ name: 'page', required: false, example: 1 })
+  @ApiQuery({ name: 'limit', required: false, example: 6 })
+  async findAll(
     @Query('lotId') lotId?: string,
     @Query('status') status?: EscrowStatus,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ) {
-    return this.escrowService.findAll({ lotId, status });
+    const rows = await this.escrowService.findAll({ lotId, status });
+    return paginateArray(rows, parsePagination(page, limit));
   }
 
   @Get(':id')

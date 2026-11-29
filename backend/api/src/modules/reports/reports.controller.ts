@@ -32,4 +32,14 @@ export class ReportsController {
     );
     res.send(csv);
   }
+
+  @Get('anomalies')
+  @ApiOperation({
+    summary:
+      'Get real-time compliance & operational anomaly flags (powers AnomalyCard)',
+  })
+  @ApiQuery({ name: 'organizationId', required: false })
+  getAnomalies(@Query('organizationId') organizationId?: string) {
+    return this.reportsService.getAnomalies(organizationId);
+  }
 }

@@ -8,7 +8,8 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { LoanStatus } from '@prisma/client';
+import { LoanStatus, ParticipantRole } from '@prisma/client';
+import { Roles } from '../auth/guards/roles.guard.js';
 import { RequestLoanDto } from './dto/loan.dto.js';
 import { FinancingService } from './financing.service.js';
 
@@ -43,23 +44,26 @@ export class FinancingController {
   }
 
   @Patch('loans/:id/approve')
+  @Roles(ParticipantRole.FINANCIER, ParticipantRole.ADMIN)
   @ApiOperation({
-    summary: 'Approve loan, record lien, and append FINANCED passport event',
+    summary: 'Approve loan, record lien, and append FINANCED passport event (FINANCIER)',
   })
   approve(@Param('id') id: string) {
     return this.financingService.approve(id);
   }
 
   @Patch('loans/:id/repay')
+  @Roles(ParticipantRole.FINANCIER, ParticipantRole.ADMIN)
   @ApiOperation({
-    summary: 'Mark loan repaid and append LIEN_RELEASED passport event',
+    summary: 'Mark loan repaid and append LIEN_RELEASED passport event (FINANCIER)',
   })
   repay(@Param('id') id: string) {
     return this.financingService.repay(id);
   }
 
   @Patch('loans/:id/decline')
-  @ApiOperation({ summary: 'Decline a loan request' })
+  @Roles(ParticipantRole.FINANCIER, ParticipantRole.ADMIN)
+  @ApiOperation({ summary: 'Decline a loan request (FINANCIER)' })
   decline(@Param('id') id: string) {
     return this.financingService.decline(id);
   }

@@ -8,7 +8,8 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { ClaimStatus, PolicyStatus } from '@prisma/client';
+import { ClaimStatus, ParticipantRole, PolicyStatus } from '@prisma/client';
+import { Roles } from '../auth/guards/roles.guard.js';
 import {
   DecideClaimDto,
   FileClaimDto,
@@ -52,21 +53,24 @@ export class InsuranceController {
   }
 
   @Patch('policies/:id/quote')
-  @ApiOperation({ summary: 'Insurer quotes premium for a policy request' })
+  @Roles(ParticipantRole.INSURER, ParticipantRole.ADMIN)
+  @ApiOperation({ summary: 'Insurer quotes premium for a policy request (INSURER)' })
   quotePolicy(@Param('id') id: string, @Body() dto: QuotePolicyDto) {
     return this.insuranceService.quotePolicy(id, dto);
   }
 
   @Patch('policies/:id/activate')
+  @Roles(ParticipantRole.INSURER, ParticipantRole.ADMIN)
   @ApiOperation({
-    summary: 'Activate an insurance policy and append INSURED passport event',
+    summary: 'Activate an insurance policy and append INSURED passport event (INSURER)',
   })
   activatePolicy(@Param('id') id: string) {
     return this.insuranceService.activatePolicy(id);
   }
 
   @Patch('policies/:id/decline')
-  @ApiOperation({ summary: 'Decline a policy request' })
+  @Roles(ParticipantRole.INSURER, ParticipantRole.ADMIN)
+  @ApiOperation({ summary: 'Decline a policy request (INSURER)' })
   declinePolicy(@Param('id') id: string) {
     return this.insuranceService.declinePolicy(id);
   }
@@ -91,7 +95,8 @@ export class InsuranceController {
   }
 
   @Patch('claims/:id/decide')
-  @ApiOperation({ summary: 'Approve or reject an insurance claim' })
+  @Roles(ParticipantRole.INSURER, ParticipantRole.ADMIN)
+  @ApiOperation({ summary: 'Approve or reject an insurance claim (INSURER)' })
   decideClaim(@Param('id') id: string, @Body() dto: DecideClaimDto) {
     return this.insuranceService.decideClaim(id, dto);
   }
