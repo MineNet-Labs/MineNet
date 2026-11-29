@@ -25,7 +25,7 @@ contract MarketplaceTest is MineNetFixture {
                 maxPricePerKg: PER_KG,
                 minGradeBps: minGrade,
                 deliveryWindow: 14 days,
-                expiresAt: uint64(block.timestamp + 30 days),
+                expiresAt: uint64(vm.getBlockTimestamp() + 30 days),
                 termsHash: H
             })
         );
@@ -85,7 +85,7 @@ contract MarketplaceTest is MineNetFixture {
         market.createListing(p);
 
         p = _listingParams(id, _fixed(), PRICE);
-        p.expiresAt = uint64(block.timestamp + 91 days);
+        p.expiresAt = uint64(vm.getBlockTimestamp() + 91 days);
         vm.prank(miner);
         vm.expectRevert(abi.encodeWithSelector(MarketplaceLib.Marketplace__InvalidExpiry.selector, p.expiresAt));
         market.createListing(p);
@@ -121,7 +121,7 @@ contract MarketplaceTest is MineNetFixture {
         vm.expectRevert(abi.encodeWithSelector(MarketplaceLib.Marketplace__AlreadyListed.selector, id, listingId));
         market.createListing(_listingParams(id, _fixed(), PRICE));
 
-        vm.warp(block.timestamp + 31 days);
+        vm.warp(vm.getBlockTimestamp() + 31 days);
         assertFalse(market.isListingLive(listingId));
         vm.prank(miner);
         uint256 relisted = market.createListing(_listingParams(id, _fixed(), PRICE));
@@ -141,7 +141,7 @@ contract MarketplaceTest is MineNetFixture {
             PRICE,
             45_000e6,
             14 days,
-            uint64(block.timestamp + 30 days),
+            uint64(vm.getBlockTimestamp() + 30 days),
             H
         );
         vm.prank(miner);
@@ -155,7 +155,7 @@ contract MarketplaceTest is MineNetFixture {
 
     function test_UpdateListing_AllTerms() public {
         (, uint256 listingId) = _listed(10_000);
-        uint64 newExpiry = uint64(block.timestamp + 60 days);
+        uint64 newExpiry = uint64(vm.getBlockTimestamp() + 60 days);
         vm.prank(miner);
         market.updateListing(
             listingId,
@@ -186,7 +186,7 @@ contract MarketplaceTest is MineNetFixture {
         vm.expectRevert(MarketplaceLib.Marketplace__InvalidPrice.selector);
         market.updatePrice(listingId, 0);
 
-        vm.warp(block.timestamp + 31 days);
+        vm.warp(vm.getBlockTimestamp() + 31 days);
         vm.prank(miner);
         vm.expectRevert(abi.encodeWithSelector(MarketplaceLib.Marketplace__ListingNotLive.selector, listingId));
         market.updatePrice(listingId, 1);
@@ -383,7 +383,7 @@ contract MarketplaceTest is MineNetFixture {
         vm.expectRevert(MarketplaceLib.Marketplace__SelfTrade.selector);
         market.claimBuyRequest(requestId, id, PER_KG);
 
-        vm.warp(block.timestamp + 31 days);
+        vm.warp(vm.getBlockTimestamp() + 31 days);
         vm.prank(miner);
         vm.expectRevert(abi.encodeWithSelector(MarketplaceLib.Marketplace__RequestExpired.selector, requestId));
         market.claimBuyRequest(requestId, id, PER_KG);
@@ -499,7 +499,7 @@ contract MarketplaceTest is MineNetFixture {
         uint256 id = _inspected(10_000);
         uint256 listingId = _rwfListing(id, 62_500_000);
         (,,, uint256 postedAt,) = rwfFeed.latestRoundData();
-        vm.warp(block.timestamp + 2 days);
+        vm.warp(vm.getBlockTimestamp() + 2 days);
         vm.prank(buyer);
         vm.expectRevert(abi.encodeWithSelector(CurrencyLib.CurrencyManager__StaleRate.selector, RWF, postedAt));
         market.buyListing(listingId, type(uint256).max);
@@ -531,7 +531,7 @@ contract MarketplaceTest is MineNetFixture {
         vm.prank(buyer);
         uint256 requestId = market.createBuyRequest(
             MarketplaceLib.RequestParams(
-                TIN, usdc, 1_000, maxQty, maxPrice, 0, 14 days, uint64(block.timestamp + 1 days), H
+                TIN, usdc, 1_000, maxQty, maxPrice, 0, 14 days, uint64(vm.getBlockTimestamp() + 1 days), H
             )
         );
         uint256 deposit = market.getBuyRequest(requestId).lockedAmount;

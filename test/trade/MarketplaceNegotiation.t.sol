@@ -19,7 +19,7 @@ contract MarketplaceNegotiationTest is MineNetFixture {
         super.setUp();
         (signer, signerKey) = makeAddrAndKey("keyed-buyer");
         vm.prank(admin);
-        registry.onboard(signer, Roles.BUYER, "org-keyed-buyer", H, uint64(block.timestamp + 365 days));
+        registry.onboard(signer, Roles.BUYER, "org-keyed-buyer", H, uint64(vm.getBlockTimestamp() + 365 days));
         usdc.mint(signer, 1_000_000e6);
         vm.prank(signer);
         usdc.approve(address(market), type(uint256).max);
@@ -47,7 +47,7 @@ contract MarketplaceNegotiationTest is MineNetFixture {
                 maxPricePerKg: PER_KG,
                 minGradeBps: 0,
                 deliveryWindow: 14 days,
-                expiresAt: uint64(block.timestamp + 30 days),
+                expiresAt: uint64(vm.getBlockTimestamp() + 30 days),
                 termsHash: H
             })
         );
@@ -67,7 +67,7 @@ contract MarketplaceNegotiationTest is MineNetFixture {
             paymentToken: usdc,
             amount: amount,
             deliveryWindow: 14 days,
-            deadline: uint64(block.timestamp + 1 days),
+            deadline: uint64(vm.getBlockTimestamp() + 1 days),
             nonce: nonce,
             termsHash: keccak256("final counter-offer")
         });

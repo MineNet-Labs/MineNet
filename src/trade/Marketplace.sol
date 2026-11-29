@@ -320,7 +320,7 @@ contract Marketplace is ReentrancyGuardTransient, Pausable, EIP712 {
         delete listingOf[l.tokenId];
 
         IERC20 token = l.paymentToken;
-        token.safeTransferFrom(buyer, address(this), total);
+        token.safeTransferFrom(msg.sender, address(this), total);
         token.forceApprove(address(escrow), total);
         orderId = escrow.openOrder(
             EscrowLib.OpenParams({
@@ -387,7 +387,7 @@ contract Marketplace is ReentrancyGuardTransient, Pausable, EIP712 {
             termsHash: p.termsHash
         });
 
-        p.paymentToken.safeTransferFrom(buyer, address(this), locked);
+        p.paymentToken.safeTransferFrom(msg.sender, address(this), locked);
         emit MarketplaceLib.BuyRequestCreated(
             requestId,
             buyer,
@@ -547,6 +547,7 @@ contract Marketplace is ReentrancyGuardTransient, Pausable, EIP712 {
             _closeListing(listingId, _listings[listingId]);
         }
 
+        // slither-disable-next-line arbitrary-send-erc20 (o.buyer is the caller or signed this offer above)
         o.paymentToken.safeTransferFrom(o.buyer, address(this), o.amount);
         o.paymentToken.forceApprove(address(escrow), o.amount);
         orderId = escrow.openOrder(

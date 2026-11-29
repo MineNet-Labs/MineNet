@@ -28,7 +28,7 @@ contract EscrowManagerTest is MineNetFixture {
     function _sold(uint16 gradeBps, uint256 price) internal returns (uint256 id, uint256 orderId) {
         id = _inspected(10_000);
         if (gradeBps != 0) _grade(id, gradeBps);
-        vm.warp(block.timestamp + 1 hours); // the sale happens after the pre-sale assay
+        vm.warp(vm.getBlockTimestamp() + 1 hours); // the sale happens after the pre-sale assay
         vm.prank(miner);
         uint256 listingId = market.createListing(_listingParams(id, _fixed(), price));
         orderId = _buy(buyer, listingId);
@@ -76,7 +76,7 @@ contract EscrowManagerTest is MineNetFixture {
     }
 
     function _afterEvidence() internal {
-        vm.warp(block.timestamp + escrow.EVIDENCE_PERIOD() + 1);
+        vm.warp(vm.getBlockTimestamp() + escrow.EVIDENCE_PERIOD() + 1);
     }
 
     function _status(uint256 orderId) internal view returns (uint8) {
@@ -127,7 +127,7 @@ contract EscrowManagerTest is MineNetFixture {
         escrow.confirmDelivery(orderId);
         vm.expectRevert(abi.encodeWithSelector(EscrowLib.EscrowManager__DisputeWindowOpen.selector, orderId));
         escrow.settle(orderId);
-        vm.warp(block.timestamp + 3 days);
+        vm.warp(vm.getBlockTimestamp() + 3 days);
         vm.prank(outsider);
         escrow.settle(orderId);
         assertEq(passport.ownerOf(id), buyer);
@@ -138,7 +138,7 @@ contract EscrowManagerTest is MineNetFixture {
         vm.prank(buyer);
         vm.expectRevert(abi.encodeWithSelector(EscrowLib.EscrowManager__DeadlineNotReached.selector, orderId));
         escrow.cancelForNonDelivery(orderId);
-        vm.warp(block.timestamp + 14 days + 1);
+        vm.warp(vm.getBlockTimestamp() + 14 days + 1);
         vm.prank(buyer);
         escrow.cancelForNonDelivery(orderId);
         assertEq(escrow.claimable(usdc, buyer), PRICE);
@@ -360,7 +360,7 @@ contract EscrowManagerTest is MineNetFixture {
         vm.expectRevert(abi.encodeWithSelector(EscrowLib.EscrowManager__VerdictPending.selector, orderId));
         escrow.resolveDispute(orderId);
 
-        vm.warp(block.timestamp + 14 days);
+        vm.warp(vm.getBlockTimestamp() + 14 days);
         assertEq(uint8(escrow.resolveDispute(orderId)), uint8(DisputeLib.Verdict.NotDelivered));
         assertEq(escrow.claimable(usdc, buyer), PRICE);
     }
@@ -373,7 +373,7 @@ contract EscrowManagerTest is MineNetFixture {
 
         uint256 id = _inspected(10_000);
         vm.prank(regulator);
-        uint256 certId = certs.issue(id, EXPORT_PERMIT, uint64(block.timestamp + 60 days), H);
+        uint256 certId = certs.issue(id, EXPORT_PERMIT, uint64(vm.getBlockTimestamp() + 60 days), H);
         vm.prank(miner);
         uint256 orderId = _buy(buyer, market.createListing(_listingParams(id, _fixed(), PRICE)));
         _deliver(id, miner, buyer);
@@ -411,7 +411,7 @@ contract EscrowManagerTest is MineNetFixture {
         (, uint256 orderId) = _acceptedOrder();
         vm.prank(admin);
         escrow.pause();
-        vm.warp(block.timestamp + 15 days);
+        vm.warp(vm.getBlockTimestamp() + 15 days);
         vm.prank(buyer);
         escrow.cancelForNonDelivery(orderId);
         vm.prank(buyer);

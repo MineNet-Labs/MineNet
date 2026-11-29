@@ -20,7 +20,7 @@ contract WorkforceTest is MineNetFixture {
     function setUp() public override {
         super.setUp();
         vm.prank(admin);
-        registry.onboard(miner2, Roles.MINER, "org-miner2", H, uint64(block.timestamp + 365 days));
+        registry.onboard(miner2, Roles.MINER, "org-miner2", H, uint64(vm.getBlockTimestamp() + 365 days));
 
         vm.startPrank(miner);
         site2 = sites.registerSite(concession, "site-2", _siteLocation(), H);
@@ -35,7 +35,7 @@ contract WorkforceTest is MineNetFixture {
     }
 
     function _today() internal view returns (uint64) {
-        return uint64(block.timestamp / 1 days);
+        return uint64(vm.getBlockTimestamp() / 1 days);
     }
 
     function _ids(bytes32 a) internal pure returns (bytes32[] memory r) {
@@ -118,7 +118,7 @@ contract WorkforceTest is MineNetFixture {
         assertEq(workforce.getWorker(W1).daysWorked, 1);
         assertTrue(workforce.attendedOn(W1, today));
 
-        vm.warp(block.timestamp + 1 days);
+        vm.warp(vm.getBlockTimestamp() + 1 days);
         vm.prank(oracle); // biometric attendance device, independent of the employer
         workforce.recordAttendance(site, today + 1, _ids(W1));
         assertEq(workforce.getWorker(W1).daysWorked, 2);
@@ -126,7 +126,7 @@ contract WorkforceTest is MineNetFixture {
     }
 
     function test_Attendance_Backdating() public {
-        vm.warp(block.timestamp + 30 days);
+        vm.warp(vm.getBlockTimestamp() + 30 days);
         uint64 today = _today();
         vm.startPrank(miner);
         workforce.recordAttendance(site, today - 7, _ids(W1)); // offline site syncing a week later
@@ -171,7 +171,7 @@ contract WorkforceTest is MineNetFixture {
     }
 
     function test_Payment_StaleRateStillRecorded() public {
-        vm.warp(block.timestamp + 2 days); // RWF rate is now stale
+        vm.warp(vm.getBlockTimestamp() + 2 days); // RWF rate is now stale
         vm.prank(miner);
         uint256 id = workforce.recordPayment(_payment(WorkforceLib.PaymentMethod.BankTransfer, W1, RWF, 125_000));
         assertEq(workforce.getPayment(id).usdValue, 0);
@@ -208,7 +208,7 @@ contract WorkforceTest is MineNetFixture {
         assertEq(workforce.orgReport("org-miner").cashRiskPayments, 1);
 
         assertFalse(workforce.isAckOverdue(big));
-        vm.warp(block.timestamp + 7 days + 1);
+        vm.warp(vm.getBlockTimestamp() + 7 days + 1);
         assertTrue(workforce.isAckOverdue(big));
     }
 

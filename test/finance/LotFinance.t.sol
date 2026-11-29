@@ -68,7 +68,7 @@ contract LotFinanceTest is MineNetFixture {
         assertEq(finance.outstandingOf(loanId), principal + interest);
         LotFinanceLib.Loan memory l = finance.getLoan(loanId);
         assertEq(uint8(l.status), uint8(LotFinanceLib.LoanStatus.Active));
-        assertEq(l.dueDate, block.timestamp + TERM);
+        assertEq(l.dueDate, vm.getBlockTimestamp() + TERM);
         PassportLib.PassportEvent memory e = _lastEvent(id);
         assertEq(uint8(e.eventType), uint8(PassportLib.EventType.Lien));
         assertEq(e.actor, financier);
@@ -272,7 +272,7 @@ contract LotFinanceTest is MineNetFixture {
     function test_IsOverdue() public {
         (, uint256 loanId) = _funded(PRINCIPAL, DUE);
         assertFalse(finance.isOverdue(loanId));
-        vm.warp(block.timestamp + TERM + 1);
+        vm.warp(vm.getBlockTimestamp() + TERM + 1);
         assertTrue(finance.isOverdue(loanId));
     }
 
@@ -322,7 +322,7 @@ contract LotFinanceTest is MineNetFixture {
         vm.prank(miner);
         uint256 listingId = market.createListing(_listingParams(id, _fixed(), PRICE));
         uint256 orderId = _buy(buyer, listingId);
-        vm.warp(block.timestamp + 14 days + 1);
+        vm.warp(vm.getBlockTimestamp() + 14 days + 1);
         vm.prank(buyer);
         escrow.cancelForNonDelivery(orderId);
 
@@ -346,7 +346,7 @@ contract LotFinanceTest is MineNetFixture {
         uint256 id = _inspected(10_000);
         vm.prank(miner);
         uint256 coverId = finance.requestCover(id, insurer, keccak256("transit cover, USD 50,000"));
-        uint64 until = uint64(block.timestamp + 30 days);
+        uint64 until = uint64(vm.getBlockTimestamp() + 30 days);
         vm.prank(insurer);
         finance.bindCover(coverId, keccak256("policy"), until);
 
@@ -382,13 +382,15 @@ contract LotFinanceTest is MineNetFixture {
         uint256 coverId = finance.requestCover(id, insurer, H);
         vm.prank(outsider);
         vm.expectRevert(abi.encodeWithSelector(LotFinanceLib.LotFinance__NotParty.selector, outsider));
-        finance.bindCover(coverId, H, uint64(block.timestamp + 1 days));
+        finance.bindCover(coverId, H, uint64(vm.getBlockTimestamp() + 1 days));
         vm.startPrank(insurer);
         vm.expectRevert(
-            abi.encodeWithSelector(LotFinanceLib.LotFinance__InvalidCoverPeriod.selector, uint64(block.timestamp))
+            abi.encodeWithSelector(
+                LotFinanceLib.LotFinance__InvalidCoverPeriod.selector, uint64(vm.getBlockTimestamp())
+            )
         );
-        finance.bindCover(coverId, H, uint64(block.timestamp));
-        uint64 tooLong = uint64(block.timestamp + finance.MAX_COVER_PERIOD() + 1);
+        finance.bindCover(coverId, H, uint64(vm.getBlockTimestamp()));
+        uint64 tooLong = uint64(vm.getBlockTimestamp() + finance.MAX_COVER_PERIOD() + 1);
         vm.expectRevert(abi.encodeWithSelector(LotFinanceLib.LotFinance__InvalidCoverPeriod.selector, tooLong));
         finance.bindCover(coverId, H, tooLong);
         finance.closeCoverRequest(coverId); // declined

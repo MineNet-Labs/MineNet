@@ -49,7 +49,7 @@ contract LogicFixesTest is MineNetFixture {
         (uint256 id, uint256 orderId) = _acceptedOrder();
         _moveCustody(id, miner, buyer);
         _moveCustody(id, buyer, warehouse);
-        vm.warp(block.timestamp + 14 days + 1);
+        vm.warp(vm.getBlockTimestamp() + 14 days + 1);
 
         vm.prank(buyer);
         vm.expectRevert(
@@ -188,7 +188,7 @@ contract LogicFixesTest is MineNetFixture {
         vm.prank(miner); // the seller refuses to settle
         b2b.offerSettlement(agr, 0, 200_000e6);
 
-        vm.warp(block.timestamp + 14 days + 1);
+        vm.warp(vm.getBlockTimestamp() + 14 days + 1);
         vm.prank(admin);
         b2b.arbitrate(agr, 0, 100_000e6, keccak256("platform award"));
         assertEq(b2b.claimable(usdc, miner), 100_000e6);
@@ -202,7 +202,7 @@ contract LogicFixesTest is MineNetFixture {
         b2b.confirmArrival(agr, 0);
         vm.prank(refinery);
         b2b.rejectDelivery(agr, 0, H);
-        uint256 opened = block.timestamp;
+        uint256 opened = vm.getBlockTimestamp();
 
         vm.warp(opened + 14 days + 1);
         vm.prank(admin); // the agreed arbiter still has time
@@ -303,7 +303,7 @@ contract LogicFixesTest is MineNetFixture {
         bytes32 scheme = AuditLib.ICGLR_THIRD_PARTY_AUDIT;
         vm.startPrank(admin);
         registry.onboard(icglr, Roles.ACCREDITOR, "org-icglr", H, 0);
-        registry.updateLicence(auditor, H, uint64(block.timestamp + 5 * 365 days));
+        registry.updateLicence(auditor, H, uint64(vm.getBlockTimestamp() + 5 * 365 days));
         audits.setScheme(
             scheme,
             AuditLib.Scheme({
@@ -317,7 +317,7 @@ contract LogicFixesTest is MineNetFixture {
         );
         vm.stopPrank();
         vm.prank(icglr);
-        audits.accredit("org-audit", scheme, uint64(block.timestamp + 5 * 365 days), H);
+        audits.accredit("org-audit", scheme, uint64(vm.getBlockTimestamp() + 5 * 365 days), H);
 
         vm.prank(refinery); // a buyer's request does not take the company's slot
         audits.requestAudit(scheme, "org-miner", "org-audit", H);
@@ -326,7 +326,7 @@ contract LogicFixesTest is MineNetFixture {
         vm.prank(auditor);
         audits.acceptAudit(id);
 
-        uint64 until = uint64(block.timestamp) + audits.FIELDWORK_LIMIT();
+        uint64 until = uint64(vm.getBlockTimestamp()) + audits.FIELDWORK_LIMIT();
         vm.prank(miner);
         vm.expectRevert(abi.encodeWithSelector(AuditLib.AuditRegistry__NotLapsed.selector, id, until));
         audits.lapseAudit(id);
@@ -394,7 +394,7 @@ contract LogicFixesTest is MineNetFixture {
         t.paymentToken = usdc;
         t.arbiter = arbiter;
         t.reviewPeriod = 3 days;
-        t.proposalExpiresAt = uint64(block.timestamp + 7 days);
+        t.proposalExpiresAt = uint64(vm.getBlockTimestamp() + 7 days);
         t.termsHash = H;
         vm.prank(miner);
         agr = b2b.propose(refinery, t);

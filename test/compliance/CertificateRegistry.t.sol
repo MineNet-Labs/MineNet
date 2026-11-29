@@ -28,9 +28,9 @@ contract CertificateRegistryTest is MineNetFixture {
     function test_ExpiryAndRevocation() public {
         uint256 id = _register(1000);
         vm.prank(regulator);
-        uint256 certId = certs.issue(id, EXPORT_PERMIT, uint64(block.timestamp + 10 days), H);
+        uint256 certId = certs.issue(id, EXPORT_PERMIT, uint64(vm.getBlockTimestamp() + 10 days), H);
         assertTrue(certs.isValid(certId));
-        vm.warp(block.timestamp + 10 days);
+        vm.warp(vm.getBlockTimestamp() + 10 days);
         assertFalse(certs.isValid(certId));
 
         vm.prank(auditor);
@@ -55,9 +55,11 @@ contract CertificateRegistryTest is MineNetFixture {
         vm.expectRevert(abi.encodeWithSelector(PassportLib.LotPassport__UnknownLot.selector, 999));
         certs.issue(999, EXPORT_PERMIT, 0, H);
         vm.expectRevert(
-            abi.encodeWithSelector(CertificateLib.CertificateRegistry__InvalidExpiry.selector, uint64(block.timestamp))
+            abi.encodeWithSelector(
+                CertificateLib.CertificateRegistry__InvalidExpiry.selector, uint64(vm.getBlockTimestamp())
+            )
         );
-        certs.issue(id, EXPORT_PERMIT, uint64(block.timestamp), H);
+        certs.issue(id, EXPORT_PERMIT, uint64(vm.getBlockTimestamp()), H);
         vm.stopPrank();
 
         vm.prank(outsider);

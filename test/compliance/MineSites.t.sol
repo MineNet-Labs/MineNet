@@ -13,7 +13,7 @@ contract MineSitesTest is MineNetFixture {
     function setUp() public override {
         super.setUp();
         vm.prank(admin);
-        registry.onboard(miner2, Roles.MINER, "org-miner2", H, uint64(block.timestamp + 365 days));
+        registry.onboard(miner2, Roles.MINER, "org-miner2", H, uint64(vm.getBlockTimestamp() + 365 days));
     }
 
     function _dormant() internal {
@@ -75,7 +75,7 @@ contract MineSitesTest is MineNetFixture {
     function test_GrantConcession_NeedsMiningLicenceOfThatOrg() public {
         vm.startPrank(regulator);
         uint256 other = licences.issueLicence(
-            "org-miner2", keccak256("TRANSPORT_LICENCE"), H, 0, uint64(block.timestamp + 365 days), H
+            "org-miner2", keccak256("TRANSPORT_LICENCE"), H, 0, uint64(vm.getBlockTimestamp() + 365 days), H
         );
         vm.expectRevert(abi.encodeWithSelector(SiteLib.MineSiteRegistry__InvalidLicence.selector, other));
         sites.grantConcession("org-miner2", other, H, H); // wrong licence type
@@ -266,7 +266,7 @@ contract MineSitesTest is MineNetFixture {
     function test_Dormant_SafetyOverdue() public {
         _dormant();
         assertFalse(sites.isSafetyOverdue(site));
-        vm.warp(block.timestamp + 30 days + 1); // grace period over, never inspected
+        vm.warp(vm.getBlockTimestamp() + 30 days + 1); // grace period over, never inspected
         assertTrue(sites.isSafetyOverdue(site));
         assertEq(sites.overdueSafetySites("org-miner").length, 1);
 
@@ -278,7 +278,7 @@ contract MineSitesTest is MineNetFixture {
         sites.inspectSafety(site, true, keccak256("fixed"));
         assertFalse(sites.isSafetyOverdue(site));
 
-        vm.warp(block.timestamp + 180 days + 1); // re-inspection due
+        vm.warp(vm.getBlockTimestamp() + 180 days + 1); // re-inspection due
         assertTrue(sites.isSafetyOverdue(site));
     }
 
@@ -291,7 +291,7 @@ contract MineSitesTest is MineNetFixture {
         // an inspector working for the site's own organisation is not independent
         address inHouse = makeAddr("inHouseInspector");
         vm.prank(admin);
-        registry.onboard(inHouse, Roles.INSPECTOR, "org-miner", H, uint64(block.timestamp + 365 days));
+        registry.onboard(inHouse, Roles.INSPECTOR, "org-miner", H, uint64(vm.getBlockTimestamp() + 365 days));
         vm.prank(inHouse);
         vm.expectRevert(abi.encodeWithSelector(SiteLib.MineSiteRegistry__NotIndependent.selector, inHouse));
         sites.inspectSafety(site, true, H);

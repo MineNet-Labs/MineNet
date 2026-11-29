@@ -10,7 +10,7 @@ contract LicencesTest is MineNetFixture {
     function _issue(uint64 duration) internal returns (uint256 id) {
         vm.prank(regulator);
         id = licences.issueLicence(
-            "org-transport", TRANSPORT_LICENCE, keccak256("TL-1"), 0, uint64(block.timestamp) + duration, H
+            "org-transport", TRANSPORT_LICENCE, keccak256("TL-1"), 0, uint64(vm.getBlockTimestamp()) + duration, H
         );
     }
 
@@ -20,7 +20,7 @@ contract LicencesTest is MineNetFixture {
         assertEq(l.orgId, bytes32("org-transport"));
         assertEq(l.authority, bytes32("org-rmb")); // the regulator's own organisation
         assertEq(l.issuedBy, regulator);
-        assertEq(l.validUntil, block.timestamp + 365 days);
+        assertEq(l.validUntil, vm.getBlockTimestamp() + 365 days);
         assertEq(uint8(licences.status(id)), uint8(LicenceLib.Status.Valid));
         assertTrue(licences.isValid(id));
         assertEq(licences.licencesOf("org-transport").length, 1);
@@ -29,25 +29,30 @@ contract LicencesTest is MineNetFixture {
     function test_Issue_OnlyRegulator() public {
         vm.prank(miner);
         vm.expectRevert(abi.encodeWithSelector(LicenceLib.LicenceRegistry__NotRegulator.selector, miner));
-        licences.issueLicence("org-miner", TRANSPORT_LICENCE, H, 0, uint64(block.timestamp + 1 days), H);
+        licences.issueLicence("org-miner", TRANSPORT_LICENCE, H, 0, uint64(vm.getBlockTimestamp() + 1 days), H);
     }
 
     function test_Issue_RejectsBadPeriod() public {
         vm.startPrank(regulator);
         vm.expectRevert();
-        licences.issueLicence("org-x", TRANSPORT_LICENCE, H, 0, uint64(block.timestamp), H);
+        licences.issueLicence("org-x", TRANSPORT_LICENCE, H, 0, uint64(vm.getBlockTimestamp()), H);
         vm.expectRevert(LicenceLib.LicenceRegistry__InvalidOrg.selector);
-        licences.issueLicence(bytes32(0), TRANSPORT_LICENCE, H, 0, uint64(block.timestamp + 1 days), H);
+        licences.issueLicence(bytes32(0), TRANSPORT_LICENCE, H, 0, uint64(vm.getBlockTimestamp() + 1 days), H);
         vm.stopPrank();
     }
 
     function test_NotYetStarted_IsNotValid() public {
         vm.prank(regulator);
         uint256 id = licences.issueLicence(
-            "org-x", TRANSPORT_LICENCE, H, uint64(block.timestamp + 10 days), uint64(block.timestamp + 100 days), H
+            "org-x",
+            TRANSPORT_LICENCE,
+            H,
+            uint64(vm.getBlockTimestamp() + 10 days),
+            uint64(vm.getBlockTimestamp() + 100 days),
+            H
         );
         assertFalse(licences.isValid(id));
-        vm.warp(block.timestamp + 10 days);
+        vm.warp(vm.getBlockTimestamp() + 10 days);
         assertTrue(licences.isValid(id));
     }
 
@@ -58,7 +63,7 @@ contract LicencesTest is MineNetFixture {
         vm.expectRevert(abi.encodeWithSelector(LicenceLib.LicenceRegistry__NoNoticeDue.selector, id));
         licences.sendNotice(id);
 
-        vm.warp(block.timestamp + 365 days - 90 days); // 90 days left
+        vm.warp(vm.getBlockTimestamp() + 365 days - 90 days); // 90 days left
         assertEq(uint8(licences.status(id)), uint8(LicenceLib.Status.ExpiringSoon));
         vm.expectEmit(true, true, false, true);
         emit LicenceLib.LicenceExpiryReminder(id, "org-transport", licences.getLicence(id).validUntil, 90 days);
@@ -66,13 +71,13 @@ contract LicencesTest is MineNetFixture {
         vm.expectRevert(abi.encodeWithSelector(LicenceLib.LicenceRegistry__NoNoticeDue.selector, id));
         licences.sendNotice(id); // once per threshold
 
-        vm.warp(block.timestamp + 60 days); // 30 days left
+        vm.warp(vm.getBlockTimestamp() + 60 days); // 30 days left
         licences.sendNotice(id);
-        vm.warp(block.timestamp + 23 days); // 7 days left
+        vm.warp(vm.getBlockTimestamp() + 23 days); // 7 days left
         licences.sendNotice(id);
         assertEq(licences.getLicence(id).noticesSent, 3);
 
-        vm.warp(block.timestamp + 7 days + 1);
+        vm.warp(vm.getBlockTimestamp() + 7 days + 1);
         assertEq(uint8(licences.status(id)), uint8(LicenceLib.Status.Expired));
         assertFalse(licences.isValid(id));
         vm.expectEmit(true, true, false, true);
@@ -82,7 +87,7 @@ contract LicencesTest is MineNetFixture {
 
     function test_Reminders_MissedOnesCollapseIntoOne() public {
         uint256 id = _issue(365 days);
-        vm.warp(block.timestamp + 360 days); // 5 days left: all three thresholds crossed
+        vm.warp(vm.getBlockTimestamp() + 360 days); // 5 days left: all three thresholds crossed
         licences.sendNotice(id);
         assertEq(licences.getLicence(id).noticesSent, 3);
         vm.expectRevert(abi.encodeWithSelector(LicenceLib.LicenceRegistry__NoNoticeDue.selector, id));
@@ -91,10 +96,10 @@ contract LicencesTest is MineNetFixture {
 
     function test_Renewal_ResetsReminders() public {
         uint256 id = _issue(100 days);
-        vm.warp(block.timestamp + 20 days);
+        vm.warp(vm.getBlockTimestamp() + 20 days);
         licences.sendNotice(id);
         vm.prank(regulator);
-        licences.renewLicence(id, uint64(block.timestamp + 365 days), keccak256("renewed"));
+        licences.renewLicence(id, uint64(vm.getBlockTimestamp() + 365 days), keccak256("renewed"));
         assertEq(licences.getLicence(id).noticesSent, 0);
         assertEq(uint8(licences.status(id)), uint8(LicenceLib.Status.Valid));
     }
@@ -154,10 +159,10 @@ contract LicencesTest is MineNetFixture {
         licences.revokeLicence(id, H);
         assertEq(uint8(licences.status(id)), uint8(LicenceLib.Status.Revoked));
         vm.expectRevert(abi.encodeWithSelector(LicenceLib.LicenceRegistry__Revoked.selector, id));
-        licences.renewLicence(id, uint64(block.timestamp + 800 days), H);
+        licences.renewLicence(id, uint64(vm.getBlockTimestamp() + 800 days), H);
         vm.stopPrank();
 
-        vm.warp(block.timestamp + 364 days);
+        vm.warp(vm.getBlockTimestamp() + 364 days);
         vm.expectRevert(abi.encodeWithSelector(LicenceLib.LicenceRegistry__NoNoticeDue.selector, id));
         licences.sendNotice(id); // revoked licences get no reminders
     }

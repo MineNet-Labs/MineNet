@@ -151,7 +151,7 @@ abstract contract MineNetFixture is Test {
         finance = new LotFinance(registry, passport, currencies);
 
         vm.startPrank(admin);
-        uint64 exp = uint64(block.timestamp + 365 days);
+        uint64 exp = uint64(vm.getBlockTimestamp() + 365 days);
         registry.onboard(miner, Roles.MINER, "org-miner", H, exp);
         registry.onboard(refinery, Roles.REFINERY, "org-refinery", H, exp);
         registry.onboard(transporter, Roles.TRANSPORTER, "org-transport", H, exp);
@@ -202,7 +202,12 @@ abstract contract MineNetFixture is Test {
         // RMB records the miner's mining licence and concession; the miner opens a site
         vm.startPrank(regulator);
         miningLicence = licences.issueLicence(
-            "org-miner", SiteLib.MINING_LICENCE, keccak256("ML-2026-001"), 0, uint64(block.timestamp + 3650 days), H
+            "org-miner",
+            SiteLib.MINING_LICENCE,
+            keccak256("ML-2026-001"),
+            0,
+            uint64(vm.getBlockTimestamp() + 3650 days),
+            H
         );
         concession = sites.grantConcession("org-miner", miningLicence, keccak256("area"), H);
         vm.stopPrank();
@@ -318,7 +323,7 @@ abstract contract MineNetFixture is Test {
             priceModel: model,
             price: price,
             deliveryWindow: 14 days,
-            expiresAt: uint64(block.timestamp + 30 days),
+            expiresAt: uint64(vm.getBlockTimestamp() + 30 days),
             termsHash: H
         });
     }
@@ -360,7 +365,7 @@ abstract contract MineNetFixture is Test {
         ids[0] = id;
         uint128 w = supplyChain.lastWeight(id);
         vm.prank(from);
-        sid = delivery.createShipment(ids, transporter, to, uint64(block.timestamp + 1 days), SEAL, H);
+        sid = delivery.createShipment(ids, transporter, to, uint64(vm.getBlockTimestamp() + 1 days), SEAL, H);
         vm.prank(transporter);
         delivery.confirmPickup(sid, _weights(1, w), SEAL, H);
         vm.prank(transporter);

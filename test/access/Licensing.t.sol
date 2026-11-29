@@ -24,7 +24,7 @@ contract LicensingTest is MineNetFixture {
     }
 
     function _exp() internal view returns (uint64) {
-        return uint64(block.timestamp + 5 * 365 days);
+        return uint64(vm.getBlockTimestamp() + 5 * 365 days);
     }
 
     // ---------------------------------------------------------------- role authorities
@@ -89,7 +89,7 @@ contract LicensingTest is MineNetFixture {
         registry.registerCompany(newMine, Roles.MINER, "org-newmine", bytes32(0), _exp());
 
         vm.expectRevert(RegistryLib.MineNetRegistry__InvalidRegistration.selector);
-        registry.registerCompany(newMine, Roles.MINER, "org-newmine", LICENCE, uint64(block.timestamp));
+        registry.registerCompany(newMine, Roles.MINER, "org-newmine", LICENCE, uint64(vm.getBlockTimestamp()));
         vm.stopPrank();
     }
 

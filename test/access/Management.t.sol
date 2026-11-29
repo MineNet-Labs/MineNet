@@ -154,7 +154,7 @@ contract ManagementTest is MineNetFixture {
         uint256[] memory ids = new uint256[](1);
         ids[0] = id;
         vm.prank(miner);
-        sid = delivery.createShipment(ids, transporter, warehouse, uint64(block.timestamp + 1 days), SEAL, H);
+        sid = delivery.createShipment(ids, transporter, warehouse, uint64(vm.getBlockTimestamp() + 1 days), SEAL, H);
         vm.prank(transporter);
         delivery.reportException(sid, DeliveryLib.ExceptionKind.Loss, H);
     }
@@ -195,12 +195,12 @@ contract ManagementTest is MineNetFixture {
 
         vm.expectRevert(
             abi.encodeWithSelector(
-                DeliveryLib.DeliveryManager__HoldNotExpired.selector, sid, uint64(block.timestamp + 14 days)
+                DeliveryLib.DeliveryManager__HoldNotExpired.selector, sid, uint64(vm.getBlockTimestamp() + 14 days)
             )
         );
         delivery.expireHold(sid);
 
-        vm.warp(block.timestamp + 14 days + 1);
+        vm.warp(vm.getBlockTimestamp() + 14 days + 1);
         vm.prank(outsider); // anyone can end it after the timeout
         delivery.expireHold(sid);
         assertEq(uint8(delivery.getShipment(sid).status), uint8(DeliveryLib.ShipmentStatus.Cancelled));

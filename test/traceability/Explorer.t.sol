@@ -15,13 +15,13 @@ contract ExplorerTest is MineNetFixture {
         id = _register(10_000);
         vm.prank(miner);
         tags.bindTag(id, TAG);
-        vm.warp(block.timestamp + 1 hours);
+        vm.warp(vm.getBlockTimestamp() + 1 hours);
         _assignTo(id, inspector);
         vm.prank(inspector);
         passport.submitInspection(id, true, H);
-        vm.warp(block.timestamp + 1 hours);
+        vm.warp(vm.getBlockTimestamp() + 1 hours);
         _grade(id, 6_500);
-        vm.warp(block.timestamp + 1 hours);
+        vm.warp(vm.getBlockTimestamp() + 1 hours);
         _deliver(id, miner, warehouse);
     }
 

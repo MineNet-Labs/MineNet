@@ -20,7 +20,7 @@ contract B2BTest is MineNetFixture {
     function setUp() public override {
         super.setUp();
         vm.prank(admin);
-        registry.onboard(refinery2, Roles.REFINERY, "org-refinery", H, uint64(block.timestamp + 365 days));
+        registry.onboard(refinery2, Roles.REFINERY, "org-refinery", H, uint64(vm.getBlockTimestamp() + 365 days));
         usdc.mint(refinery, 10_000_000e6);
         vm.prank(refinery);
         usdc.approve(address(b2b), type(uint256).max);
@@ -45,7 +45,7 @@ contract B2BTest is MineNetFixture {
         });
         t.paymentToken = usdc;
         t.reviewPeriod = 3 days;
-        t.proposalExpiresAt = uint64(block.timestamp + 7 days);
+        t.proposalExpiresAt = uint64(vm.getBlockTimestamp() + 7 days);
         t.termsHash = keccak256("offtake-v1");
     }
 
@@ -84,7 +84,7 @@ contract B2BTest is MineNetFixture {
 
     function _ship(uint256[] memory ids) internal returns (uint256 sid) {
         vm.prank(miner);
-        sid = delivery.createShipment(ids, transporter, refinery, uint64(block.timestamp + 3 days), SEAL, H);
+        sid = delivery.createShipment(ids, transporter, refinery, uint64(vm.getBlockTimestamp() + 3 days), SEAL, H);
     }
 
     function _pickUp(uint256 sid, uint256[] memory ids) internal {
@@ -148,7 +148,7 @@ contract B2BTest is MineNetFixture {
         uint256 id = _propose(_terms());
         assertEq(b2b.getDelivery(id, 0).dueAt, 0); // no schedule before activation
 
-        uint256 t0 = block.timestamp;
+        uint256 t0 = vm.getBlockTimestamp();
         vm.expectEmit(address(b2b));
         emit B2BLib.AgreementActivated(id, 1, uint64(t0 + 7 days), uint64(t0 + 21 days));
         vm.prank(refinery);
@@ -251,7 +251,7 @@ contract B2BTest is MineNetFixture {
         vm.expectRevert(abi.encodeWithSelector(B2BLib.B2B__VersionMismatch.selector, 1, 2));
         b2b.sign(id, 2);
 
-        vm.warp(block.timestamp + 7 days + 1);
+        vm.warp(vm.getBlockTimestamp() + 7 days + 1);
         vm.prank(refinery);
         vm.expectRevert(abi.encodeWithSelector(B2BLib.B2B__ProposalExpired.selector, id));
         b2b.sign(id, 1);
@@ -356,7 +356,7 @@ contract B2BTest is MineNetFixture {
         uint256 id = _active(_terms());
         uint256[] memory ids = _arrivedDirect(id, 0);
 
-        uint64 ends = uint64(block.timestamp + 3 days);
+        uint64 ends = uint64(vm.getBlockTimestamp() + 3 days);
         vm.expectRevert(abi.encodeWithSelector(B2BLib.B2B__ReviewPeriodOpen.selector, 0, ends));
         b2b.releaseAfterReview(id, 0);
 
@@ -379,12 +379,12 @@ contract B2BTest is MineNetFixture {
         _fund(id, 0);
         uint256[] memory ids = _lotsOf(1, QTY);
         _grade(ids[0], 6_500); // pre-shipment assay (does not count as the destination inspection)
-        vm.warp(block.timestamp + 1 hours);
+        vm.warp(vm.getBlockTimestamp() + 1 hours);
         _dispatch(id, 0, ids, 0);
         _moveCustody(ids[0], miner, refinery);
         b2b.confirmArrival(id, 0);
 
-        vm.warp(block.timestamp + 3 days + 1);
+        vm.warp(vm.getBlockTimestamp() + 3 days + 1);
         uint64 grace = b2b.getDelivery(id, 0).arrivedAt + 14 days;
         vm.expectRevert(abi.encodeWithSelector(B2BLib.B2B__InspectionPending.selector, 0, grace));
         b2b.releaseAfterReview(id, 0);
@@ -402,11 +402,11 @@ contract B2BTest is MineNetFixture {
         _fund(id, 0);
         uint256[] memory ids = _lotsOf(1, QTY);
         _grade(ids[0], 6_500);
-        vm.warp(block.timestamp + 1 hours);
+        vm.warp(vm.getBlockTimestamp() + 1 hours);
         _dispatch(id, 0, ids, 0);
         _moveCustody(ids[0], miner, refinery);
         b2b.confirmArrival(id, 0);
-        vm.warp(block.timestamp + 5 days); // review period over
+        vm.warp(vm.getBlockTimestamp() + 5 days); // review period over
         _grade(ids[0], 5_000); // destination assay: below contract grade
 
         vm.expectRevert(abi.encodeWithSelector(B2BLib.B2B__LotNotReleasable.selector, ids[0]));
@@ -449,7 +449,7 @@ contract B2BTest is MineNetFixture {
         vm.prank(refinery);
         b2b.rejectDelivery(id, 0, H);
 
-        uint64 until = uint64(block.timestamp + 14 days);
+        uint64 until = uint64(vm.getBlockTimestamp() + 14 days);
         vm.prank(arbiter);
         vm.expectRevert(abi.encodeWithSelector(B2BLib.B2B__NegotiationPeriod.selector, until));
         b2b.arbitrate(id, 0, 0, H);
@@ -525,7 +525,7 @@ contract B2BTest is MineNetFixture {
 
     function test_Adjustment_RequestConfirm_ChangesAmountDue() public {
         uint256 id = _active(_terms());
-        uint64 newDue = uint64(block.timestamp + 20 days);
+        uint64 newDue = uint64(vm.getBlockTimestamp() + 20 days);
 
         vm.prank(miner); // rainy season: half a tonne, a bit later
         b2b.requestAdjustment(id, 1, QTY / 2, PRICE_KG, newDue);

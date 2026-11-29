@@ -62,7 +62,7 @@ contract ServicesHandler is Test {
         (bool ok, uint256 index) = _find(ServicesLib.JobStatus.Funded, seed);
         if (!ok) return;
         uint64 due = services.dueAt(agreementId, index); // self-declared work: billable from the job's date
-        if (block.timestamp < due) vm.warp(due);
+        if (vm.getBlockTimestamp() < due) vm.warp(due);
         uint256[] memory none;
         vm.prank(provider);
         try services.claimJob(agreementId, index, none, none, units, keccak256("work")) {
@@ -82,7 +82,7 @@ contract ServicesHandler is Test {
     function release(uint256 seed) external counted {
         (bool ok, uint256 index) = _find(ServicesLib.JobStatus.Claimed, seed);
         if (!ok) return;
-        vm.warp(block.timestamp + 3 days + 1);
+        vm.warp(vm.getBlockTimestamp() + 3 days + 1);
         try services.releaseAfterReview(agreementId, index) {
             hits["release"]++;
         } catch {}
@@ -113,7 +113,7 @@ contract ServicesHandler is Test {
     function arbitrate(uint256 seed, uint256 amount) external counted {
         (bool ok, uint256 index) = _find(ServicesLib.JobStatus.Disputed, seed);
         if (!ok) return;
-        vm.warp(block.timestamp + 14 days + 1);
+        vm.warp(vm.getBlockTimestamp() + 14 days + 1);
         amount = bound(amount, 0, services.getJob(agreementId, index).amount);
         vm.prank(arbiter);
         try services.arbitrate(agreementId, index, amount, keccak256("award")) {
@@ -160,7 +160,7 @@ contract ServicesHandler is Test {
     }
 
     function warp(uint256 secondsAhead) external counted {
-        vm.warp(block.timestamp + bound(secondsAhead, 1 hours, 10 days));
+        vm.warp(vm.getBlockTimestamp() + bound(secondsAhead, 1 hours, 10 days));
     }
 
     /// A random job currently in `status`, if any.
@@ -201,7 +201,7 @@ contract B2BServicesInvariantTest is MineNetFixture {
         t.paymentToken = usdc;
         t.arbiter = arbiter;
         t.reviewPeriod = 3 days;
-        t.proposalExpiresAt = uint64(block.timestamp + 7 days);
+        t.proposalExpiresAt = uint64(vm.getBlockTimestamp() + 7 days);
         t.termsHash = keccak256("security-contract");
         vm.prank(miner);
         id = services.propose(warehouse, t);

@@ -54,7 +54,7 @@ contract IntegrationTest is MineNetFixture {
         // 4. Graded, certified and listed at 25 USDC per kg of trusted weight
         _grade(id, 6_800); // 68% Sn
         vm.prank(regulator);
-        certs.issue(id, EXPORT_PERMIT, uint64(block.timestamp + 90 days), keccak256("permit"));
+        certs.issue(id, EXPORT_PERMIT, uint64(vm.getBlockTimestamp() + 90 days), keccak256("permit"));
         vm.prank(auditor);
         certs.issue(id, CONFLICT_FREE, 0, keccak256("oecd-dd"));
         vm.prank(miner);
@@ -73,7 +73,7 @@ contract IntegrationTest is MineNetFixture {
         uint256[] memory ids = new uint256[](1);
         ids[0] = id;
         vm.prank(warehouse);
-        uint256 sid = delivery.createShipment(ids, transporter, buyer, uint64(block.timestamp + 3 days), SEAL, H);
+        uint256 sid = delivery.createShipment(ids, transporter, buyer, uint64(vm.getBlockTimestamp() + 3 days), SEAL, H);
         vm.prank(transporter);
         assertTrue(delivery.confirmPickup(sid, _weights(1, 24_870_000), SEAL, H));
 

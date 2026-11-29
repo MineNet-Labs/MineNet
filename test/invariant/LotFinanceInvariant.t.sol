@@ -123,7 +123,7 @@ contract FinanceHandler is Test {
                 priceModel: MarketplaceLib.PriceModel.FixedTotal,
                 price: PRICE,
                 deliveryWindow: 14 days,
-                expiresAt: uint64(block.timestamp + 30 days),
+                expiresAt: uint64(vm.getBlockTimestamp() + 30 days),
                 termsHash: keccak256("listing")
             })
         ) returns (

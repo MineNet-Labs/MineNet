@@ -43,7 +43,7 @@ contract LotPassportTest is Test {
         passport = new LotPassport(registry);
 
         vm.startPrank(admin);
-        uint64 exp = uint64(block.timestamp + 365 days);
+        uint64 exp = uint64(vm.getBlockTimestamp() + 365 days);
         registry.onboard(miner, Roles.MINER, "org-miner", H, exp);
         registry.onboard(refinery, Roles.REFINERY, "org-refinery", H, exp);
         registry.onboard(transporter, Roles.TRANSPORTER, "org-transport", H, exp);
@@ -65,8 +65,9 @@ contract LotPassportTest is Test {
 
         // the miner's licence, concession and an active site (lots are registered from it)
         vm.startPrank(regulator);
-        uint256 lic =
-            licences.issueLicence("org-miner", SiteLib.MINING_LICENCE, H, 0, uint64(block.timestamp + 3650 days), H);
+        uint256 lic = licences.issueLicence(
+            "org-miner", SiteLib.MINING_LICENCE, H, 0, uint64(vm.getBlockTimestamp() + 3650 days), H
+        );
         uint256 concession = sites.grantConcession("org-miner", lic, H, H);
         vm.stopPrank();
         vm.prank(miner);
@@ -150,7 +151,7 @@ contract LotPassportTest is Test {
         registry.reinstate(miner, H);
         assertTrue(registry.isActive(miner, Roles.MINER));
 
-        vm.warp(block.timestamp + 366 days); // licence expired
+        vm.warp(vm.getBlockTimestamp() + 366 days); // licence expired
         assertFalse(registry.isActive(miner, Roles.MINER));
     }
 

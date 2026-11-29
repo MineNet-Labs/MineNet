@@ -22,7 +22,7 @@ contract LicensingFuzzTest is MineNetFixture {
         vm.assume(account != address(0) && registry.participant(account).orgId == bytes32(0));
         vm.assume(orgId != bytes32(0) && !registry.orgRegistered(orgId));
         vm.assume(licence != bytes32(0));
-        uint64 expiry = uint64(block.timestamp + bound(validFor, 1, 50 * 365 days));
+        uint64 expiry = uint64(vm.getBlockTimestamp() + bound(validFor, 1, 50 * 365 days));
 
         vm.prank(regulator);
         registry.registerCompany(account, Roles.MINER, orgId, licence, expiry);
@@ -37,7 +37,7 @@ contract LicensingFuzzTest is MineNetFixture {
     function testFuzz_RegisterCompany_OnlyAuthority(address caller) public {
         vm.assume(caller != regulator);
         address fresh = makeAddr("fresh");
-        uint64 expiry = uint64(block.timestamp + 1);
+        uint64 expiry = uint64(vm.getBlockTimestamp() + 1);
         vm.expectRevert(
             abi.encodeWithSelector(RegistryLib.MineNetRegistry__NotRoleAuthority.selector, caller, Roles.MINER)
         );

@@ -21,15 +21,15 @@ contract MineralPriceOracleTest is MineNetFixture {
         (uint256 price, bytes32 unit, uint256 updatedAt) = prices.latestPrice(GOLD);
         assertEq(price, 2_650e18);
         assertEq(unit, bytes32("TROY_OUNCE"));
-        assertEq(updatedAt, block.timestamp);
+        assertEq(updatedAt, vm.getBlockTimestamp());
         assertEq(prices.minerals().length, 1);
     }
 
     function test_LatestPrice_RejectsStaleAndBadAnswers() public {
-        vm.warp(block.timestamp + 1 days + 1);
+        vm.warp(vm.getBlockTimestamp() + 1 days + 1);
         vm.expectRevert(
             abi.encodeWithSelector(
-                MineralPriceOracle.MineralPriceOracle__Stale.selector, GOLD, block.timestamp - 1 days - 1
+                MineralPriceOracle.MineralPriceOracle__Stale.selector, GOLD, vm.getBlockTimestamp() - 1 days - 1
             )
         );
         prices.latestPrice(GOLD);

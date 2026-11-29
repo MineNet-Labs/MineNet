@@ -107,7 +107,7 @@ contract TraceabilityTest is MineNetFixture {
         uint256[] memory ids = new uint256[](1);
         ids[0] = lot;
         vm.prank(miner);
-        sid = delivery.createShipment(ids, transporter, warehouse, uint64(block.timestamp + 1 days), SEAL, H);
+        sid = delivery.createShipment(ids, transporter, warehouse, uint64(vm.getBlockTimestamp() + 1 days), SEAL, H);
     }
 
     function _pickedUp(uint256 sid) internal {
@@ -128,7 +128,7 @@ contract TraceabilityTest is MineNetFixture {
     function test_Tracker_ReportsPositions() public {
         uint256 sid = _trackedShipment();
         vm.prank(device);
-        tracker.reportPosition(sid, -1_944_000, 30_061_000, uint64(block.timestamp), 0);
+        tracker.reportPosition(sid, -1_944_000, 30_061_000, uint64(vm.getBlockTimestamp()), 0);
         TraceLib.Position memory p = tracker.lastPosition(sid);
         assertEq(p.latE6, -1_944_000);
         assertEq(p.lonE6, 30_061_000);
@@ -136,24 +136,26 @@ contract TraceabilityTest is MineNetFixture {
 
         // reports must move forward in time and come from the attached device
         vm.prank(device);
-        vm.expectRevert(abi.encodeWithSelector(TraceLib.CargoTracker__StaleReport.selector, uint64(block.timestamp)));
-        tracker.reportPosition(sid, 0, 0, uint64(block.timestamp), 0);
+        vm.expectRevert(
+            abi.encodeWithSelector(TraceLib.CargoTracker__StaleReport.selector, uint64(vm.getBlockTimestamp()))
+        );
+        tracker.reportPosition(sid, 0, 0, uint64(vm.getBlockTimestamp()), 0);
         vm.prank(transporter);
         vm.expectRevert(abi.encodeWithSelector(TraceLib.CargoTracker__Unauthorized.selector, transporter));
-        tracker.reportPosition(sid, 0, 0, uint64(block.timestamp + 1), 0);
+        tracker.reportPosition(sid, 0, 0, uint64(vm.getBlockTimestamp() + 1), 0);
     }
 
     function test_Tracker_InvalidCoordinates() public {
         uint256 sid = _trackedShipment();
         vm.prank(device);
         vm.expectRevert(TraceLib.CargoTracker__InvalidPosition.selector);
-        tracker.reportPosition(sid, 91e6, 0, uint64(block.timestamp), 0);
+        tracker.reportPosition(sid, 91e6, 0, uint64(vm.getBlockTimestamp()), 0);
     }
 
     function test_Tracker_TamperAlertFlagsLots() public {
         uint256 sid = _trackedShipment();
         vm.prank(device);
-        tracker.reportPosition(sid, -1_944_000, 30_061_000, uint64(block.timestamp), TraceLib.ALERT_TAMPER);
+        tracker.reportPosition(sid, -1_944_000, 30_061_000, uint64(vm.getBlockTimestamp()), TraceLib.ALERT_TAMPER);
         assertTrue(passport.isFrozen(lot));
     }
 
@@ -171,10 +173,10 @@ contract TraceabilityTest is MineNetFixture {
     function test_Tracker_Silence() public {
         uint256 sid = _trackedShipment();
         assertFalse(tracker.isSilent(sid));
-        vm.warp(block.timestamp + 2 hours + 1);
+        vm.warp(vm.getBlockTimestamp() + 2 hours + 1);
         assertTrue(tracker.isSilent(sid));
         vm.prank(device);
-        tracker.reportPosition(sid, 0, 0, uint64(block.timestamp), 0);
+        tracker.reportPosition(sid, 0, 0, uint64(vm.getBlockTimestamp()), 0);
         assertFalse(tracker.isSilent(sid));
     }
 
@@ -184,7 +186,8 @@ contract TraceabilityTest is MineNetFixture {
         uint256[] memory ids = new uint256[](1);
         ids[0] = other;
         vm.prank(miner);
-        uint256 sid2 = delivery.createShipment(ids, transporter, warehouse, uint64(block.timestamp + 1 days), SEAL, H);
+        uint256 sid2 =
+            delivery.createShipment(ids, transporter, warehouse, uint64(vm.getBlockTimestamp() + 1 days), SEAL, H);
         vm.prank(miner);
         vm.expectRevert(abi.encodeWithSelector(TraceLib.CargoTracker__TrackerBusy.selector, TRACKER, sid));
         tracker.attachTracker(sid2, TRACKER);
