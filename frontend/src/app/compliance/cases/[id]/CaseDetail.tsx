@@ -15,7 +15,7 @@ export function CaseDetail() {
   const c = useStore((s) => s.cases.find((x) => x.id === id));
   if (!c) return <NotFound what="Case" id={id} back="/compliance/cases" backLabel="Compliance Cases" />;
   const closed = c.status === "Closed" || c.status === "Resolved";
-  const btn = "inline-flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-5 py-3 text-[15px] hover:bg-page";
+  const btn = "inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-5 py-3 text-[15px] hover:bg-page";
 
   return (
     <>

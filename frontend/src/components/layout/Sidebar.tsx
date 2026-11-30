@@ -150,7 +150,7 @@ export function Sidebar({ items, home = "/miner" }: { items?: NavItem[]; home?: 
             onClick={toggle}
             aria-label={toggleLabel}
             title={toggleLabel}
-            className="grid size-9 place-items-center rounded-lg text-ink/50 hover:bg-page hover:text-ink"
+            className="grid size-9 place-items-center rounded-full text-ink/50 hover:bg-page hover:text-ink"
           >
             <ToggleIcon className="size-5" stroke={1.8} />
           </button>

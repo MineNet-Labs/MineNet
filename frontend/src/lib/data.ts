@@ -9,6 +9,7 @@ import { tradeSeed } from "./tradeData";
 import { teamSeed, approvalSeed } from "./roles";
 import { peopleSeed } from "./people";
 import { walletSeed } from "./walletData";
+import { warehouseSeed } from "./warehouseData";
 export * from "./people";
 export * from "./chain";
 
@@ -365,6 +366,7 @@ export const seed = {
   ...peopleSeed,
 
   ...walletSeed,
+  ...warehouseSeed,
 
   ...tradeSeed,
 

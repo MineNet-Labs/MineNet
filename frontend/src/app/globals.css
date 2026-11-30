@@ -135,3 +135,6 @@ body {
 @utility text-meta {
   @apply text-sm text-muted;
 }
+
+/* Section links on the landing page glide instead of jumping. */
+html { scroll-behavior: smooth; }

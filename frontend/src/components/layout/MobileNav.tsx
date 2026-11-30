@@ -24,7 +24,7 @@ export function MobileNav({ items, home = "/miner" }: { items?: NavItem[]; home?
 
   return (
     <>
-      <button onClick={() => setOpen(true)} aria-label="Open menu" className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white shadow-[0_2px_12px_rgba(17,24,39,0.03)] lg:hidden">
+      <button onClick={() => setOpen(true)} aria-label="Open menu" className="grid size-12 shrink-0 place-items-center rounded-full bg-white shadow-[0_2px_12px_rgba(17,24,39,0.03)] lg:hidden">
         <IconMenu2 className="size-6" />
       </button>
       {open && (

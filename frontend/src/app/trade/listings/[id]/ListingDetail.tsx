@@ -38,7 +38,7 @@ export function ListingDetail() {
             <div className="flex items-center gap-2 rounded-2xl bg-white px-3 py-1.5 shadow-sm"><span className="text-sm text-ink/70">Listing actions</span><RowMenu items={acts.menu(l)} /></div>
           ) : (
             <>
-              <button onClick={() => toggleSaved(l.id)} className="inline-flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-5 py-3 text-[15px] hover:bg-page">{fav ? <IconHeartFilled className="size-5 text-[#1F5B3A]" /> : <IconHeart className="size-5" />} {fav ? "Saved" : "Save"}</button>
+              <button onClick={() => toggleSaved(l.id)} className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-5 py-3 text-[15px] hover:bg-page">{fav ? <IconHeartFilled className="size-5 text-[#1F5B3A]" /> : <IconHeart className="size-5" />} {fav ? "Saved" : "Save"}</button>
               {l.status === "Published" && l.availableKg > 0 && <PrimaryButton icon={IconSend} onClick={() => setOffer(true)}>Make offer</PrimaryButton>}
             </>
           )

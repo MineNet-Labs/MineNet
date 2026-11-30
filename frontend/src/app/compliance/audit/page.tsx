@@ -76,7 +76,7 @@ export default function AuditPage() {
                 <input ref={box} value={input} onChange={(e) => setInput(e.target.value)} placeholder="Lot, shipment, batch or declaration ID" aria-label="Record to trace" className="min-w-0 flex-1 bg-transparent text-[15px] outline-none" />
                 {input && <button type="button" aria-label="Clear" onClick={() => setInput("")}><IconX className="size-5 text-ink/60" /></button>}
               </label>
-              <button type="submit" className="rounded-2xl bg-accent px-6 font-medium text-white hover:opacity-90">Trace Mineral</button>
+              <button type="submit" className="rounded-full bg-accent px-6 font-medium text-white hover:opacity-90">Trace Mineral</button>
             </form>
           </Card>
 

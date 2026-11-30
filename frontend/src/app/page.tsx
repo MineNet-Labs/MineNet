@@ -28,10 +28,10 @@ import {
   IconWallet,
   type Icon as TablerIcon,
 } from "@tabler/icons-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { EMAIL, PublicShell } from "@/components/landing/PublicShell";
 import { useStore } from "@/lib/store";
-import { PHOTOS } from "@/lib/images";
+import { PHOTOS, mineralPhoto } from "@/lib/images";
 
 const MODULES: [TablerIcon, string, string][] = [
   [IconMapPin, "Mining Sites", "Manage sites and operations"],
@@ -97,32 +97,15 @@ function Faq() {
   );
 }
 
-const SLIDES: [string, string][] = [
-  [PHOTOS.pit, "Terraced open-pit mine"],
-  [PHOTOS.hero, "Haul truck in an open-pit mine"],
-  [PHOTOS.site, "Truck on a mine road"],
-  [PHOTOS.workers, "Workers at a mine site"],
-];
+/** Soft vignette: the photo fades to the page on every side. */
+const VIGNETTE = "radial-gradient(ellipse 50% 50% at 50% 50%, #000 55%, transparent 100%)";
 
-/** Photos cross-fade every 5 seconds; the dots jump to one. */
-function HeroSlides() {
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    const t = setInterval(() => setI((n) => (n + 1) % SLIDES.length), 5000);
-    return () => clearInterval(t);
-  }, [i]);
+/** A fixed photo beside the hero headline, fading into the page. */
+function SideTile({ src, alt, className }: { src: string; alt: string; className: string }) {
   return (
-    <>
-      {SLIDES.map(([src, alt], n) => (
-        <Image key={src} src={src} alt={alt} fill priority={n === 0} sizes="50vw" className={`object-cover transition-[opacity,transform] duration-[1200ms] ease-in-out ${n === i ? "scale-100 opacity-100" : "scale-105 opacity-0"}`} />
-      ))}
-      <div className="absolute inset-0 bg-gradient-to-t from-[#173f2a]/40 via-transparent to-transparent" />
-      <div className="absolute bottom-6 left-1/2 flex -translate-x-1/2 gap-2">
-        {SLIDES.map(([src, alt], n) => (
-          <button key={src} onClick={() => setI(n)} aria-label={`Show ${alt}`} className={`h-2 rounded-full transition-all ${n === i ? "w-8 bg-white" : "w-2 bg-white/60 hover:bg-white"}`} />
-        ))}
-      </div>
-    </>
+    <div className={`absolute hidden overflow-hidden min-[1440px]:block ${className}`} style={{ maskImage: VIGNETTE, WebkitMaskImage: VIGNETTE }}>
+      <Image src={src} alt={alt} fill priority sizes="230px" className="object-cover" />
+    </div>
   );
 }
 
@@ -172,30 +155,29 @@ export default function Landing() {
 
   return (
     <PublicShell>
-      {/* Hero: fills the first screen; the photo bleeds to the right edge and fades into the page. */}
-      <section id="home" className="relative flex min-h-svh scroll-mt-24 flex-col overflow-hidden">
-        <div className="relative mx-auto grid w-full max-w-[1600px] flex-1 items-center gap-12 px-6 py-10 lg:grid-cols-[1fr_1.05fr] lg:px-12">
-          <div className="max-w-[640px]">
-            <span className="inline-block rounded-full bg-primary-soft px-4 py-1.5 text-sm font-semibold tracking-wide text-[#1F5B3A] uppercase">Smart mining. Transparent future.</span>
-            <h1 className="mt-6 text-[48px] leading-[1.08] font-bold lg:text-[64px]">Smarter Mining.<br />A More Transparent<br />Future.</h1>
-            <p className="mt-6 max-w-[520px] text-[19px] text-ink/75">Centralized mining management, tracking and transparency for a responsible and sustainable mining sector in Rwanda.</p>
-            <div className="mt-9 flex flex-wrap gap-4">
-              <Link href="/register" className="inline-flex items-center gap-2 rounded-full bg-[#1F5B3A] px-7 py-4 font-medium text-white shadow-[0_8px_20px_rgba(31,91,58,0.25)] hover:bg-primary">Choose role &amp; register <IconArrowRight className="size-5" /></Link>
-              <Link href="/market" className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-7 py-4 font-medium hover:border-[#1F5B3A]"><IconBuildingStore className="size-5 text-[#1F5B3A]" /> Explore marketplace</Link>
-            </div>
-          </div>
-          {/* Photo card, kept inside the layout so nothing overlaps it. */}
-          <div className="relative hidden h-[min(62vh,620px)] overflow-hidden rounded-[32px] shadow-[0_24px_60px_rgba(17,24,39,0.12)] lg:block">
-            <HeroSlides />
+      {/* Hero: centred headline between two vignetted photo tiles; fills the first screen. */}
+      <section id="home" className="relative flex min-h-[calc(100svh-73px)] scroll-mt-24 flex-col overflow-hidden">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-[#e8efeb] to-transparent" />
+        <div className="relative mx-auto flex w-full max-w-[1600px] flex-1 flex-col items-center justify-center px-6 py-16 text-center lg:px-12">
+          <SideTile src={mineralPhoto("Gold", 700)} alt="Gold ore" className="top-[44%] left-[1.5%] h-[280px] w-[230px] 2xl:left-[4%]" />
+          <SideTile src={PHOTOS.workers} alt="Miner at a mine site" className="top-[18%] right-[1.5%] h-[280px] w-[230px] 2xl:right-[4%]" />
+          <h1 className="text-[44px] leading-[1.08] font-bold tracking-tight md:text-[56px] lg:text-[68px]">
+            Smarter Mining.
+            <span className="block text-[#1F5B3A]">A More Transparent Future.</span>
+          </h1>
+          <p className="mt-6 max-w-[640px] text-[18px] leading-relaxed text-ink/65">Centralized mining management, tracking and transparency for a responsible and sustainable mining sector in Rwanda. MineNet connects miners, supply chain operators, regulators and buyers in one traceable record.</p>
+          <div className="mt-10 flex flex-wrap justify-center gap-4">
+            <Link href="/register" className="inline-flex items-center gap-2 rounded-full bg-[#173f2a] px-8 py-4 font-semibold text-white shadow-[0_8px_20px_rgba(23,63,42,0.25)] hover:bg-[#1F5B3A]">Choose Role &amp; Register <IconArrowRight className="size-5" /></Link>
+            <Link href="/market" className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-8 py-4 font-semibold hover:border-[#1F5B3A]">Explore Marketplace <IconBuildingStore className="size-5 text-[#1F5B3A]" /></Link>
           </div>
         </div>
-        {/* Stats sit at the bottom of the first screen, over the photo's fade. */}
-        <div className="relative mx-auto w-full max-w-[1600px] px-6 pb-10 lg:px-12">
-          <div className="grid grid-cols-2 gap-6 rounded-[28px] bg-white/90 p-8 shadow-[0_8px_32px_rgba(17,24,39,0.06)] backdrop-blur md:grid-cols-4 md:divide-x md:divide-gray-100">
+        {/* Live figures sit at the bottom of the first screen. */}
+        <div className="relative mx-auto w-full max-w-[1100px] px-6 pb-10">
+          <div className="grid grid-cols-2 gap-6 rounded-[24px] border border-gray-100 bg-white/80 p-6 backdrop-blur md:grid-cols-4 md:divide-x md:divide-gray-100">
             {stats.map(([Icon, n, label, tone]) => (
-              <div key={label} className="flex items-center gap-4 md:pl-6 md:first:pl-0">
-                <span className={`grid size-14 place-items-center rounded-full ${tone}`}><Icon className="size-7" /></span>
-                <span><b className="block font-heading text-3xl">{n}</b><span className="text-[15px] text-ink/65">{label}</span></span>
+              <div key={label} className="flex items-center justify-center gap-4 md:pl-6 md:first:pl-0">
+                <span className={`grid size-12 place-items-center rounded-full ${tone}`}><Icon className="size-6" /></span>
+                <span className="text-left"><b className="block font-heading text-2xl">{n}</b><span className="text-sm text-ink/65">{label}</span></span>
               </div>
             ))}
           </div>
@@ -203,7 +185,7 @@ export default function Landing() {
       </section>
 
       {/* About */}
-      <section id="about" className="mx-auto grid max-w-[1360px] scroll-mt-24 items-center gap-14 px-6 lg:px-10 py-24 lg:grid-cols-[1fr_1fr_300px]">
+      <section id="about" className="min-h-svh content-center mx-auto grid max-w-[1360px] scroll-mt-24 items-center gap-14 px-6 lg:px-10 py-24 lg:grid-cols-[1fr_1fr_300px]">
         <div className="relative h-[360px] overflow-hidden rounded-[28px]">
           <Image src={PHOTOS.engineer} alt="Engineer checking records on a tablet at a mine site" fill sizes="(min-width: 1024px) 400px, 100vw" className="object-cover" />
           <span className="absolute top-4 left-4 grid size-12 place-items-center rounded-full bg-white shadow"><IconChartBar className="size-6 text-[#1F5B3A]" /></span>
@@ -225,7 +207,7 @@ export default function Landing() {
       </section>
 
       {/* How it works */}
-      <section id="how-it-works" className="mx-auto max-w-[1360px] scroll-mt-24 px-6 lg:px-10 pb-24">
+      <section id="how-it-works" className="flex min-h-svh flex-col justify-center mx-auto max-w-[1360px] scroll-mt-24 px-6 lg:px-10 pb-24">
         <div className="text-center">
           <div className="flex justify-center"><Kicker>How it works</Kicker></div>
           <h2 className="mt-3 text-[40px] leading-tight font-bold lg:text-[46px]">From Mine to Market, in Four Steps</h2>
@@ -253,7 +235,7 @@ export default function Landing() {
       </section>
 
       {/* Why MineNet */}
-      <section className="mx-auto max-w-[1360px] px-6 lg:px-10 pb-24">
+      <section className="flex min-h-svh flex-col justify-center mx-auto max-w-[1360px] px-6 lg:px-10 pb-24">
         <div className="grid items-center gap-10 overflow-visible rounded-[32px] bg-gradient-to-br from-[#e3efe8] to-[#f2f7f4] px-8 py-14 lg:grid-cols-2 lg:px-14">
           <div>
             <Kicker>Why MineNet</Kicker>
@@ -270,7 +252,7 @@ export default function Landing() {
       </section>
 
       {/* Ecosystem */}
-      <section id="ecosystem" className="mx-auto max-w-[1360px] scroll-mt-24 px-6 pb-24 lg:px-10">
+      <section id="ecosystem" className="flex min-h-svh flex-col justify-center mx-auto max-w-[1360px] scroll-mt-24 px-6 pb-24 lg:px-10">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
             <Kicker>Ecosystem</Kicker>
@@ -291,7 +273,7 @@ export default function Landing() {
       </section>
 
       {/* FAQ */}
-      <section id="faq" className="mx-auto grid max-w-[1360px] scroll-mt-24 gap-12 px-6 pb-24 lg:grid-cols-[380px_1fr] lg:px-10">
+      <section id="faq" className="min-h-svh content-center mx-auto grid max-w-[1360px] scroll-mt-24 gap-12 px-6 pb-24 lg:grid-cols-[380px_1fr] lg:px-10">
         <div>
           <Kicker>FAQ</Kicker>
           <h2 className="mt-3 text-[40px] leading-tight font-bold lg:text-[46px]">Questions,<br />answered.</h2>
@@ -301,19 +283,14 @@ export default function Landing() {
         <Faq />
       </section>
 
-      {/* Call to action */}
-      <section className="mx-auto max-w-[1360px] px-6 pb-24 lg:px-10">
-        <div className="relative overflow-hidden rounded-[32px] px-8 py-20 text-center text-white lg:px-16">
-          <Image src={PHOTOS.hills} alt="" fill sizes="1360px" className="object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-br from-[#173f2a]/95 via-[#1F5B3A]/90 to-[#1F5B3A]/70" />
-          <div className="relative mx-auto max-w-[760px]">
-            <h2 className="text-[40px] leading-tight font-bold text-white lg:text-[54px]">Your next mineral lot,<br />traceable by tonight.</h2>
-            <p className="mt-4 text-[18px] text-white/80">Connect a wallet, pick your role and record your first lot. Buyers see where it came from, every step of the way.</p>
-            <div className="mt-9 flex flex-wrap justify-center gap-3">
-              <Link href="/register" className="inline-flex items-center gap-2 rounded-full bg-accent px-7 py-4 font-medium text-white hover:opacity-90">Choose role &amp; register <IconArrowRight className="size-5" /></Link>
-              <Link href="/market" className="inline-flex items-center gap-2 rounded-full border border-white/40 bg-white/10 px-7 py-4 font-medium text-white backdrop-blur hover:bg-white/20"><IconBuildingStore className="size-5" /> Explore marketplace</Link>
-            </div>
-          </div>
+      {/* Call to action: plain and quiet, same buttons as the hero. */}
+      <section className="mx-auto max-w-[900px] px-6 py-40 text-center">
+        <p className="text-sm font-medium tracking-wider text-ink/55 uppercase">Get started</p>
+        <h2 className="mt-5 text-[36px] leading-tight font-bold tracking-tight lg:text-[48px]">Your next mineral lot could be traceable by tonight.</h2>
+        <p className="mt-5 text-[18px] text-ink/60">Focus on mining while MineNet handles traceability, payroll and compliance.</p>
+        <div className="mt-10 flex flex-wrap justify-center gap-4">
+          <Link href="/register" className="inline-flex items-center gap-2 rounded-full bg-[#173f2a] px-8 py-4 font-semibold text-white shadow-[0_8px_20px_rgba(23,63,42,0.25)] hover:bg-[#1F5B3A]">Choose Role &amp; Register <IconArrowRight className="size-5" /></Link>
+          <Link href="/market" className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-8 py-4 font-semibold hover:border-[#1F5B3A]">Explore Marketplace <IconBuildingStore className="size-5 text-[#1F5B3A]" /></Link>
         </div>
       </section>
     </PublicShell>

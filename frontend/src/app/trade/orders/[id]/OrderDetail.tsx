@@ -24,7 +24,7 @@ export function OrderDetail() {
   const pays = s.payments.filter((p) => p.orderId === o.id);
   const blockers = completionBlockers(s, o);
   const reached = { "Awaiting confirmation": 0, Confirmed: 1, Processing: 2, "Partially fulfilled": 2, Dispatched: 3, Delivered: 4, Completed: 5, Disputed: o.fulfilledKg ? 3 : 2 }[o.status];
-  const btn = "inline-flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-5 py-3 text-[15px] hover:bg-page";
+  const btn = "inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-5 py-3 text-[15px] hover:bg-page";
   const left = o.qtyKg - o.fulfilledKg;
 
   return (

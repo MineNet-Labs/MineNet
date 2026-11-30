@@ -77,8 +77,8 @@ export default function DocumentsPage() {
                   <p className="mt-3 text-xs text-ink/60">{shown.related} · {shown.date}</p>
                   <span className="mt-2 inline-block"><StatusBadge tone={docTone[shown.status]}>{shown.status}</StatusBadge></span>
                 </div>
-                <button onClick={() => (pdf(shown), toast("Document downloaded"))} className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#1F5B3A] py-3 font-medium text-white hover:bg-primary"><IconDownload className="size-5" /> Download PDF</button>
-                <button onClick={() => (navigator.clipboard?.writeText(`${location.origin}/compliance/documents?doc=${shown.id}`), toast("Share link copied", "info"))} className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 py-3 hover:bg-page"><IconShare className="size-5" /> Share Document</button>
+                <button onClick={() => (pdf(shown), toast("Document downloaded"))} className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-[#1F5B3A] py-3 font-medium text-white hover:bg-primary"><IconDownload className="size-5" /> Download PDF</button>
+                <button onClick={() => (navigator.clipboard?.writeText(`${location.origin}/compliance/documents?doc=${shown.id}`), toast("Share link copied", "info"))} className="mt-2 flex w-full items-center justify-center gap-2 rounded-full border border-gray-200 py-3 hover:bg-page"><IconShare className="size-5" /> Share Document</button>
               </>
             ) : (
               <p className="mt-4 text-sm text-ink/60">Select a document to preview it.</p>
@@ -95,8 +95,8 @@ export default function DocumentsPage() {
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-40"><Select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort">{["Newest First", "Oldest First", "Name A–Z"].map((o) => <option key={o}>{o}</option>)}</Select></div>
-                <button aria-label="List view" onClick={() => setGrid(false)} className={`grid size-9 place-items-center rounded-lg ${!grid ? "bg-[#1F5B3A] text-white" : "border border-gray-200"}`}><IconList className="size-4" /></button>
-                <button aria-label="Grid view" onClick={() => setGrid(true)} className={`grid size-9 place-items-center rounded-lg ${grid ? "bg-[#1F5B3A] text-white" : "border border-gray-200"}`}><IconLayoutGrid className="size-4" /></button>
+                <button aria-label="List view" onClick={() => setGrid(false)} className={`grid size-9 place-items-center rounded-full ${!grid ? "bg-[#1F5B3A] text-white" : "border border-gray-200"}`}><IconList className="size-4" /></button>
+                <button aria-label="Grid view" onClick={() => setGrid(true)} className={`grid size-9 place-items-center rounded-full ${grid ? "bg-[#1F5B3A] text-white" : "border border-gray-200"}`}><IconLayoutGrid className="size-4" /></button>
               </div>
             </div>
             {picked.length > 0 && (

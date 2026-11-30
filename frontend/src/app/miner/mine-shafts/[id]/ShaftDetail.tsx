@@ -40,7 +40,7 @@ export function ShaftDetail() {
             {(["Operational", "Maintenance", "Closed"] as ShaftStatus[])
               .filter((s) => s !== shaft.status)
               .map((s) => (
-                <button key={s} onClick={withConfirm({ title: `Mark ${s.toLowerCase()}?`, message: `${shaft.name} will be set to ${s}.`, confirmLabel: "Confirm", tone: s === "Closed" ? "danger" : "primary" }, () => setStatus(s))} className="inline-flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-4 py-3 text-[15px] hover:bg-page">
+                <button key={s} onClick={withConfirm({ title: `Mark ${s.toLowerCase()}?`, message: `${shaft.name} will be set to ${s}.`, confirmLabel: "Confirm", tone: s === "Closed" ? "danger" : "primary" }, () => setStatus(s))} className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-3 text-[15px] hover:bg-page">
                   <IconTool className="size-5" /> Mark {s.toLowerCase()}
                 </button>
               ))}

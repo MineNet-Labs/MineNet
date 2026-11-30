@@ -194,7 +194,7 @@ export function LotPassport() {
         <div className="flex flex-wrap gap-2">
           <button
             onClick={downloadPassport}
-            className="inline-flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-4 py-3 text-[15px] hover:bg-page"
+            className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-3 text-[15px] hover:bg-page"
           >
             <IconDownload className="size-5" /> Passport
           </button>
@@ -216,7 +216,7 @@ export function LotPassport() {
               <button
                 disabled={!canAct}
                 onClick={() => setModal("dispatch")}
-                className="inline-flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-4 py-3 text-[15px] hover:bg-page disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-3 text-[15px] hover:bg-page disabled:opacity-50"
               >
                 <IconTruck className="size-5" /> Dispatch
               </button>
@@ -227,7 +227,7 @@ export function LotPassport() {
                     onClick={() =>
                       openForm("financing", lot.id)
                     }
-                    className="inline-flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-4 py-3 text-[15px] hover:bg-page disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-3 text-[15px] hover:bg-page disabled:opacity-50"
                   >
                     <IconBuildingBank className="size-5" /> Finance
                   </button>
@@ -236,7 +236,7 @@ export function LotPassport() {
                     onClick={() =>
                       openForm("insurance", lot.id)
                     }
-                    className="inline-flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-4 py-3 text-[15px] hover:bg-page disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-3 text-[15px] hover:bg-page disabled:opacity-50"
                   >
                     <IconUmbrella className="size-5" /> Insure
                   </button>

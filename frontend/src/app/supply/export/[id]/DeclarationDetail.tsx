@@ -38,7 +38,7 @@ export function DeclarationDetail() {
         subtitle={`${d.mineral} · ${kg(d.qtyKg)} to ${d.destination} · ${d.buyer}`}
         actions={
           <>
-            <button onClick={() => (summary(d), toast("Declaration downloaded"))} className="inline-flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-5 py-3 text-[15px] hover:bg-page"><IconDownload className="size-5" /> Download PDF</button>
+            <button onClick={() => (summary(d), toast("Declaration downloaded"))} className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-5 py-3 text-[15px] hover:bg-page"><IconDownload className="size-5" /> Download PDF</button>
             {next && (
               <PrimaryButton
                 icon={IconArrowRight}
@@ -51,7 +51,7 @@ export function DeclarationDetail() {
               </PrimaryButton>
             )}
             {d.status === "Under Review" && (
-              <button onClick={withConfirm({ title: "Customs requested changes?", message: `${d.id} comes back to you to fix and resubmit.`, confirmLabel: "Mark requires action", tone: "danger" }, () => (setDeclStatus(d, "Requires Action"), toast(`${d.id} needs action`, "info")))} className="inline-flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-5 py-3 text-[15px] hover:bg-page">
+              <button onClick={withConfirm({ title: "Customs requested changes?", message: `${d.id} comes back to you to fix and resubmit.`, confirmLabel: "Mark requires action", tone: "danger" }, () => (setDeclStatus(d, "Requires Action"), toast(`${d.id} needs action`, "info")))} className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-5 py-3 text-[15px] hover:bg-page">
                 <IconSearch className="size-5" /> Customs asked for changes
               </button>
             )}

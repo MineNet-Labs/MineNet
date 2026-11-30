@@ -35,8 +35,8 @@ export function ClaimDetail() {
         actions={
           c.status === "Filed" && (
             <>
-              <button onClick={() => setDecide(false)} className="rounded-2xl border border-gray-200 bg-white px-5 py-3 text-[15px] hover:bg-page">Reject</button>
-              <button onClick={() => setDecide(true)} className="rounded-2xl bg-[#1F5B3A] px-5 py-3 text-[15px] font-medium text-white hover:bg-primary">Approve & pay</button>
+              <button onClick={() => setDecide(false)} className="rounded-full border border-gray-200 bg-white px-5 py-3 text-[15px] hover:bg-page">Reject</button>
+              <button onClick={() => setDecide(true)} className="rounded-full bg-[#1F5B3A] px-5 py-3 text-[15px] font-medium text-white hover:bg-primary">Approve & pay</button>
             </>
           )
         }

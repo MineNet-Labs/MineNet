@@ -34,8 +34,8 @@ export function RequestDetail() {
         subtitle={`${r.buyer}${r.mine ? " (you)" : ""} · deliver to ${r.city} by ${r.deadline}`}
         actions={
           <>
-            <button onClick={() => (toggleSavedRequest(r.id), toast(saved ? "Removed from saved" : "Request saved"))} className="inline-flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-5 py-3 text-[15px] hover:bg-page">{saved ? <IconBookmarkFilled className="size-5 text-[#1F5B3A]" /> : <IconBookmark className="size-5" />} {saved ? "Saved" : "Save"}</button>
-            {r.mine && r.status !== "Closed" && <button onClick={() => ask({ title: `Close ${r.id}?`, message: "Sellers can no longer send offers. Offers already received stay in your inbox.", confirmLabel: "Close request", tone: "danger" }, () => (closeRequest(r.id), toast(`${r.id} closed`)))} className="inline-flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-5 py-3 text-[15px] text-danger hover:bg-page"><IconX className="size-5" /> Close request</button>}
+            <button onClick={() => (toggleSavedRequest(r.id), toast(saved ? "Removed from saved" : "Request saved"))} className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-5 py-3 text-[15px] hover:bg-page">{saved ? <IconBookmarkFilled className="size-5 text-[#1F5B3A]" /> : <IconBookmark className="size-5" />} {saved ? "Saved" : "Save"}</button>
+            {r.mine && r.status !== "Closed" && <button onClick={() => ask({ title: `Close ${r.id}?`, message: "Sellers can no longer send offers. Offers already received stay in your inbox.", confirmLabel: "Close request", tone: "danger" }, () => (closeRequest(r.id), toast(`${r.id} closed`)))} className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-5 py-3 text-[15px] text-danger hover:bg-page"><IconX className="size-5" /> Close request</button>}
             {openForOffers && <PrimaryButton icon={IconSend} onClick={() => setOffer({ qty: Math.min(r.remainingKg, myListings[0]?.availableKg ?? r.remainingKg), price: r.maxKg, listingId: myListings[0]?.id })}>Submit offer</PrimaryButton>}
           </>
         }

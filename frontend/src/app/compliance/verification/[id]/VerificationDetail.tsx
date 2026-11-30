@@ -33,7 +33,7 @@ export function VerificationDetail() {
         actions={
           open && (
             <>
-              <button onClick={() => setDecide(false)} className="inline-flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-5 py-3 text-[15px] text-danger hover:bg-page"><IconX className="size-5" /> Reject</button>
+              <button onClick={() => setDecide(false)} className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-5 py-3 text-[15px] text-danger hover:bg-page"><IconX className="size-5" /> Reject</button>
               <PrimaryButton icon={IconCheck} disabled={!allChecked || anyFailed} title={!allChecked ? "Complete every check first" : anyFailed ? "A check failed: reject instead" : undefined} className="disabled:opacity-50" onClick={() => setDecide(true)}>Approve</PrimaryButton>
             </>
           )

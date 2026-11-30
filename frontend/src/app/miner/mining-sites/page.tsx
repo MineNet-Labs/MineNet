@@ -180,10 +180,10 @@ export default function MiningSitesPage() {
           <Card className="p-5">
             <CardTitle icon={IconBolt}>Quick Actions</CardTitle>
             <div className="mt-5 grid grid-cols-2 gap-3">
-              <button onClick={() => setModal("map")} className="flex items-center justify-center gap-2 rounded-2xl border border-[#f6d6bd] bg-accent-soft py-3 text-[15px] text-accent hover:brightness-95">
+              <button onClick={() => setModal("map")} className="flex items-center justify-center gap-2 rounded-full border border-[#f6d6bd] bg-accent-soft py-3 text-[15px] text-accent hover:brightness-95">
                 <IconMap className="size-5" /> View Map
               </button>
-              <Link href="/miner/reports" className="flex items-center justify-center gap-2 rounded-2xl border border-[#cfe2d6] bg-primary-soft py-3 text-[15px] text-[#1F5B3A] hover:brightness-95">
+              <Link href="/miner/reports" className="flex items-center justify-center gap-2 rounded-full border border-[#cfe2d6] bg-primary-soft py-3 text-[15px] text-[#1F5B3A] hover:brightness-95">
                 <IconChartBar className="size-5" /> View Reports
               </Link>
             </div>

@@ -81,6 +81,15 @@ export function SiteDetail() {
     { key: "records", label: "Extraction Records", count: records.length },
     { key: "documents", label: "Documents", count: docs.length },
   ];
+  const exportTab = () => {
+    const name = `${site?.id}-${tab}`;
+    if (tab === "workers") downloadCSV(name, workers, [["Worker ID", (w) => w.id], ["Name", (w) => w.name], ["Category", (w) => w.category], ["Phone", (w) => w.phone], ["Access", (w) => w.access], ["Status", (w) => w.status], ["Joined", (w) => w.joined]]);
+    if (tab === "shafts") downloadCSV(name, shafts, [["Shaft ID", (x) => x.id], ["Name", (x) => x.name], ["Mineral", (x) => x.mineral], ["Depth (m)", (x) => x.depthM], ["Status", (x) => x.status], ["Last inspection", (x) => x.lastInspection]]);
+    if (tab === "lots") downloadCSV(name, lots, [["Lot ID", (x) => x.id], ["Mineral", (x) => x.mineral], ["Grade", (x) => x.grade], ["Quantity (kg)", (x) => x.quantityKg], ["Status", (x) => x.status], ["Created", (x) => x.created]]);
+    if (tab === "records") downloadCSV(name, records, [["Record ID", (x) => x.id], ["Date", (x) => x.date], ["Mineral", (x) => x.mineral], ["Quantity (kg)", (x) => x.quantityKg], ["Shaft", (x) => x.shaftId ?? ""], ["Status", (x) => x.status]]);
+    if (tab === "documents") downloadCSV(name, docs, [["Document ID", (x) => x.id], ["Name", (x) => x.name], ["Type", (x) => x.kind], ["Number", (x) => x.number], ["Issued", (x) => x.issued], ["Expires", (x) => x.expires ?? ""]]);
+    toast(`${tabs.find((t) => t.key === tab)?.label} list downloaded`);
+  };
   const addLabel = { workers: "Add Worker", shafts: "Add Shaft", lots: "Register Lot", records: "New Record", documents: "Upload Document" }[tab];
   const addModal = ({ workers: "worker", shafts: "shaft", lots: "lot", records: "record", documents: "document" } as const)[tab];
 
@@ -103,21 +112,9 @@ export function SiteDetail() {
               </p>
             </div>
           </div>
-          <PrimaryButton
-            icon={IconDownload}
-            onClick={() => {
-              downloadCSV(`${site.id}-workers`, workers, [
-                ["Worker ID", (w) => w.id],
-                ["Name", (w) => w.name],
-                ["Category", (w) => w.category],
-                ["Access", (w) => w.access],
-                ["Status", (w) => w.status],
-                ["Joined", (w) => w.joined],
-              ]);
-              toast("Site worker list downloaded");
-            }}
-          >
-            Export Workers
+          {/* Exports whatever the selected tab shows. */}
+          <PrimaryButton icon={IconDownload} onClick={exportTab}>
+            Export {tabs.find((t) => t.key === tab)?.label}
           </PrimaryButton>
         </div>
       </div>

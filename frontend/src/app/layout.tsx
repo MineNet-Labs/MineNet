@@ -4,6 +4,7 @@ import "@fontsource/roboto/700.css"; // Brand identity · Bold
 import "@fontsource-variable/bricolage-grotesque"; // Headings · SemiBold / Bold
 import "@fontsource-variable/public-sans"; // Body · Regular / Medium
 import "./globals.css";
+import { Web3Providers } from "@/components/wallet/Web3Providers";
 
 export const metadata: Metadata = {
   title: "MineNet",
@@ -12,8 +13,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full antialiased">
-      <body className="flex min-h-full flex-col">{children}</body>
+    <html lang="en" data-scroll-behavior="smooth" className="h-full antialiased">
+      <body className="flex min-h-full flex-col">
+        <Web3Providers>{children}</Web3Providers>
+      </body>
     </html>
   );
 }

@@ -22,7 +22,7 @@ export function OfferDetail() {
   const last = o.versions[o.versions.length - 1];
   const theirTurn = last.by === ME_ORG;
   const live = o.status === "Pending response" || o.status === "Countered";
-  const btn = "inline-flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-5 py-3 text-[15px] hover:bg-page";
+  const btn = "inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-5 py-3 text-[15px] hover:bg-page";
 
   return (
     <>

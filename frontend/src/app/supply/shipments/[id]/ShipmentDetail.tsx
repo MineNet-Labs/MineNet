@@ -38,7 +38,7 @@ export function ShipmentDetail() {
         subtitle={`${x.mineral} · ${kg(x.qtyKg)} · ${x.origin} → ${x.destination}`}
         actions={
           <>
-            <Link href={`/supply/traceability?lot=${x.lotId}`} className="inline-flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-5 py-3 text-[15px] hover:bg-page"><IconRoute className="size-5" /> Track lot</Link>
+            <Link href={`/supply/traceability?lot=${x.lotId}`} className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-5 py-3 text-[15px] hover:bg-page"><IconRoute className="size-5" /> Track lot</Link>
             {x.status === "Receiving" && <PrimaryButton icon={IconScale} onClick={() => setReceiving(true)}>Weigh in and receive</PrimaryButton>}
             {next && x.status !== "Receiving" && (
               <PrimaryButton icon={IconArrowRight} onClick={withConfirm({ title: `Mark ${next.toLowerCase()}?`, message: `${x.id} moves to ${next}.`, confirmLabel: "Confirm" }, () => (setShipmentStatus(x, next), toast(`${x.id}: ${next}`)))}>

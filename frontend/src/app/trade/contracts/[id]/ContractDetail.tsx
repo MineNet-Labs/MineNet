@@ -21,7 +21,7 @@ export function ContractDetail() {
   if (!c) return <NotFound what="Contract" id={id} back="/trade/contracts" backLabel="B2B Contracts" />;
   const orders = s.orders.filter((o) => o.contractId === c.id);
   const pays = s.payments.filter((p) => orders.some((o) => o.id === p.orderId));
-  const btn = "inline-flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-5 py-3 text-[15px] hover:bg-page";
+  const btn = "inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-5 py-3 text-[15px] hover:bg-page";
 
   const pdf = () =>
     downloadFile(`${c.id}.txt`, [
