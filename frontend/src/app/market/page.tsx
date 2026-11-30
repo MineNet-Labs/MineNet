@@ -114,7 +114,7 @@ export default function MarketPage() {
               <p className="mt-4 text-[17px] text-white/80">See what is selling, at what price, and what buyers are asking for. Every lot here passed its checks. Open to everyone; register to buy.</p>
             </div>
             {hottest && (
-              <button onClick={() => pickMineral(hottest.m)} className="flex items-center gap-3 rounded-2xl bg-white/15 px-5 py-4 text-left backdrop-blur hover:bg-white/25">
+              <button onClick={() => pickMineral(hottest.m)} className="flex items-center gap-3 rounded-full bg-white/15 px-5 py-4 text-left backdrop-blur hover:bg-white/25">
                 <IconFlame className="size-7 text-accent" />
                 <span><b className="block">{hottest.m} is rising fastest</b><span className="text-sm text-white/75">+{hottest.change.toFixed(1)}% this month · see listings</span></span>
               </button>

@@ -9,22 +9,10 @@ import { short, workerWallet, type PortalRole } from "./walletData";
 
 export * from "./walletData";
 
-type Eth = { request: (a: { method: string }) => Promise<string[]> };
-
-/** Connects a browser wallet if one is installed, otherwise a demo address. */
-export async function connectWallet(provider: string): Promise<string> {
-  let address = "";
-  const eth = (globalThis as unknown as { ethereum?: Eth }).ethereum;
-  if (eth && provider !== "Demo wallet") {
-    try {
-      [address] = await eth.request({ method: "eth_requestAccounts" });
-    } catch {
-      throw new Error("The wallet did not approve the connection.");
-    }
-  }
-  if (!address) address = `0x${Array.from({ length: 40 }, () => "0123456789abcdef"[Math.floor(Math.random() * 16)]).join("")}`;
-  update(() => ({ walletAddress: address.toLowerCase(), walletProvider: provider }));
-  return address.toLowerCase();
+/** Records the wallet RainbowKit connected (or "" when it disconnects). */
+export function setWallet(address: string, provider = "") {
+  const a = address.toLowerCase();
+  if (getState().walletAddress !== a) update(() => ({ walletAddress: a, walletProvider: a ? provider : "" }));
 }
 export const disconnectWallet = () => update(() => ({ walletAddress: "", walletProvider: "" }));
 
@@ -32,7 +20,7 @@ export const disconnectWallet = () => update(() => ({ walletAddress: "", walletP
 export const approvedRole = (s: AppData, address = s.walletAddress) => s.roleRequests.find((r) => r.address === address && r.status === "Approved");
 export const pendingRole = (s: AppData, address = s.walletAddress) => s.roleRequests.find((r) => r.address === address && r.status === "Pending");
 
-export const PORTAL: Record<PortalRole, string> = { Miner: "/miner", Buyer: "/trade", Trader: "/trade", Transporter: "/supply", Warehouse: "/supply", Processor: "/supply", Refinery: "/supply", Exporter: "/supply", Insurer: "/insurer", Compliance: "/compliance", Consumer: "/market" };
+export const PORTAL: Record<PortalRole, string> = { Miner: "/miner", Buyer: "/trade", Trader: "/trade", Transporter: "/supply", Warehouse: "/warehouse", Processor: "/supply", Refinery: "/supply", Exporter: "/supply", Insurer: "/insurer", Compliance: "/compliance", Consumer: "/market" };
 
 /** Where a wallet goes after connecting: its portal, or the role page. */
 export function homeFor(s: AppData) {
@@ -40,12 +28,19 @@ export function homeFor(s: AppData) {
   return r ? PORTAL[r.role] : "/register";
 }
 
-export function requestRole(v: { role: PortalRole; org: string; email: string; docs: string[] }) {
+export function requestRole(v: { role: PortalRole; org: string; email: string; docs: string[]; files?: { doc: string; name: string; size: number }[] }) {
   const s = getState();
-  update((x) => ({ roleRequests: [{ address: s.walletAddress, ...v, status: v.docs.length ? "Pending" : "Approved", requested: today() }, ...x.roleRequests.filter((r) => r.address !== s.walletAddress)] }));
+  update((x) => ({ roleRequests: [{ address: s.walletAddress, ...v, status: v.docs.length ? "Pending" : "Approved", requested: today(), welcomed: !v.docs.length }, ...x.roleRequests.filter((r) => r.address !== s.walletAddress)] }));
 }
 /** Demo only: the authority's approval, which the backend will do. */
 export const approveMyRole = () => update((s) => ({ roleRequests: s.roleRequests.map((r) => (r.address === s.walletAddress ? { ...r, status: "Approved" } : r)) }));
+
+/** Approved but not yet sent into the portal: the next visit logs straight in. */
+export const freshlyApproved = (s: AppData) => {
+  const r = approvedRole(s);
+  return r && !r.welcomed ? r : undefined;
+};
+export const markWelcomed = () => update((s) => ({ roleRequests: s.roleRequests.map((r) => (r.address === s.walletAddress ? { ...r, welcomed: true } : r)) }));
 
 /* --------------------------------------------------------- payroll wallet */
 

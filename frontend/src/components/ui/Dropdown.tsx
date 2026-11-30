@@ -143,7 +143,7 @@ export function DateRange({
         <button
           onClick={toggle}
           aria-expanded={open}
-          className="inline-flex items-center gap-3 rounded-2xl bg-white px-5 py-3 text-[15px] whitespace-nowrap text-ink shadow-[0_2px_12px_rgba(17,24,39,0.04)]"
+          className="inline-flex items-center gap-3 rounded-full bg-white px-5 py-3 text-[15px] whitespace-nowrap text-ink shadow-[0_2px_12px_rgba(17,24,39,0.04)]"
         >
           <IconCalendar className="size-5" stroke={1.8} />
           {value}
@@ -179,7 +179,7 @@ export function MiniSelect({ options, initial, className = "" }: { options: stri
       trigger={(open, toggle) => (
         <button
           onClick={toggle}
-          className={`inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm whitespace-nowrap ${className}`}
+          className={`inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2 text-sm whitespace-nowrap ${className}`}
         >
           {value}
           <IconChevronDown className={`size-4 transition-transform ${open ? "rotate-180" : ""}`} />

@@ -103,24 +103,29 @@ export function StatCard({
   const Arrow = deltaDir === "down" ? ArrowDown : ArrowUp;
   const dClass = deltaClass ?? (deltaDir === "down" ? "text-accent" : "text-[#1F5B3A]");
   return (
-    <Card className="flex items-center gap-4 overflow-hidden px-5 py-5">
-      <span className={`grid size-14 shrink-0 place-items-center rounded-full ${t.chip}`}>
-        <Icon className={`size-6 ${t.icon}`} strokeWidth={1.9} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-[15px] leading-snug font-medium text-ink">{label}</p>
-        <p className="font-heading text-[28px] leading-tight font-bold text-ink">{value}</p>
-        {delta !== undefined && (
-          <p className={`flex flex-wrap items-center gap-x-1 text-[13px] ${dClass}`}>
-            {deltaDir !== "none" && <Arrow className="size-3.5" strokeWidth={2.5} />}
-            <span>{delta}</span>
-            <span className="text-ink/70">{note}</span>
-          </p>
-        )}
+    // Stacked so it reads well at any width: icon and label on top, then the
+    // figure with its note on the left and the trend line on the right.
+    <Card className="flex h-full flex-col gap-4 p-5">
+      <div className="flex items-center gap-3">
+        <span className={`grid size-10 shrink-0 place-items-center rounded-full ${t.chip}`}>
+          <Icon className={`size-5 ${t.icon}`} strokeWidth={1.9} />
+        </span>
+        <p className="min-w-0 text-[15px] leading-snug font-medium text-ink/75">{label}</p>
       </div>
-      {/* In the flow (not on top of the text), so it never covers the numbers. */}
-      <div className="-mr-5 -mb-5 shrink-0 self-end">
-        <Sparkline values={spark} color={toneStyles[sparkTone ?? tone].line} width={72} />
+      <div className="mt-auto flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-heading text-[30px] leading-none font-bold whitespace-nowrap text-ink">{value}</p>
+          {delta !== undefined && (
+            <p className={`mt-2 flex items-center gap-1 text-[13px] whitespace-nowrap ${dClass}`}>
+              {deltaDir !== "none" && <Arrow className="size-3.5 shrink-0" strokeWidth={2.5} />}
+              {delta && <span>{delta}</span>}
+              <span className="truncate text-ink/60">{note}</span>
+            </p>
+          )}
+        </div>
+        <div className="shrink-0">
+          <Sparkline values={spark} color={toneStyles[sparkTone ?? tone].line} width={84} height={36} />
+        </div>
       </div>
     </Card>
   );
@@ -187,7 +192,7 @@ export function PrimaryButton({
   const bg = "bg-[#1F5B3A] hover:bg-primary shadow-[0_6px_16px_rgba(31,91,58,0.25)]";
   return (
     <button
-      className={`inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-[15px] font-medium whitespace-nowrap text-white transition-colors ${bg} ${className}`}
+      className={`inline-flex items-center gap-2 rounded-full px-6 py-3 text-[15px] font-medium whitespace-nowrap text-white transition-colors ${bg} ${className}`}
       {...props}
     >
       {Icon && <Icon className="size-5" strokeWidth={2.2} />}

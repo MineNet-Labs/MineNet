@@ -35,16 +35,16 @@ export function WorkerDetail() {
         actions={
           <>
             {w.access === "Setup pending" && (
-              <button onClick={() => set({ access: "QR ready" }, `QR access code sent to ${w.name} (${w.phone})`)} className="inline-flex items-center gap-2 rounded-2xl bg-[#1F5B3A] px-4 py-3 text-[15px] font-medium text-white">
+              <button onClick={() => set({ access: "QR ready" }, `QR access code sent to ${w.name} (${w.phone})`)} className="inline-flex items-center gap-2 rounded-full bg-[#1F5B3A] px-4 py-3 text-[15px] font-medium text-white">
                 <IconQrcode className="size-5" /> Send QR access code
               </button>
             )}
             {w.status === "Active" ? (
-              <button onClick={withConfirm({ title: "Deactivate worker?", message: `${w.name} will lose site access until reactivated.`, confirmLabel: "Deactivate", tone: "danger" }, () => set({ status: "Inactive" }, `${w.name} deactivated`))} className="inline-flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-4 py-3 text-[15px] text-danger hover:bg-page">
+              <button onClick={withConfirm({ title: "Deactivate worker?", message: `${w.name} will lose site access until reactivated.`, confirmLabel: "Deactivate", tone: "danger" }, () => set({ status: "Inactive" }, `${w.name} deactivated`))} className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-3 text-[15px] text-danger hover:bg-page">
                 <IconPlayerPause className="size-5" /> Deactivate
               </button>
             ) : (
-              <button onClick={() => set({ status: "Active" }, `${w.name} reactivated`)} className="inline-flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-4 py-3 text-[15px] hover:bg-page">
+              <button onClick={() => set({ status: "Active" }, `${w.name} reactivated`)} className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-3 text-[15px] hover:bg-page">
                 <IconPlayerPlay className="size-5" /> Reactivate
               </button>
             )}

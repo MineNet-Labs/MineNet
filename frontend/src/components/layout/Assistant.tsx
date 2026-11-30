@@ -187,7 +187,7 @@ export function Assistant() {
                 <button
                   key={q}
                   onClick={() => ask(q)}
-                  className="block w-full rounded-xl border border-gray-200 px-4 py-2.5 text-left hover:border-[#1F5B3A]/40 hover:bg-primary-soft/40"
+                  className="block w-full rounded-full border border-gray-200 px-4 py-2.5 text-left hover:border-[#1F5B3A]/40 hover:bg-primary-soft/40"
                 >
                   {q}
                 </button>

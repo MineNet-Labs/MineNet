@@ -1,82 +1,69 @@
 "use client";
 
-import { useState } from "react";
-import { IconChevronDown, IconLogout, IconWallet } from "@tabler/icons-react";
-import { MenuItem, Modal, Popover, toast } from "@/components/ui";
+import { ConnectButton, useConnectModal } from "@rainbow-me/rainbowkit";
+import { useEffect, useRef } from "react";
+import { IconChevronDown, IconWallet } from "@tabler/icons-react";
 import { useStore } from "@/lib/store";
-import { connectWallet, disconnectWallet, short } from "@/lib/wallet";
 
-const PROVIDERS = [
-  { name: "MetaMask", note: "Browser extension or mobile app" },
-  { name: "Coinbase Wallet", note: "Coinbase app or extension" },
-  { name: "WalletConnect", note: "Scan with any mobile wallet" },
-  { name: "Demo wallet", note: "Try MineNet with a test address" },
-];
-
-/** Pick a wallet and connect it. The address becomes your identity in MineNet. */
+/**
+ * Opens RainbowKit's wallet picker. Calls onConnected once a wallet is
+ * connected, and onClose when the picker closes either way.
+ */
 export function ConnectWalletModal({ onClose, onConnected }: { onClose: () => void; onConnected?: (address: string) => void }) {
-  const [busy, setBusy] = useState("");
-  return (
-    <Modal title="Connect your wallet" subtitle="No password or account: your wallet address identifies you, and every action you take is signed by it." onClose={onClose} width={480}>
-      <ul className="space-y-2">
-        {PROVIDERS.map((p) => (
-          <li key={p.name}>
-            <button
-              disabled={!!busy}
-              onClick={async () => {
-                setBusy(p.name);
-                try {
-                  const a = await connectWallet(p.name);
-                  toast(`Connected ${short(a)}`);
-                  onClose();
-                  onConnected?.(a);
-                } catch (e) {
-                  toast((e as Error).message, "error");
-                } finally {
-                  setBusy("");
-                }
-              }}
-              className="flex w-full items-center gap-4 rounded-2xl border border-gray-200 px-4 py-3 text-left hover:border-[#1F5B3A] hover:bg-primary-soft/40 disabled:opacity-60"
-            >
-              <span className="grid size-10 place-items-center rounded-full bg-primary-soft"><IconWallet className="size-5 text-[#1F5B3A]" /></span>
-              <span className="flex-1"><b className="block font-medium">{p.name}</b><span className="text-xs text-ink/60">{p.note}</span></span>
-              {busy === p.name && <span className="text-xs text-ink/60">Waiting…</span>}
-            </button>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-4 text-xs text-ink/60">MineNet never holds your keys. Mobile banking is coming soon.</p>
-    </Modal>
-  );
+  const { openConnectModal, connectModalOpen } = useConnectModal();
+  const address = useStore((s) => s.walletAddress);
+  const opened = useRef(false);
+  const start = useRef(address);
+
+  useEffect(() => {
+    if (!opened.current && openConnectModal) {
+      opened.current = true;
+      openConnectModal();
+    }
+  }, [openConnectModal]);
+  useEffect(() => {
+    if (address && address !== start.current) {
+      onConnected?.(address);
+      onClose();
+    }
+  }, [address, onConnected, onClose]);
+  useEffect(() => {
+    if (opened.current && !connectModalOpen && !address) onClose();
+  }, [connectModalOpen, address, onClose]);
+  return null;
 }
 
-/** "Connect wallet" button, or the connected address with a disconnect menu. */
+/** "Connect wallet" button, or the connected account (RainbowKit's account menu). */
 export function WalletButton({ onConnected, className = "" }: { onConnected?: (address: string) => void; className?: string }) {
   const address = useStore((s) => s.walletAddress);
-  const [open, setOpen] = useState(false);
-  if (!address)
-    return (
-      <>
-        <button onClick={() => setOpen(true)} className={`inline-flex items-center gap-2 rounded-full bg-[#1F5B3A] px-5 py-2.5 text-sm font-medium text-white hover:bg-primary ${className}`}>
-          <IconWallet className="size-4" /> Connect wallet
-        </button>
-        {open && <ConnectWalletModal onClose={() => setOpen(false)} onConnected={onConnected} />}
-      </>
-    );
+  const before = useRef(address);
+  useEffect(() => {
+    if (address && !before.current) onConnected?.(address);
+    before.current = address;
+  }, [address, onConnected]);
+
   return (
-    <Popover
-      align="right"
-      trigger={(_, toggle) => (
-        <button onClick={toggle} className={`inline-flex items-center gap-2 rounded-full border border-[#1F5B3A]/30 bg-white px-4 py-2.5 text-sm font-medium text-[#1F5B3A] ${className}`}>
-          <i className="size-2 rounded-full bg-[#1F5B3A]" /> {short(address)} <IconChevronDown className="size-4" />
-        </button>
-      )}
-    >
-      {(close) => (
-        <MenuItem icon={IconLogout} danger onClick={() => (close(), disconnectWallet(), toast("Wallet disconnected", "info"))}>
-          Disconnect
-        </MenuItem>
-      )}
-    </Popover>
+    <ConnectButton.Custom>
+      {({ account, chain, openConnectModal, openAccountModal, openChainModal, mounted }) => {
+        if (!mounted) return <span className="h-10 w-36" aria-hidden />;
+        if (!account)
+          return (
+            <button onClick={openConnectModal} className={`inline-flex items-center gap-2 rounded-full bg-[#1F5B3A] px-5 py-2.5 text-sm font-medium text-white hover:bg-primary ${className}`}>
+              <IconWallet className="size-4" /> Connect wallet
+            </button>
+          );
+        if (chain?.unsupported)
+          return (
+            <button onClick={openChainModal} className={`inline-flex items-center gap-2 rounded-full bg-danger px-5 py-2.5 text-sm font-medium text-white ${className}`}>
+              Switch network
+            </button>
+          );
+        return (
+          <button onClick={openAccountModal} className={`inline-flex items-center gap-2 rounded-full border border-[#1F5B3A]/30 bg-white px-4 py-2.5 text-sm font-medium text-[#1F5B3A] ${className}`}>
+            <i className="size-2 rounded-full bg-[#1F5B3A]" /> {account.displayName} <IconChevronDown className="size-4" />
+          </button>
+        );
+      }}
+    </ConnectButton.Custom>
   );
 }

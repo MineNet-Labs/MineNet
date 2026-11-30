@@ -38,8 +38,8 @@ export function PolicyDetail() {
         actions={
           p.status === "Requested" && (
             <>
-              <button onClick={() => setModal("decline")} className="rounded-2xl border border-gray-200 bg-white px-5 py-3 text-[15px] hover:bg-page">Decline</button>
-              <button onClick={() => setModal("quote")} className="rounded-2xl bg-[#1F5B3A] px-5 py-3 text-[15px] font-medium text-white hover:bg-primary">Send quote</button>
+              <button onClick={() => setModal("decline")} className="rounded-full border border-gray-200 bg-white px-5 py-3 text-[15px] hover:bg-page">Decline</button>
+              <button onClick={() => setModal("quote")} className="rounded-full bg-[#1F5B3A] px-5 py-3 text-[15px] font-medium text-white hover:bg-primary">Send quote</button>
             </>
           )
         }

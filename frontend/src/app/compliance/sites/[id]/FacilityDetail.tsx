@@ -21,7 +21,7 @@ export function FacilityDetail() {
   if (!f) return <NotFound what="Facility" id={id} back="/compliance/sites" backLabel="Sites & Facilities" />;
   const insp = s.coInspections.filter((i) => i.facilityId === f.id);
   const cases = s.cases.filter((c) => c.ref === f.id);
-  const btn = "inline-flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-5 py-3 text-[15px] hover:bg-page";
+  const btn = "inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-5 py-3 text-[15px] hover:bg-page";
 
   return (
     <>

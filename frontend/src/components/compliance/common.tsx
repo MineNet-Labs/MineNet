@@ -10,7 +10,7 @@ import { CO_AUDIENCE, type CaseStatus, type CoActivity, type CoArea, type CoDocS
 
 export const complianceNav: NavItem[] = [
   { label: "Overview", href: "/compliance", icon: IconHome },
-  { label: "Inspection Queue", href: "/compliance/inspections", icon: IconShieldCheck },
+  { label: "Auditor Queue", href: "/compliance/inspections", icon: IconShieldCheck },
   { label: "Verification", href: "/compliance/verification", icon: IconRosetteDiscountCheck },
   { label: "Compliance Cases", href: "/compliance/cases", icon: IconFileText },
   { label: "Audit & Traceability", href: "/compliance/audit", icon: IconBox },
