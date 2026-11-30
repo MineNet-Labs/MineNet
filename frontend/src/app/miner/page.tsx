@@ -25,7 +25,7 @@ import {
   IconShieldCheck,
   IconTruck,
 } from "@tabler/icons-react";
-import {
+import { firstName,
   Card,
   CardTitle,
   DateRange,
@@ -58,8 +58,8 @@ function OwnerOverview() {
   return (
     <>
       <PageHeader
-        title={`Good ${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 18 ? "afternoon" : "evening"}, ${me.name.split(" ")[0]}`}
-        subtitle="Here's what's happening in your mining operations."
+        title={`Hey there, ${firstName(me.name)}!`}
+        subtitle="Welcome back, here is what's happening in your mining operations."
         actions={
           <>
             <DateRange />

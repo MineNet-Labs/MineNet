@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { IconClock, IconNotes, IconPick, IconPlus, IconUsers } from "@tabler/icons-react";
-import { CancelButton, Card, CardTitle, Empty, Field, FilterSelect, Modal, PageHeader, PrimaryButton, StatCard, SubmitButton, formValues, inputClass, toast } from "@/components/ui";
+import { CancelButton, Card, CardTitle, Empty, Field, FilterSelect, Modal, PageHeader, PrimaryButton, StatCard, StatusBadge, SubmitButton, formValues, inputClass, toast } from "@/components/ui";
 import { Select } from "@/components/ui/Select";
 import { fmtKg, fmtNum, today } from "@/lib/data";
 import { fmtInputDate } from "@/lib/domain";
 import { getState, nextId, siteName, update, useMe, useStore } from "@/lib/store";
 import { downloadCSV } from "@/lib/csv";
+import { queueShiftReport, shiftReportStatus } from "@/lib/inspector";
 
 /** End-of-shift report from each site: crew, hours, output and notes. */
 export default function ShiftReportsPage() {
@@ -73,7 +74,11 @@ export default function ShiftReportsPage() {
                     <p className="text-xs text-ink/60">{r.date} · {r.shift} shift · {r.id}</p>
                   </div>
                   <p className="text-sm text-ink/80">{r.notes}<span className="block text-xs text-ink/55">by {r.by}</span></p>
-                  <p className="text-right text-sm"><b className="font-heading text-lg">{fmtKg(r.outputKg)}</b><span className="block text-xs text-ink/60">{r.crew} crew · {r.hours} h</span></p>
+                  <div className="text-right text-sm">
+                    <b className="font-heading text-lg">{fmtKg(r.outputKg)}</b>
+                    <span className="block text-xs text-ink/60">{r.crew} crew · {r.hours} h</span>
+                    <InspectionState reportId={r.id} />
+                  </div>
                 </li>
               ))}
             </ul>
@@ -82,15 +87,18 @@ export default function ShiftReportsPage() {
       </Card>
 
       {adding && (
-        <Modal title="Submit shift report" subtitle="Output here is what the crew reports; official quantities still go in Extraction Records." onClose={() => setAdding(false)} footer={<><CancelButton onClick={() => setAdding(false)} /><SubmitButton form="shift-form">Submit</SubmitButton></>}>
+        <Modal title="Submit shift report" subtitle="The site inspector checks the output against the scale slip. Once approved it becomes an official extraction record." onClose={() => setAdding(false)} footer={<><CancelButton onClick={() => setAdding(false)} /><SubmitButton form="shift-form">Submit</SubmitButton></>}>
           <form
             id="shift-form"
             className="grid grid-cols-2 gap-4"
             onSubmit={(e) => {
               const v = formValues(e);
               const id = nextId(getState().shiftReports.map((r) => r.id), "SR-", 4);
-              update((s) => ({ shiftReports: [{ id, siteId: v.site, date: fmtInputDate(v.date) || today(), shift: v.shift as "Day" | "Night", crew: Number(v.crew), outputKg: Number(v.output), hours: Number(v.hours), notes: v.notes, by: me.name }, ...s.shiftReports] }));
-              toast(`Shift report ${id} submitted`);
+              const report = { id, siteId: v.site, date: fmtInputDate(v.date) || today(), shift: v.shift as "Day" | "Night", crew: Number(v.crew), outputKg: Number(v.output), hours: Number(v.hours), notes: v.notes, by: me.name };
+              update((s) => ({ shiftReports: [report, ...s.shiftReports] }));
+              // The site inspector verifies the weight before it counts as official extraction.
+              queueShiftReport(report);
+              toast(`Shift report ${id} submitted to the site inspector`);
               setAdding(false);
             }}
           >
@@ -116,4 +124,13 @@ export default function ShiftReportsPage() {
       )}
     </>
   );
+}
+
+/** Where the report is in the inspector's review (reports filed before the inspector seat show nothing). */
+function InspectionState({ reportId }: { reportId: string }) {
+  const sub = useStore((s) => shiftReportStatus(s, reportId));
+  if (!sub) return null;
+  if (sub.status === "Pending") return <span className="mt-1 inline-block"><StatusBadge tone="pending">Awaiting inspector</StatusBadge></span>;
+  if (sub.status === "Approved") return <span className="mt-1 inline-block" title={sub.decision?.txHash}><StatusBadge tone="success">Verified {fmtKg(sub.decision?.verifiedKg ?? sub.scaleKg)}</StatusBadge></span>;
+  return <span className="mt-1 block max-w-[220px] text-xs text-danger" title={sub.decision?.reason}><StatusBadge tone="danger">Rejected</StatusBadge> {sub.decision?.reason}</span>;
 }

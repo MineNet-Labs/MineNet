@@ -9,6 +9,13 @@ import { tradeSeed } from "./tradeData";
 import { teamSeed, approvalSeed } from "./roles";
 import { peopleSeed } from "./people";
 import { walletSeed } from "./walletData";
+import { inspectorSeed, inspectorShiftReports } from "./inspectorData";
+import { regulatorSeed } from "./regulatorData";
+import { customsDeclarations, customsSeed } from "./customsData";
+import { transportSeed } from "./transportData";
+import { coverSeed } from "./coverData";
+import { hqSeed } from "./hqData";
+import { signatureSeed } from "./signatureData";
 export * from "./people";
 export * from "./chain";
 
@@ -53,14 +60,20 @@ export type Worker = {
 };
 
 export type LotStatus = "Verified" | "Pending" | "Rejected";
+/** Storage conditions declared at registration. */
+export type LotStorage = { type: string; temperature: string; humidity: string };
+
 export type Lot = {
   id: string;
+  /** Name given at registration, e.g. "GOLD-250". */
+  name?: string;
   mineral: string;
   quantityKg: number;
   grade: number; // %
   siteId: string;
   status: LotStatus;
   created: string;
+  storage?: LotStorage;
 };
 
 export type RecordStatus = "Approved" | "Pending" | "Rejected";
@@ -233,6 +246,8 @@ export const seed = {
   ] as Worker[],
 
   lots: [
+    { id: "LOT-00126", mineral: "Coltan", quantityKg: 260, grade: 33.0, siteId: "musanze", status: "Pending", created: "Nov 27, 2026" },
+    { id: "LOT-00125", mineral: "Cassiterite", quantityKg: 1400, grade: 67.5, siteId: "gatumba", status: "Pending", created: "Nov 28, 2026" },
     { id: "LOT-00124", mineral: "Gold", quantityKg: 500, grade: 98.5, siteId: "kigali", status: "Verified", created: "Aug 28, 2025" },
     { id: "LOT-00123", mineral: "Coltan", quantityKg: 300, grade: 32.4, siteId: "musanze", status: "Verified", created: "Aug 20, 2025" },
     { id: "LOT-00122", mineral: "Tantalum", quantityKg: 200, grade: 93.7, siteId: "nyabihu", status: "Verified", created: "Aug 25, 2025" },
@@ -367,6 +382,22 @@ export const seed = {
   ...walletSeed,
 
   ...tradeSeed,
+
+  ...inspectorSeed,
+
+  ...regulatorSeed,
+
+  ...customsSeed,
+
+  ...transportSeed,
+
+  ...coverSeed,
+
+  ...hqSeed,
+
+  ...signatureSeed,
+  declarations: [...customsDeclarations, ...supplySeed.declarations],
+  shiftReports: [...inspectorShiftReports, ...peopleSeed.shiftReports],
 
   members: teamSeed,
   approvals: approvalSeed,

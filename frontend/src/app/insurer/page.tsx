@@ -26,7 +26,7 @@ export default function InsurerOverview() {
 
   return (
     <>
-      <PageHeader title={`Welcome, ${me.name}`} subtitle="Cover requests to price, policies in force and claims to decide." />
+      <PageHeader title={`Hey there, ${me.name}!`} subtitle="Welcome back, here are cover requests to price, policies in force and claims to decide." />
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard deltaDir="none" icon={IconInbox} tone="orange" label="Requests to quote" value={requests.length} delta="" note="waiting" spark={[1, 2, 1, 2, 3, 2, 3]} />

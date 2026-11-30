@@ -42,6 +42,7 @@ import { Tabs } from "@/components/ui/Tabs";
 import { AddWorkerModal } from "@/components/forms";
 import type { Access } from "@/lib/data";
 import { siteName, update, useStore } from "@/lib/store";
+import { UNDERGROUND, coverOf } from "@/lib/cover";
 import { downloadCSV } from "@/lib/csv";
 import { useQueryParam } from "@/lib/useQueryParam";
 import { Split } from "@/components/Split";
@@ -165,7 +166,7 @@ export default function WorkersPage() {
             ) : (
               <table className="w-full text-left text-[15px]">
                 <thead className="bg-head">
-                  <tr>{["Worker", "Worker ID", "Site", "Work category", "Account access", "Assignment", "Actions"].map((h) => <th key={h} className="px-3 py-3.5 font-normal">{h}</th>)}</tr>
+                  <tr>{["Worker", "Worker ID", "Site", "Work category", "Account access", "Insurance", "Assignment", "Actions"].map((h) => <th key={h} className="px-3 py-3.5 font-normal">{h}</th>)}</tr>
                 </thead>
                 <tbody>
                   {page.map((w) => (
@@ -175,6 +176,15 @@ export default function WorkersPage() {
                       <td className="px-3"><Link href={`/miner/mining-sites/${w.siteId}`} className="hover:text-[#1F5B3A] hover:underline">{siteName(state, w.siteId)}</Link></td>
                       <td className="px-3">{w.category}</td>
                       <td className="px-3"><AccessBadge value={w.access} /></td>
+                      <td className="px-3">
+                        {(() => {
+                          const c = coverOf(state, w).status;
+                          if (c === "Active") return <StatusBadge tone="success">Covered</StatusBadge>;
+                          if (c === "Requested") return <span title="Sent to the insurer when the hire was approved"><StatusBadge tone="pending">Awaiting insurer</StatusBadge>{UNDERGROUND.has(w.category) && <span className="mt-0.5 block text-xs text-danger">Underground entry blocked</span>}</span>;
+                          if (c === "Ending") return <StatusBadge tone="neutral">Ends this cycle</StatusBadge>;
+                          return <StatusBadge tone="neutral">{c === "Declined" ? "Declined" : "Not covered"}</StatusBadge>;
+                        })()}
+                      </td>
                       <td className="px-3"><StatusBadge tone={w.status === "Active" ? "success" : "neutral"}>{w.status}</StatusBadge></td>
                       <td className="px-3 text-center">
                         <RowMenu

@@ -17,6 +17,7 @@
     "d3-sankey": "^0.12.3",
     "maplibre-gl": "^5.24.1",
     "next": "16.4.6",
+    "qrcode": "^1.5.4",
     "react": "19.3.0",
     "react-apexcharts": "^2.2.1",
     "react-dom": "19.3.0"
@@ -25,6 +26,7 @@
     "@tailwindcss/turbopack": "4.3.3",
     "@types/d3-sankey": "^0.12.5",
     "@types/node": "^20",
+    "@types/qrcode": "^1.5.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",

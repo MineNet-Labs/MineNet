@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -32,7 +32,7 @@ const FOOTER: [string, [string, string][]][] = [
 function Logo() {
   return (
     <Link href="/" aria-label="MineNet home" className="shrink-0">
-      <Image src="/brand/minenet-logo.webp" alt="MineNet" width={128} height={72} className="h-12 w-auto mix-blend-multiply" priority />
+      <BrandLogo height={42} priority />
     </Link>
   );
 }

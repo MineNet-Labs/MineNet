@@ -14,7 +14,6 @@ import {
   IconChevronDown,
   IconFileText,
   IconFileDescription,
-  IconHistory,
   IconHome,
   IconList,
   IconMessages,
@@ -24,11 +23,11 @@ import {
 } from "@tabler/icons-react";
 import { Card, MenuItem, Popover, StatusBadge, toast, type BadgeTone } from "@/components/ui";
 import { Sparkline } from "@/components/ui/charts";
-import type { NavItem } from "@/components/layout/Sidebar";
+import { Sidebar, type NavItem } from "@/components/layout/Sidebar";
 import { PortalTopbar } from "@/components/layout/PortalTopbar";
 import { withConfirm } from "@/components/ui/Confirm";
 import { update, useStore } from "@/lib/store";
-import { TRADE_AUDIENCE, type ContractStatus, type ListingStatus, type OfferStatus, type OrderStatus, type PayState, type RequestStatus } from "@/lib/trade";
+import { ME_ORG, TRADE_AUDIENCE, type ContractStatus, type ListingStatus, type OfferStatus, type OrderStatus, type PayState, type RequestStatus } from "@/lib/trade";
 
 export const tradeNav: NavItem[] = [
   { label: "Overview", href: "/trade", icon: IconHome },
@@ -40,24 +39,24 @@ export const tradeNav: NavItem[] = [
   { label: "Orders & Transactions", href: "/trade/orders", icon: IconBox },
   { label: "Payments & Settlements", href: "/trade/payments", icon: IconWallet },
   { label: "Buyers & Sellers", href: "/trade/partners", icon: IconUsers },
-  { label: "Trade Documents", href: "/trade/documents", icon: IconFileText },
-  { label: "Trade Records", href: "/trade/records", icon: IconHistory },
+  { label: "Trade Documents & Traceability", href: "/trade/documents", icon: IconFileText },
   { label: "Reports & Analytics", href: "/trade/reports", icon: IconChartBar },
 ];
 
 export function TradeTopbar() {
+  const badges = useTradeBadges();
   const ws = useStore((s) => s.tradeWorkspace);
   const router = useRouter();
   const buyer = ws === "buyer";
   return (
     <PortalTopbar
-      nav={tradeNav}
+      nav={tradeNav.map((n) => ({ ...n, badge: badges[n.href] }))}
       home="/trade"
       name={buyer ? "Aline Mukamana" : "Jean Uwimana"}
       role={buyer ? "Buyer · Goldline Trading" : "Seller · Kamonyi Minerals"}
       audience={TRADE_AUDIENCE}
       searchHint="Search listings, contracts, orders or mineral lots…"
-      onSearch={(q) => `/trade/records?q=${encodeURIComponent(q)}`}
+      onSearch={(q) => `/trade/reports/records?q=${encodeURIComponent(q)}`}
       menu={(close) => (
         <>
           <p className="px-3 pt-1 pb-1 text-[11px] font-medium tracking-wide text-ink/50 uppercase">Workspace</p>
@@ -79,6 +78,42 @@ export function TradeTopbar() {
         </>
       )}
     />
+  );
+}
+
+/* ---------------------------------------------------------------- badges */
+
+/**
+ * Live counts of what waits on this workspace: offers whose turn is ours,
+ * contracts we still have to sign, orders that need a confirmation, a
+ * receipt or a dispute answer.
+ */
+export function useTradeBadges(): Record<string, number> {
+  const s = useStore((x) => x);
+  const side = s.tradeWorkspace === "buyer" ? "buyer" : "seller";
+  const offers = s.tradeOffers.filter((o) => (o.status === "Pending response" && o.direction === "received") || (o.status === "Countered" && o.versions.at(-1)?.by !== ME_ORG)).length;
+  const contracts = s.contracts.filter((c) => (c.status === "Awaiting signatures" || c.status === "In review") && !c.signed[side]).length;
+  const orders = s.orders.filter((o) => o.status === "Awaiting confirmation" || o.status === "Dispatched" || o.status === "Disputed").length;
+  return { "/trade/offers": offers, "/trade/contracts": contracts, "/trade/orders": orders };
+}
+
+export function TradeSidebar() {
+  const badges = useTradeBadges();
+  return <Sidebar items={tradeNav.map((n) => ({ ...n, badge: badges[n.href] }))} home="/trade" />;
+}
+
+/** Reports & Analytics holds the analytics and the full trade record (one sidebar item). */
+export function ReportsTabs({ active }: { active: "analytics" | "records" }) {
+  const tab = (key: "analytics" | "records", href: string, label: string) => (
+    <Link href={href} aria-current={active === key ? "page" : undefined} className={`rounded-full px-5 py-2 text-[15px] font-medium transition-colors ${active === key ? "bg-[#1F5B3A] text-white" : "text-ink/70 hover:bg-white"}`}>
+      {label}
+    </Link>
+  );
+  return (
+    <nav aria-label="Reports" className="flex w-fit gap-1 rounded-full bg-white/60 p-1 ring-1 ring-gray-200">
+      {tab("analytics", "/trade/reports", "Analytics")}
+      {tab("records", "/trade/reports/records", "Trade records")}
+    </nav>
   );
 }
 

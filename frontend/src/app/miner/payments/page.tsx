@@ -124,8 +124,8 @@ export default function PaymentsPage() {
   return (
     <>
       <PageHeader
-        title="Payments & Escrow"
-        subtitle="Track sale proceeds in escrow, income, company expenses and worker salaries in one place."
+        title="Payments & Finance"
+        subtitle="Buyer invoices and escrow, RMB royalties and RRA taxes, and company expenses. Site salary budgets and payroll are on the next tab."
         actions={
           <>
             <DateRange label="01 Aug, 2025 – 31 Aug, 2025" />

@@ -51,6 +51,7 @@ import { RwandaMap, type MapSite } from "@/components/ui/RwandaMap";
 import { CreateLotModal } from "@/components/forms";
 import { fmtKg, type Lot } from "@/lib/data";
 import { siteName, useStore, useMe } from "@/lib/store";
+import { openLotCheck, requestLotInspection } from "@/lib/inspector";
 import { downloadCSV } from "@/lib/csv";
 import { useQueryParam } from "@/lib/useQueryParam";
 import { Split } from "@/components/Split";
@@ -193,7 +194,9 @@ export default function MineralLotsPage() {
                               items={[
                                 { label: "Open passport", icon: IconEye, onClick: () => router.push(`/miner/mineral-lots/${l.id}`) },
                                 ...(l.status === "Verified" && can.sell(me.role) ? [{ label: "Sell on marketplace", icon: IconBuildingStore, onClick: () => openForm("sell", l.id) }] : []),
-                                ...(l.status === "Pending" ? [{ label: "Request inspection", icon: IconShieldCheck, onClick: () => openForm("inspection", l.id) }] : []),
+                                ...(l.status === "Pending" && !openLotCheck(state, l.id)
+                                  ? [{ label: "Send to company inspector", icon: IconShieldCheck, onClick: () => { const res = requestLotInspection(l.id, me.name); toast(res.ok ? `${l.id} sent to the company inspector` : res.error ?? "Could not send", res.ok ? "success" : "error"); } }]
+                                  : []),
                               ]}
                             />
                           </span>
@@ -239,7 +242,7 @@ export default function MineralLotsPage() {
             <CardTitle icon={IconShieldCheck} iconClass="text-[#1F5B3A]">Quick Actions</CardTitle>
             <div className="mt-5 space-y-3">
               {[
-                { icon: IconListCheck, t: "Verify Pending Lots", s: `${pending} lots awaiting verification`, on: () => setStatus("Pending") },
+                { icon: IconListCheck, t: "Pending Lots", s: `${pending} lots awaiting the company inspector`, on: () => setStatus("Pending") },
                 { icon: IconHistory, t: "View Lot History", s: "Track changes and updates", on: () => setModal("history") },
                 { icon: IconUpload, t: "Export Lots Report", s: "Download lot data", on: () => exportLots(rows) },
               ].map(({ icon: I, t, s, on }) => (

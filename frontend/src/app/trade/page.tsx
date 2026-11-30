@@ -68,7 +68,7 @@ function SellerOverview() {
         <TradeStat href="/trade/contracts" tone="orange" label="Active contracts" value={pad2(activeContracts.length)} note={`${awaitingSig.length} awaiting signatures`} spark={[3, 3, 4, 5, 4, 6, 5]} />
         <TradeStat href="/trade/orders" label="Orders in progress" value={pad2(ordersOpen.length)} note={`${readyAlloc.length} ready for allocation`} spark={[2, 3, 3, 4, 3, 5, 6]} />
         <TradeStat href="/trade/payments" label="Outstanding payments" value={usd(owed)} note={`${overdue.length} obligations overdue`} spark={[4, 3, 5, 4, 6, 5, 7]} />
-        <TradeStat href="/trade/records" tone="violet" label="Completed trades" value={pad2(completed)} note={`${s.orders.filter((o) => o.status === "Completed").length} orders closed and settled`} spark={[2, 4, 3, 6, 5, 7, 6]} />
+        <TradeStat href="/trade/reports/records" tone="violet" label="Completed trades" value={pad2(completed)} note={`${s.orders.filter((o) => o.status === "Completed").length} orders closed and settled`} spark={[2, 4, 3, 6, 5, 7, 6]} />
       </StatGrid>
 
       <Split cols="xl:grid-cols-[1fr_400px]">
@@ -93,7 +93,7 @@ function SellerOverview() {
                 ))}
               </tbody>
             </table>
-            <GoLink href="/trade/records" className="mt-4">View all commercial records</GoLink>
+            <GoLink href="/trade/reports/records" className="mt-4">View all commercial records</GoLink>
           </Card>
         </div>
 

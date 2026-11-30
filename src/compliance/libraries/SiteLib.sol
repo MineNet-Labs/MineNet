@@ -56,7 +56,9 @@ library SiteLib {
         // Mining stopped; the open ground must be made safe and inspected.
         Dormant,
         // Rehabilitated and closed (e.g. REMA rehabilitation certificate). Terminal.
-        Closed
+        Closed,
+        // Stopped by a regulator (suspension order). Only a regulator lifts it, after a passing re-inspection.
+        Suspended
     }
 
     /**

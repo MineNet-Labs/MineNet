@@ -297,18 +297,174 @@ contract MineSitesTest is MineNetFixture {
         sites.inspectSafety(site, true, H);
     }
 
-    function test_Dormant_RegulatorCanStopASiteAndHolderReactivates() public {
+    function test_Dormant_RegulatorCanStopASiteAndHolderReactivatesAfterReinspection() public {
         vm.prank(regulator);
         sites.declareDormant(site, keccak256("stop order"));
         assertFalse(sites.canProduce(site, miner));
 
+        // no re-inspection yet
+        vm.prank(miner);
+        vm.expectRevert(abi.encodeWithSelector(SiteLib.MineSiteRegistry__SafetyNotVerified.selector, site));
+        sites.reactivateSite(site, H);
+
+        vm.prank(inspector);
+        sites.inspectSafety(site, true, keccak256("re-inspection"));
         vm.prank(miner);
         sites.reactivateSite(site, H);
         assertTrue(sites.canProduce(site, miner));
         _register(1_000);
     }
 
-    function test_Dormant_MeasuresOnlyWhileDormant() public {
+    function test_Reactivate_RevertsAfterFailedInspection() public {
+        _dormant();
+        vm.prank(inspector);
+        sites.inspectSafety(site, false, keccak256("supports missing"));
+        vm.prank(miner);
+        vm.expectRevert(abi.encodeWithSelector(SiteLib.MineSiteRegistry__SafetyNotVerified.selector, site));
+        sites.reactivateSite(site, H);
+    }
+
+    function testFuzz_Reactivate_StaleInspectionRejected(uint256 elapsed) public {
+        _dormant();
+        vm.prank(inspector);
+        sites.inspectSafety(site, true, keccak256("ok"));
+        elapsed = bound(elapsed, 0, 360 days); // under the miner's 365-day registry licence
+        vm.warp(vm.getBlockTimestamp() + elapsed);
+        bool stale = elapsed > sites.safetyRecheckInterval();
+        vm.prank(miner);
+        if (stale) {
+            vm.expectRevert(abi.encodeWithSelector(SiteLib.MineSiteRegistry__SafetyNotVerified.selector, site));
+            sites.reactivateSite(site, H);
+        } else {
+            sites.reactivateSite(site, H);
+            assertEq(uint8(sites.getSite(site).status), uint8(SiteLib.SiteStatus.Active));
+        }
+    }
+
+    function test_Reactivate_OldInspectionDoesNotCarryOverANewStop() public {
+        _dormant();
+        vm.prank(inspector);
+        sites.inspectSafety(site, true, keccak256("ok"));
+        vm.prank(miner);
+        sites.reactivateSite(site, H);
+
+        _dormant(); // stopping again resets the safety record
+        vm.prank(miner);
+        vm.expectRevert(abi.encodeWithSelector(SiteLib.MineSiteRegistry__SafetyNotVerified.selector, site));
+        sites.reactivateSite(site, H);
+    }
+
+    // ---------------------------------------------------------------- suspensions
+
+    function _suspend() internal {
+        vm.prank(regulator);
+        sites.suspendSite(site, keccak256("suspension order"));
+    }
+
+    function test_Suspend_BlocksProductionAndHolderReactivation() public {
+        _suspend();
+        assertEq(uint8(sites.getSite(site).status), uint8(SiteLib.SiteStatus.Suspended));
+        assertFalse(sites.canProduce(site, miner));
+
+        vm.prank(miner);
+        vm.expectRevert(abi.encodeWithSelector(PassportLib.LotPassport__SiteNotProducing.selector, site, miner));
+        passport.registerLot(keccak256("x"), TIN, 1_000, site, H);
+
+        vm.prank(miner);
+        vm.expectRevert(abi.encodeWithSelector(SiteLib.MineSiteRegistry__SiteNotProducing.selector, site));
+        sites.recordExtraction(site, TIN, 1_000, H);
+
+        // even with a passing re-inspection, the holder cannot lift a suspension
+        vm.prank(inspector);
+        sites.inspectSafety(site, true, H);
+        vm.prank(miner);
+        vm.expectRevert(
+            abi.encodeWithSelector(SiteLib.MineSiteRegistry__InvalidStatus.selector, site, SiteLib.SiteStatus.Suspended)
+        );
+        sites.reactivateSite(site, H);
+    }
+
+    function test_Suspend_RemediationReinspectionAndLift() public {
+        _suspend();
+        vm.prank(miner);
+        sites.recordSafetyMeasure(site, SiteLib.SafetyMeasure.Fencing, keccak256("remediation"));
+
+        vm.prank(regulator);
+        vm.expectRevert(abi.encodeWithSelector(SiteLib.MineSiteRegistry__SafetyNotVerified.selector, site));
+        sites.liftSuspension(site, H);
+
+        vm.prank(inspector);
+        sites.inspectSafety(site, true, keccak256("re-inspection"));
+        vm.prank(regulator);
+        sites.liftSuspension(site, keccak256("clearance"));
+        assertTrue(sites.canProduce(site, miner));
+        _register(1_000);
+    }
+
+    function test_Suspend_ResetsEarlierInspection() public {
+        _dormant();
+        vm.prank(inspector);
+        sites.inspectSafety(site, true, H);
+        _suspend(); // a dormant site can be suspended; the earlier pass no longer counts
+        vm.prank(regulator);
+        vm.expectRevert(abi.encodeWithSelector(SiteLib.MineSiteRegistry__SafetyNotVerified.selector, site));
+        sites.liftSuspension(site, H);
+    }
+
+    function test_Suspend_LiftNeedsValidLicence() public {
+        _suspend();
+        vm.prank(inspector);
+        sites.inspectSafety(site, true, H);
+        vm.prank(regulator);
+        licences.suspendLicence(miningLicence, H);
+        vm.prank(regulator);
+        vm.expectRevert(abi.encodeWithSelector(SiteLib.MineSiteRegistry__InvalidLicence.selector, miningLicence));
+        sites.liftSuspension(site, H);
+    }
+
+    function testFuzz_Suspend_OnlyRegulator(address caller) public {
+        vm.assume(caller != regulator);
+        vm.prank(caller);
+        vm.expectRevert(abi.encodeWithSelector(SiteLib.MineSiteRegistry__NotRegulator.selector, caller));
+        sites.suspendSite(site, H);
+    }
+
+    function test_Suspend_OnlyRegulatorLifts() public {
+        _suspend();
+        vm.prank(inspector);
+        sites.inspectSafety(site, true, H);
+        vm.prank(miner);
+        vm.expectRevert(abi.encodeWithSelector(SiteLib.MineSiteRegistry__NotRegulator.selector, miner));
+        sites.liftSuspension(site, H);
+    }
+
+    function test_Suspend_RevertsOnClosedOrSuspendedSite() public {
+        _suspend();
+        vm.prank(regulator);
+        vm.expectRevert(
+            abi.encodeWithSelector(SiteLib.MineSiteRegistry__InvalidStatus.selector, site, SiteLib.SiteStatus.Suspended)
+        );
+        sites.suspendSite(site, H);
+
+        vm.prank(inspector);
+        sites.inspectSafety(site, true, H);
+        vm.prank(regulator);
+        sites.closeSite(site, keccak256("rema-cert")); // a suspended site can be closed
+        vm.prank(regulator);
+        vm.expectRevert(
+            abi.encodeWithSelector(SiteLib.MineSiteRegistry__InvalidStatus.selector, site, SiteLib.SiteStatus.Closed)
+        );
+        sites.suspendSite(site, H);
+    }
+
+    function test_Suspend_SafetyOverdueTracked() public {
+        _suspend();
+        assertFalse(sites.isSafetyOverdue(site));
+        vm.warp(vm.getBlockTimestamp() + 30 days + 1);
+        assertTrue(sites.isSafetyOverdue(site));
+    }
+
+    function test_Dormant_MeasuresOnlyWhileStopped() public {
         vm.prank(miner);
         vm.expectRevert(
             abi.encodeWithSelector(SiteLib.MineSiteRegistry__InvalidStatus.selector, site, SiteLib.SiteStatus.Active)

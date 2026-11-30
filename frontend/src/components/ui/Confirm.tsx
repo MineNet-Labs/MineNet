@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { IconAlertTriangle, IconShieldCheck } from "@tabler/icons-react";
 import { Modal } from "./Modal";
+import { PinHost } from "@/components/signature/PinSignoff";
 
 type Ask = {
   title: string;
@@ -48,10 +49,12 @@ export function ConfirmHost() {
     () => current,
     () => null,
   );
-  if (!ask) return null;
+  if (!ask) return <PinHost />;
   const danger = ask.tone === "danger";
   const Icon = danger ? IconAlertTriangle : IconShieldCheck;
   return (
+    <>
+    <PinHost />
     <Modal
       title={ask.title}
       onClose={() => close(false)}
@@ -77,5 +80,6 @@ export function ConfirmHost() {
         <div className="text-[15px] text-ink/80">{ask.message}</div>
       </div>
     </Modal>
+    </>
   );
 }

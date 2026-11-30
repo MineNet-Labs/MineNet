@@ -30,10 +30,8 @@ import {
   fmtInputDate,
   listingChecklist,
   makeEvent,
-  makeNotice,
   orgCanAct,
   priceGuidance,
-  siteCanRegister,
 } from "@/lib/domain";
 import { extractDocument } from "@/lib/ai";
 import {
@@ -42,6 +40,7 @@ import {
   IconSparkles,
 } from "@tabler/icons-react";
 import Link from "next/link";
+import { RegisterMineralModal } from "@/components/RegisterMineral";
 
 type Close = { onClose: () => void };
 
@@ -54,7 +53,6 @@ export function CreateLotModal({
   siteId,
 }: Close & { siteId?: string }) {
   const state = useStore((s) => s);
-  const sites = state.sites;
   if (!orgCanAct(state)) {
     return (
       <Modal
@@ -77,127 +75,7 @@ export function CreateLotModal({
       </Modal>
     );
   }
-  return (
-    <Modal
-      title="Register Mineral Lot"
-      subtitle="A lot gets its digital passport once registered. Request an inspection to verify it."
-      onClose={onClose}
-      footer={
-        <>
-          <CancelButton onClick={onClose} />
-          <SubmitButton form="lot-form">Register Lot</SubmitButton>
-        </>
-      }
-    >
-      <form
-        id="lot-form"
-        className="grid grid-cols-2 gap-4"
-        onSubmit={(e) => {
-          const v = formValues(e);
-          const id = nextId(
-            getState().lots.map((l) => l.id),
-            "LOT-",
-          );
-          update((s) => ({
-            lots: [
-              {
-                id,
-                mineral: v.mineral,
-                quantityKg: Number(v.quantity),
-                grade: Number(v.grade),
-                siteId: v.site,
-                status: "Pending",
-                created: today(),
-              },
-              ...s.lots,
-            ],
-            notices: [
-              makeNotice(
-                s,
-                "inspection",
-                `Lot ${id} registered: request an inspection to verify it`,
-                `/miner/mineral-lots/${id}`,
-              ),
-              ...s.notices,
-            ],
-          }));
-          toast(`Lot ${id} registered — pending verification`);
-          onClose();
-        }}
-      >
-        {siteId ? (
-          <Field label="Mining site">
-            <input type="hidden" name="site" value={siteId} />
-            <input
-              readOnly
-              value={
-                getState().sites.find((x) => x.id === siteId)?.name ?? siteId
-              }
-              className={`${inputClass} bg-page`}
-            />
-          </Field>
-        ) : (
-          <Field label="Mining site">
-            <Select
-              name="site"
-              required
-              defaultValue={siteId ?? ""}
-              className={sel}
-            >
-              <option value="" disabled>
-                Select site
-              </option>
-              {sites
-                .filter((s) => s.status === "Active")
-                .map((s) => (
-                  <option
-                    key={s.id}
-                    value={s.id}
-                    disabled={!siteCanRegister(state, s)}
-                  >
-                    {s.name}
-                    {siteCanRegister(state, s) ? "" : " (licence expired)"}
-                  </option>
-                ))}
-            </Select>
-          </Field>
-        )}
-        <Field label="Mineral">
-          <Select name="mineral" required defaultValue="" className={sel}>
-            <option value="" disabled>
-              Select mineral
-            </option>
-            {MINERALS.map((m) => (
-              <option key={m}>{m}</option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Quantity (kg)">
-          <input
-            name="quantity"
-            type="number"
-            min={1}
-            step="any"
-            required
-            className={inputClass}
-            placeholder="e.g. 500"
-          />
-        </Field>
-        <Field label="Declared grade (%)">
-          <input
-            name="grade"
-            type="number"
-            min={0}
-            max={100}
-            step="0.1"
-            required
-            className={inputClass}
-            placeholder="e.g. 65.5"
-          />
-        </Field>
-      </form>
-    </Modal>
-  );
+  return <RegisterMineralModal onClose={onClose} siteId={siteId} />;
 }
 
 /* ----------------------------------------------------------------- site */

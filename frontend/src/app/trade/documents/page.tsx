@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { IconDownload, IconTrash, IconUpload } from "@tabler/icons-react";
-import { CancelButton, Card, CardTitle, Field, Modal, Pagination, PrimaryButton, RowMenu, SubmitButton, formValues, inputClass, toast, usePaged } from "@/components/ui";
+import { IconAlertOctagon, IconDownload, IconLink, IconShieldCheck, IconTrash, IconUpload } from "@tabler/icons-react";
+import { CancelButton, Card, CardTitle, Field, StatusBadge, Modal, Pagination, PrimaryButton, RowMenu, SubmitButton, formValues, inputClass, toast, usePaged } from "@/components/ui";
 import { Select } from "@/components/ui/Select";
 import { FOOTNOTE, FilterBar, THead, Td, TradeHeader, useTableControls, ask } from "@/components/trade/common";
 import { downloadFile } from "@/lib/csv";
-import { today } from "@/lib/data";
+import { simHash, today } from "@/lib/data";
 import { nextId, update, useStore } from "@/lib/store";
 import type { TradeDoc, TradeDocKind } from "@/lib/trade";
 
@@ -25,6 +25,9 @@ export default function TradeDocumentsPage() {
   const s = useStore((x) => x);
   const [tab, setTab] = useState("All");
   const [upload, setUpload] = useState(false);
+  // Any lot this trader holds or lists that RMB has frozen.
+  const held = new Set([...s.tradeLots.map((l) => l.id), ...s.tradeListings.filter((l) => l.seller === "Kamonyi Minerals").map((l) => l.lotId)]);
+  const frozen = s.quarantines.filter((q) => q.status === "Frozen" && held.has(q.lotId));
   const refs = [...s.contracts.map((c) => c.id), ...s.orders.map((o) => o.id), ...s.payments.map((p) => p.id), ...s.tradeListings.filter((l) => l.seller === "Kamonyi Minerals").map((l) => l.id)];
 
   const { rows, controls } = useTableControls(
@@ -37,7 +40,55 @@ export default function TradeDocumentsPage() {
 
   return (
     <>
-      <TradeHeader title="Trade Documents" subtitle="Contracts, certificates, invoices and delivery papers, each linked to its record." actions={<PrimaryButton icon={IconUpload} onClick={() => setUpload(true)}>Upload document</PrimaryButton>} />
+      <TradeHeader title="Trade Documents & Traceability" subtitle="Contracts, certificates, invoices and delivery papers, plus the ITSCI / RMTS tag manifests, assays and chain-of-custody proof of every lot you hold." actions={<PrimaryButton icon={IconUpload} onClick={() => setUpload(true)}>Upload document</PrimaryButton>} />
+
+      {frozen.length > 0 && (
+        <div role="alert" className="flex flex-wrap items-start gap-3 rounded-[22px] bg-danger-soft px-5 py-4 text-danger">
+          <IconAlertOctagon className="mt-0.5 size-6 shrink-0" />
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">Regulatory freeze on {frozen.length} lot{frozen.length === 1 ? "" : "s"} you hold</p>
+            {frozen.map((q) => (
+              <p key={q.id} className="text-sm">
+                {q.lotId}: {q.reason}. {q.detail} It cannot be listed, sold, blended or dispatched until RMB lifts the flag.
+              </p>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <Card className="pt-5">
+        <div className="px-5">
+          <CardTitle icon={IconLink} iconClass="text-[#1F5B3A]">Lot traceability</CardTitle>
+          <p className="mt-1 text-sm text-ink/60">Tag manifest, assay and chain-of-custody proof for each lot in your custody. Proofs are hashes anchored on Base; anyone can verify them.</p>
+        </div>
+        <div className="mt-4 overflow-x-auto px-3">
+          <table className="w-full min-w-[860px] text-left">
+            <THead cols={["Lot", "Mineral · origin", "Assay certificate", "Chain-of-custody proof", "Regulatory status", ""]} />
+            <tbody>
+              {s.tradeLots.map((l) => {
+                const q = s.quarantines.find((x) => x.lotId === l.id && x.status === "Frozen");
+                const proof = simHash(`custody|${l.id}|${l.assay}`);
+                return (
+                  <tr key={l.id} className="border-b border-gray-100 text-[13px] last:border-0">
+                    <Td strong>{l.id}<span className="block text-xs font-normal text-ink/60">{l.eligibleKg.toLocaleString()} kg eligible</span></Td>
+                    <Td>{l.mineral}<span className="block text-xs text-ink/60">{l.origin}</span></Td>
+                    <Td>{l.assay}</Td>
+                    <Td><span className="font-mono text-xs" title={proof}>{proof.slice(0, 10)}…{proof.slice(-6)}</span></Td>
+                    <Td>{q ? <StatusBadge tone="danger">Frozen · {q.reason}</StatusBadge> : <StatusBadge tone="success" icon={IconShieldCheck}>Clear</StatusBadge>}</Td>
+                    <td className="px-2 text-right">
+                      <RowMenu items={[
+                        { label: "Tag manifest", icon: IconDownload, onClick: () => downloadFile(`${l.id}-tag-manifest.txt`, [`ITSCI / RMTS TAG MANIFEST · ${l.id}`, "", `Mineral: ${l.mineral} (${l.product})`, `Origin: ${l.origin}`, `Eligible weight: ${l.eligibleKg} kg`, `Assay: ${l.assay}`, "", "Tags are issued by the ITSCI field agent at the mine site and checked at every handover."].join("\n")) },
+                        { label: "Chain-of-custody proof", icon: IconLink, onClick: () => downloadFile(`${l.id}-custody-proof.txt`, [`CHAIN-OF-CUSTODY PROOF · ${l.id}`, "", `Proof hash: ${proof}`, `Assay: ${l.assay}`, `Regulatory status: ${q ? `FROZEN (${q.reason})` : "clear"}`, "", "Verify the hash on Base against the lot's passport."].join("\n")) },
+                      ]} />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <div className="h-4" />
+      </Card>
 
       <FilterBar tabs={Object.keys(TABS)} value={tab} onChange={setTab} />
 

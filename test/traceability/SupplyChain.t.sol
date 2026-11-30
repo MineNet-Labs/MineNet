@@ -294,6 +294,102 @@ contract SupplyChainTest is MineNetFixture {
         _record(regulator, id, SupplyChainLib.CheckpointType.CustomsReleased, 0);
     }
 
+    function _declared() internal returns (uint256 id) {
+        id = _register(10_000);
+        vm.prank(miner);
+        supplyChain.assign(id, customs);
+        _record(customs, id, SupplyChainLib.CheckpointType.CustomsDeclared, 10_000);
+    }
+
+    function test_CustomsHold_BlocksReleaseUntilLifted() public {
+        uint256 id = _declared();
+        vm.prank(oracle);
+        supplyChain.placeCustomsHold(id, keccak256("physical inspection"));
+        (address heldBy,,) = supplyChain.customsHoldOf(id);
+        assertEq(heldBy, oracle);
+        assertFalse(passport.isFrozen(id)); // a customs hold is not a regulatory freeze
+
+        vm.expectRevert(abi.encodeWithSelector(SupplyChainLib.SupplyChain__CustomsHold.selector, id));
+        _record(oracle, id, SupplyChainLib.CheckpointType.CustomsReleased, 0);
+
+        vm.prank(oracle);
+        supplyChain.liftCustomsHold(id, keccak256("drums opened, contents match"));
+        _record(oracle, id, SupplyChainLib.CheckpointType.CustomsReleased, 0);
+        assertEq(uint8(supplyChain.customsStatus(id)), uint8(SupplyChainLib.CustomsStatus.Released));
+    }
+
+    function test_CustomsHold_AfterReleaseBlocksExit() public {
+        uint256 id = _declared();
+        _record(oracle, id, SupplyChainLib.CheckpointType.CustomsReleased, 0);
+        vm.prank(regulator); // regulators act for customs too
+        supplyChain.placeCustomsHold(id, keccak256("weight variance at the border"));
+        vm.expectRevert(abi.encodeWithSelector(SupplyChainLib.SupplyChain__CustomsHold.selector, id));
+        _record(customs, id, SupplyChainLib.CheckpointType.BorderExit, 0);
+
+        vm.prank(oracle);
+        supplyChain.liftCustomsHold(id, keccak256("re-weighed"));
+        _record(customs, id, SupplyChainLib.CheckpointType.BorderExit, 0);
+        assertEq(uint8(supplyChain.customsStatus(id)), uint8(SupplyChainLib.CustomsStatus.Exited));
+    }
+
+    function test_CustomsHold_OnlyWhileInCustoms() public {
+        uint256 id = _register(10_000);
+        vm.prank(oracle);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                SupplyChainLib.SupplyChain__InvalidCustomsStatus.selector, id, SupplyChainLib.CustomsStatus.None
+            )
+        );
+        supplyChain.placeCustomsHold(id, H);
+    }
+
+    function test_CustomsHold_RejectsDoubleHoldAndEmptyLift() public {
+        uint256 id = _declared();
+        vm.prank(oracle);
+        vm.expectRevert(abi.encodeWithSelector(SupplyChainLib.SupplyChain__NoCustomsHold.selector, id));
+        supplyChain.liftCustomsHold(id, H);
+
+        vm.startPrank(oracle);
+        supplyChain.placeCustomsHold(id, H);
+        vm.expectRevert(abi.encodeWithSelector(SupplyChainLib.SupplyChain__CustomsHold.selector, id));
+        supplyChain.placeCustomsHold(id, H);
+        vm.expectRevert(SupplyChainLib.SupplyChain__EvidenceRequired.selector);
+        supplyChain.liftCustomsHold(id, bytes32(0));
+        vm.stopPrank();
+    }
+
+    function testFuzz_CustomsHold_OnlyCustomsAuthority(address caller) public {
+        vm.assume(caller != oracle && caller != regulator);
+        uint256 id = _declared();
+        vm.prank(caller);
+        vm.expectRevert(abi.encodeWithSelector(SupplyChainLib.SupplyChain__NotCustomsAuthority.selector, caller));
+        supplyChain.placeCustomsHold(id, H);
+
+        vm.prank(oracle);
+        supplyChain.placeCustomsHold(id, H);
+        vm.prank(caller); // e.g. the exporter's own clearing agent cannot lift it
+        vm.expectRevert(abi.encodeWithSelector(SupplyChainLib.SupplyChain__NotCustomsAuthority.selector, caller));
+        supplyChain.liftCustomsHold(id, H);
+    }
+
+    function test_BorderExit_CustomsAuthorityCanSignOff() public {
+        uint256 id = _declared();
+        _record(oracle, id, SupplyChainLib.CheckpointType.CustomsReleased, 0);
+        _record(oracle, id, SupplyChainLib.CheckpointType.BorderExit, 0); // not assigned, but the customs authority
+        assertEq(uint8(supplyChain.customsStatus(id)), uint8(SupplyChainLib.CustomsStatus.Exited));
+    }
+
+    function test_BorderExit_OtherUnassignedAccountsRejected() public {
+        uint256 id = _declared();
+        _record(oracle, id, SupplyChainLib.CheckpointType.CustomsReleased, 0);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                SupplyChainLib.SupplyChain__Unauthorized.selector, miner, SupplyChainLib.CheckpointType.BorderExit
+            )
+        );
+        _record(miner, id, SupplyChainLib.CheckpointType.BorderExit, 0);
+    }
+
     // ---------------------------------------------------------------- audits & oracle reports
 
     function test_Audit_CleanAndFinding() public {

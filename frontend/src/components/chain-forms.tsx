@@ -1,5 +1,7 @@
 "use client";
 
+import { pinSignoff } from "@/components/signature/PinSignoff";
+import { useMinerSigning } from "@/components/signature/Signature";
 import { addOrRequest, needsApproval } from "@/lib/approvals";
 
 import { insurerNotice } from "@/lib/insurer";
@@ -33,6 +35,7 @@ import {
   priceGuidance,
   siteManagerOf,
 } from "@/lib/domain";
+import { driverCompliance, vehicleCompliance } from "@/lib/transport";
 import { getState, nextId, siteName, update, useStore } from "@/lib/store";
 
 type Close = { onClose: () => void };
@@ -74,6 +77,20 @@ export function lotValue(lot: Lot) {
 export function DispatchModal({ onClose, lot }: Close & { lot: Lot }) {
   const state = useStore((s) => s);
   const [kind, setKind] = useState<"Transport" | "Warehouse">("Transport");
+  const [partyId, setPartyId] = useState("");
+  const [nowMs] = useState(() => Date.now());
+  const authority = useMinerSigning();
+  // The transporter's registered fleet (Fleet & Drivers): only trucks with valid papers and a licensed driver can be dispatched.
+  const fleet = state.vehicles
+    .filter((v) => v.partyId === partyId)
+    .map((v) => {
+      const driver = state.drivers.find((d) => d.plate === v.plate);
+      const vc = vehicleCompliance(v, nowMs);
+      const dc = driver ? driverCompliance(driver, nowMs) : null;
+      const blocked = vc.state === "Blocked" || !driver || dc?.state === "Blocked";
+      const why = !driver ? "no driver assigned" : [...vc.issues, ...(dc?.issues ?? [])].filter((i) => i.includes("expired")).join(", ");
+      return { v, driver, blocked, why };
+    });
   const parties = state.parties.filter(
     (p) => p.kind === (kind === "Transport" ? "Transporter" : "Warehouse"),
   );
@@ -102,17 +119,21 @@ export function DispatchModal({ onClose, lot }: Close & { lot: Lot }) {
         onSubmit={(e) => {
           const v = formValues(e);
           const party = state.parties.find((p) => p.id === v.party)!;
-          void confirmAction({
-            title: "Create handover?",
-            message: `${lot.id} will be handed to ${party.name} with seal ${v.seal}. Custody changes once you and ${party.name} both confirm.`,
-            confirmLabel: "Create handover",
-          }).then((ok) => {
-            if (!ok) return;
-            const id = nextId(
-              getState().transfers.map((t) => t.id),
-              "TRF-",
-              4,
-            );
+          const id = nextId(
+            getState().transfers.map((t) => t.id),
+            "TRF-",
+            4,
+          );
+          void pinSignoff({
+            title: `Sign off handover ${id}`,
+            summary: `${lot.id} will be handed to ${party.name} with seal ${v.seal}. Custody changes once you and ${party.name} both confirm.`,
+            docType: "Custody handover",
+            docId: id,
+            docText: [`CUSTODY HANDOVER ${id}`, `Lot: ${lot.id}`, `From: ${custody.place}`, `To: ${party.name} (${kind})`, `Seal: ${v.seal}`, `Vehicle: ${v.vehicle || "n/a"}`, `Date: ${today()}`].join("\n"),
+            signer: { ...authority.signer, org: authority.org.name, orgKey: authority.org.key },
+            confirmLabel: "Sign off & create handover",
+          }).then((rec) => {
+            if (!rec) return;
             if (needsApproval()) {
               const item = { id, lotId: lot.id, kind, partyId: party.id, from: custody.place, to: kind === "Warehouse" ? party.name : v.to, seal: v.seal, vehicle: v.vehicle || undefined, status: "Awaiting handover" as const, senderConfirmed: false, receiverConfirmed: false, created: today() };
               addOrRequest("Mineral handover", `Hand ${lot.id} to ${party.name} (seal ${v.seal})`, lot.siteId, [{ to: "transfers", item }]);
@@ -181,6 +202,7 @@ export function DispatchModal({ onClose, lot }: Close & { lot: Lot }) {
             defaultValue=""
             key={kind}
             className={sel}
+            onChange={(e) => setPartyId(e.target.value)}
           >
             <option value="" disabled>
               Select a validated{" "}
@@ -230,13 +252,28 @@ export function DispatchModal({ onClose, lot }: Close & { lot: Lot }) {
             className={inputClass}
           />
         </Field>
-        <Field label="Vehicle plate (optional)">
-          <input
-            name="vehicle"
-            className={inputClass}
-            placeholder="e.g. RAD 412 K"
-          />
-        </Field>
+        {kind === "Transport" && fleet.length > 0 ? (
+          <Field label="Vehicle and driver" hint="Only trucks with a valid RURA permit, insurance and inspection, and a licensed driver.">
+            <Select name="vehicle" required defaultValue="" key={partyId} className={sel}>
+              <option value="" disabled>
+                Select a verified truck
+              </option>
+              {fleet.map(({ v, driver, blocked, why }) => (
+                <option key={v.plate} value={v.plate} disabled={blocked}>
+                  {`${v.plate} · ${driver?.name ?? "no driver"}${blocked ? ` · blocked (${why})` : ""}`}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        ) : (
+          <Field label="Vehicle plate (optional)">
+            <input
+              name="vehicle"
+              className={inputClass}
+              placeholder="e.g. RAD 412 K"
+            />
+          </Field>
+        )}
       </form>
     </Modal>
   );

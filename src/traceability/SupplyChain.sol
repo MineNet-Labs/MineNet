@@ -26,7 +26,10 @@ import {SupplyChainLib} from "src/traceability/libraries/SupplyChainLib.sol";
  * - `CustomsDeclared`: CUSTOMS assigned to the lot (declared weight; required certificates attached).
  * - `CustomsReleased`: a REGULATOR, or an ORACLE of the customs authority's organisation ({customsAuthorityOrg},
  *   the Rwanda Revenue Authority system link). Other oracles cannot release goods from customs.
- * - `BorderExit`: CUSTOMS assigned to the lot, once released.
+ * - `BorderExit`: CUSTOMS assigned to the lot, or the customs authority itself (as for `CustomsReleased`), once
+ *   released.
+ * The customs authority can also hold a lot in customs ({placeCustomsHold} / {liftCustomsHold}): a held lot cannot
+ * be released or exit, and only customs lifts the hold (unlike a passport flag, which only a regulator resolves).
  * - `Audit`: any AUDITOR (read-only plus flagging); a finding raises a flag.
  * - `OracleReport`: ORACLE node independent of the lot's parties; a mismatch raises a flag.
  *
@@ -157,6 +160,11 @@ contract SupplyChain is Pausable, ISupplyChain {
      * customs releases. Zero: only regulators can release.
      */
     bytes32 public customsAuthorityOrg;
+
+    /**
+     * @notice A lot's customs hold, placed and lifted only by the customs authority (zero `heldBy` = none).
+     */
+    mapping(uint256 tokenId => SupplyChainLib.CustomsHold) public customsHoldOf;
 
     /**
      * @notice Restricts a function to {MineNetRegistry} admins.
@@ -615,6 +623,49 @@ contract SupplyChain is Pausable, ISupplyChain {
     }
 
     /*//////////////////////////////////////////////////////////////
+                             CUSTOMS HOLDS
+    //////////////////////////////////////////////////////////////*/
+
+    /**
+     * @notice Places a customs hold on a lot that is in customs (declared or released): it cannot be released or
+     * exit the country until the customs authority lifts the hold. Unlike a passport flag it does not freeze the
+     * lot for the regulator; customs resolves it itself.
+     * @dev A regulator, or an oracle account (`REPORT_READING`) of {customsAuthorityOrg}.
+     * @param tokenId Lot.
+     * @param reasonHash Hash of the grounds; non-zero.
+     * @custom:emits CustomsHoldPlaced
+     */
+    function placeCustomsHold(uint256 tokenId, bytes32 reasonHash) external whenNotPaused {
+        if (reasonHash == bytes32(0)) revert SupplyChainLib.SupplyChain__EvidenceRequired();
+        if (!_isCustomsAuthority(msg.sender)) revert SupplyChainLib.SupplyChain__NotCustomsAuthority(msg.sender);
+        SupplyChainLib.CustomsStatus s = customsStatus[tokenId];
+        if (s != SupplyChainLib.CustomsStatus.Declared && s != SupplyChainLib.CustomsStatus.Released) {
+            revert SupplyChainLib.SupplyChain__InvalidCustomsStatus(tokenId, s);
+        }
+        SupplyChainLib.CustomsHold storage h = customsHoldOf[tokenId];
+        if (h.heldBy != address(0)) revert SupplyChainLib.SupplyChain__CustomsHold(tokenId);
+        h.heldBy = msg.sender;
+        h.heldAt = uint64(block.timestamp);
+        h.reasonHash = reasonHash;
+        emit SupplyChainLib.CustomsHoldPlaced(tokenId, msg.sender, reasonHash);
+    }
+
+    /**
+     * @notice Lifts a customs hold once the issue is resolved.
+     * @dev A regulator, or an oracle account (`REPORT_READING`) of {customsAuthorityOrg}.
+     * @param tokenId Lot.
+     * @param resolutionHash Hash of the resolution; non-zero.
+     * @custom:emits CustomsHoldLifted
+     */
+    function liftCustomsHold(uint256 tokenId, bytes32 resolutionHash) external whenNotPaused {
+        if (resolutionHash == bytes32(0)) revert SupplyChainLib.SupplyChain__EvidenceRequired();
+        if (!_isCustomsAuthority(msg.sender)) revert SupplyChainLib.SupplyChain__NotCustomsAuthority(msg.sender);
+        if (customsHoldOf[tokenId].heldBy == address(0)) revert SupplyChainLib.SupplyChain__NoCustomsHold(tokenId);
+        delete customsHoldOf[tokenId];
+        emit SupplyChainLib.CustomsHoldLifted(tokenId, msg.sender, resolutionHash);
+    }
+
+    /*//////////////////////////////////////////////////////////////
                                   VIEWS
     //////////////////////////////////////////////////////////////*/
 
@@ -738,18 +789,17 @@ contract SupplyChain is Pausable, ISupplyChain {
             } else if (!IInspectionRegistry(assigner).isAssignmentOpen(tokenId, signer)) {
                 revert SupplyChainLib.SupplyChain__NotAssignedParticipant(tokenId, signer);
             }
-        } else if (t == SupplyChainLib.CheckpointType.CustomsDeclared || t == SupplyChainLib.CheckpointType.BorderExit)
-        {
+        } else if (t == SupplyChainLib.CheckpointType.CustomsDeclared) {
             _requireAction(signer, Actions.FILE_CUSTOMS, t);
             _requireAssigned(tokenId, signer);
-        } else if (t == SupplyChainLib.CheckpointType.CustomsReleased) {
-            if (!registry.isAuthorized(signer, Actions.REGULATE)) {
-                _requireAction(signer, Actions.REPORT_READING, t);
-                bytes32 authority = customsAuthorityOrg;
-                if (authority == bytes32(0) || registry.participant(signer).orgId != authority) {
-                    revert SupplyChainLib.SupplyChain__Unauthorized(signer, t);
-                }
+        } else if (t == SupplyChainLib.CheckpointType.BorderExit) {
+            // The exporter's assigned clearing agent, or the customs authority signing off the exit itself.
+            if (!_isCustomsAuthority(signer)) {
+                _requireAction(signer, Actions.FILE_CUSTOMS, t);
+                _requireAssigned(tokenId, signer);
             }
+        } else if (t == SupplyChainLib.CheckpointType.CustomsReleased) {
+            if (!_isCustomsAuthority(signer)) revert SupplyChainLib.SupplyChain__Unauthorized(signer, t);
         } else {
             revert SupplyChainLib.SupplyChain__Unauthorized(signer, t); // Audit / OracleReport have their own functions
         }
@@ -897,7 +947,8 @@ contract SupplyChain is Pausable, ISupplyChain {
 
     /**
      * @dev Moves a lot through `None -> Declared -> Released -> Exited` for customs checkpoints. Declaration needs
-     * the required certificates; release and exit need an unfrozen lot. No-op for other types.
+     * the required certificates; release and exit need an unfrozen lot without a customs hold. No-op for other
+     * types.
      * @param tokenId Lot.
      * @param t Checkpoint type.
      */
@@ -916,13 +967,13 @@ contract SupplyChain is Pausable, ISupplyChain {
             if (s != SupplyChainLib.CustomsStatus.Declared) {
                 revert SupplyChainLib.SupplyChain__InvalidCustomsStatus(tokenId, s);
             }
-            if (passport.isFrozen(tokenId)) revert SupplyChainLib.SupplyChain__LotFrozen(tokenId);
+            _requireNoHolds(tokenId);
             next = SupplyChainLib.CustomsStatus.Released;
         } else if (t == SupplyChainLib.CheckpointType.BorderExit) {
             if (s != SupplyChainLib.CustomsStatus.Released) {
                 revert SupplyChainLib.SupplyChain__InvalidCustomsStatus(tokenId, s);
             }
-            if (passport.isFrozen(tokenId)) revert SupplyChainLib.SupplyChain__LotFrozen(tokenId);
+            _requireNoHolds(tokenId);
             next = SupplyChainLib.CustomsStatus.Exited;
         } else {
             return;
@@ -940,6 +991,28 @@ contract SupplyChain is Pausable, ISupplyChain {
     function _parties(uint256 tokenId) private view returns (address lotOwner, address custodian) {
         custodian = passport.custodianOf(tokenId); // reverts for unknown lots
         lotOwner = passport.ownerOf(tokenId);
+    }
+
+    /**
+     * @dev Reverts if the lot is frozen on its passport or under a customs hold.
+     * @param tokenId Lot.
+     */
+    function _requireNoHolds(uint256 tokenId) private view {
+        if (passport.isFrozen(tokenId)) revert SupplyChainLib.SupplyChain__LotFrozen(tokenId);
+        if (customsHoldOf[tokenId].heldBy != address(0)) revert SupplyChainLib.SupplyChain__CustomsHold(tokenId);
+    }
+
+    /**
+     * @dev Whether `account` acts for customs: a regulator, or an oracle account (`REPORT_READING`) of
+     * {customsAuthorityOrg}.
+     * @param account The account.
+     * @return True if it is the customs authority.
+     */
+    function _isCustomsAuthority(address account) private view returns (bool) {
+        if (registry.isAuthorized(account, Actions.REGULATE)) return true;
+        bytes32 authority = customsAuthorityOrg;
+        return authority != bytes32(0) && registry.isAuthorized(account, Actions.REPORT_READING)
+            && registry.participant(account).orgId == authority;
     }
 
     /**
