@@ -6,6 +6,7 @@ import {StaffLib} from "src/workforce/libraries/StaffLib.sol";
 import {SiteOpsLib} from "src/workforce/libraries/SiteOpsLib.sol";
 import {WorkforceLib} from "src/workforce/libraries/WorkforceLib.sol";
 import {SiteLib} from "src/compliance/libraries/SiteLib.sol";
+import {Actions} from "src/access/libraries/Actions.sol";
 
 /**
  * @notice Site seats, shift and period reports with the internal inspection gate, staffing requests, hires and the
@@ -101,7 +102,9 @@ contract SiteOperationsTest is SiteTeamFixture {
     }
 
     function test_RevertWhen_NonCompanyAppoints(address caller) public {
-        vm.assume(caller != miner);
+        // Any account allowed to manage a workforce passes the role check (other companies in the
+        // fixture included) and fails later on site ownership; only the unauthorised are tested here.
+        vm.assume(!registry.isAuthorized(caller, Actions.MANAGE_WORKFORCE));
         vm.prank(caller);
         vm.expectRevert(abi.encodeWithSelector(WorkforceLib.WorkforceManager__Unauthorized.selector, caller));
         workforce.appointSiteSeat(site, StaffLib.SiteSeat.Manager, MGR2);
