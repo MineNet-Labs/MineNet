@@ -4,7 +4,7 @@ import { IconChartBar, IconDownload, IconFileText, IconTable } from "@tabler/ico
 import { Card, CardTitle, MiniSelect, toast } from "@/components/ui";
 import { AreaChart } from "@/components/ui/charts";
 import { ShareBars } from "@/components/widgets";
-import { FOOTNOTE, StatGrid, TradeHeader, TradeStat } from "@/components/trade/common";
+import { FOOTNOTE, ReportsTabs, StatGrid, TradeHeader, TradeStat } from "@/components/trade/common";
 import { downloadCSV, downloadFile } from "@/lib/csv";
 import { today, type AppData } from "@/lib/data";
 import { useStore } from "@/lib/store";
@@ -65,7 +65,8 @@ export default function TradeReportsPage() {
 
   return (
     <>
-      <TradeHeader title="Reports & Analytics" subtitle="Trade performance, settlement and fulfilment, ready to share." />
+      <TradeHeader title="Reports & Analytics" subtitle="Trade performance, settlement and fulfilment, ready to share, plus the full trade record." />
+      <ReportsTabs active="analytics" />
 
       <StatGrid>
         <TradeStat label="Completed value (6 mo)" value={usd(s.tradeSeries.reduce((n, v) => n + v, 0))} note="USD • Jun – Nov 2026" tone="orange" spark={s.tradeSeries.map((v) => v / 1000)} />

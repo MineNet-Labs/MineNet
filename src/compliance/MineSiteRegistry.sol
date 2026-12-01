@@ -30,16 +30,22 @@ import {StaffLib} from "src/workforce/libraries/StaffLib.sol";
  * Only a regulator can correct a recorded location, and every correction is emitted as an event,
  * so the location history stays append-only.
  *
- * A site is Active, Dormant or Closed:
+ * A site is Active, Dormant, Suspended or Closed:
  * - Active -> Dormant: the holder (or a regulator) stops mining and files a safety plan for the
  * open ground left behind.
- * - Dormant: the holder records the measures taken (fencing, backfilling, signs...) and an
- * independent inspector or a regulator inspects them. A dormant site with no passing inspection
- * after the grace period, or whose last inspection is older than the recheck interval, is
- * reported by {isSafetyOverdue}.
- * - Dormant -> Active: the holder resumes mining (the concession must still be valid).
- * - Dormant -> Closed: a regulator closes the site with the rehabilitation certificate, once a
- * safety inspection has passed.
+ * - Active or Dormant -> Suspended: a regulator suspends the site (enforcement order). Unlike a
+ * dormant site, the holder cannot reactivate it.
+ * - Dormant or Suspended: the holder records the measures taken (fencing, backfilling, signs...)
+ * and an independent inspector or a regulator inspects them. A stopped site with no passing
+ * inspection after the grace period, or whose last inspection is older than the recheck
+ * interval, is reported by {isSafetyOverdue}.
+ * - Dormant -> Active: the holder resumes mining, only after a passing independent safety
+ * inspection made since the site stopped and still within the recheck interval (the concession
+ * must still be valid).
+ * - Suspended -> Active: only a regulator lifts the suspension ({liftSuspension}), under the same
+ * re-inspection rule.
+ * - Dormant or Suspended -> Closed: a regulator closes the site with the rehabilitation
+ * certificate, once a safety inspection has passed.
  *
  * Lots can only be registered from an Active site of the miner's own organisation with a valid
  * permit ({canProduce}, used by {LotPassport}).
@@ -372,8 +378,9 @@ contract MineSiteRegistry is ISiteRegistry {
 
     /**
      * @notice Stops mining at an Active site and files the plan for making the open ground safe.
-     * @dev The holder's miner accounts, its staff with `MANAGE_SITE` at the site, or a regulator (e.g.
-     * a stop order). Resets the site's safety record; the safety inspection clock starts now.
+     * @dev The holder's miner accounts, its staff with `MANAGE_SITE` at the site, or a regulator (an
+     * emergency stop; enforcement that the holder must not undo uses {suspendSite}). Resets the site's
+     * safety record; the safety inspection clock starts now.
      * @param siteId Active site.
      * @param safetyPlanHash Hash of the safety plan for the open ground.
      * @custom:emits SiteStatusChanged (status Dormant)
@@ -394,8 +401,9 @@ contract MineSiteRegistry is ISiteRegistry {
     /**
      * @notice Records a measure taken at a dormant site to protect people and animals from the open
      * ground.
-     * @dev The holder's miner accounts or its staff with `SITE_SAFETY` at the site.
-     * @param siteId Dormant site.
+     * @dev The holder's miner accounts or its staff with `SITE_SAFETY` at the site. The site must be
+     * Dormant or Suspended (remediation under a suspension order).
+     * @param siteId Dormant or suspended site.
      * @param measure Kind of measure.
      * @param evidenceHash Hash of the evidence (photos, invoices...).
      * @custom:emits SafetyMeasureRecorded
@@ -403,15 +411,17 @@ contract MineSiteRegistry is ISiteRegistry {
     function recordSafetyMeasure(uint256 siteId, SiteLib.SafetyMeasure measure, bytes32 evidenceHash) external {
         SiteLib.Site storage s = _requireSite(siteId);
         _onlySiteActor(_concessions[s.concessionId].orgId, siteId, StaffLib.SITE_SAFETY);
-        _requireStatus(siteId, SiteLib.SiteStatus.Dormant);
+        _requireStopped(siteId);
         s.safetyMeasures += 1;
         emit SiteLib.SafetyMeasureRecorded(siteId, measure, msg.sender, evidenceHash);
     }
 
     /**
-     * @notice Records the result of a safety inspection of a dormant site.
-     * @dev An inspector or a regulator from outside the holder organisation.
-     * @param siteId Dormant site.
+     * @notice Records the result of a safety inspection (physical re-inspection) of a dormant or
+     * suspended site.
+     * @dev An inspector deployed to the site's district, or a regulator, from outside the holder
+     * organisation.
+     * @param siteId Dormant or suspended site.
      * @param passed Whether the site's measures make the open ground safe.
      * @param reportHash Hash of the inspection report.
      * @custom:emits SafetyInspected
@@ -419,7 +429,7 @@ contract MineSiteRegistry is ISiteRegistry {
     function inspectSafety(uint256 siteId, bool passed, bytes32 reportHash) external {
         SiteLib.Site storage s = _requireSite(siteId);
         _onlyIndependentChecker(_concessions[s.concessionId].orgId, siteId);
-        _requireStatus(siteId, SiteLib.SiteStatus.Dormant);
+        _requireStopped(siteId);
         s.safetyCheckedAt = uint64(block.timestamp);
         s.safetyPassed = passed;
         emit SiteLib.SafetyInspected(siteId, msg.sender, passed, reportHash);
@@ -427,8 +437,10 @@ contract MineSiteRegistry is ISiteRegistry {
 
     /**
      * @notice Resumes mining at a dormant site.
-     * @dev The holder's miner accounts or its staff with `MANAGE_SITE` at the site. The concession must
-     * not be revoked and its mining licence must be valid.
+     * @dev The holder's miner accounts or its staff with `MANAGE_SITE` at the site. The site needs a
+     * passing independent safety inspection made since it went dormant and not older than
+     * {safetyRecheckInterval}; the concession must not be revoked and its mining licence must be
+     * valid. A suspended site cannot be reactivated by the holder ({liftSuspension}).
      * @param siteId Dormant site.
      * @param evidenceHash Hash of the supporting evidence.
      * @custom:emits SiteStatusChanged (status Active)
@@ -438,24 +450,69 @@ contract MineSiteRegistry is ISiteRegistry {
         SiteLib.Concession storage c = _concessions[s.concessionId];
         _onlySiteActor(c.orgId, siteId, StaffLib.MANAGE_SITE);
         _requireStatus(siteId, SiteLib.SiteStatus.Dormant);
-        if (c.revoked) revert SiteLib.MineSiteRegistry__ConcessionRevoked(s.concessionId);
-        if (!licences.isValid(c.licenceId)) revert SiteLib.MineSiteRegistry__InvalidLicence(c.licenceId);
+        _requireSafetyCleared(siteId);
+        _requireConcessionValid(s.concessionId);
         _setStatus(siteId, SiteLib.SiteStatus.Active, evidenceHash);
     }
 
     /**
      * @notice Closes a rehabilitated dormant site for good.
-     * @dev Only a regulator. The site's last safety inspection must have passed. Irreversible.
-     * @param siteId Dormant site.
+     * @dev Only a regulator. The site must be Dormant or Suspended and its last safety inspection must
+     * have passed. Irreversible.
+     * @param siteId Dormant or suspended site.
      * @param rehabilitationCertHash Hash of the rehabilitation certificate (e.g. issued by REMA).
      * @custom:emits SiteStatusChanged (status Closed)
      */
     function closeSite(uint256 siteId, bytes32 rehabilitationCertHash) external {
         _onlyRegulator();
         SiteLib.Site storage s = _requireSite(siteId);
-        _requireStatus(siteId, SiteLib.SiteStatus.Dormant);
+        _requireStopped(siteId);
         if (s.safetyCheckedAt == 0 || !s.safetyPassed) revert SiteLib.MineSiteRegistry__SafetyNotVerified(siteId);
         _setStatus(siteId, SiteLib.SiteStatus.Closed, rehabilitationCertHash);
+    }
+
+    /*//////////////////////////////////////////////////////////////
+                         REGULATOR: SUSPENSIONS
+    //////////////////////////////////////////////////////////////*/
+
+    /**
+     * @notice Suspends an Active or Dormant site under a regulatory order: it cannot produce, register lots
+     * or be reactivated by the holder until a regulator lifts the suspension.
+     * @dev Only a regulator. Resets the site's safety record, so only a re-inspection made after the order
+     * can clear it.
+     * @param siteId Active or dormant site.
+     * @param orderHash Hash of the suspension order (findings, legal basis, required remediation).
+     * @custom:emits SiteStatusChanged (status Suspended)
+     */
+    function suspendSite(uint256 siteId, bytes32 orderHash) external {
+        _onlyRegulator();
+        SiteLib.Site storage s = _requireSite(siteId);
+        if (s.status != SiteLib.SiteStatus.Active && s.status != SiteLib.SiteStatus.Dormant) {
+            revert SiteLib.MineSiteRegistry__InvalidStatus(siteId, s.status);
+        }
+        s.safetyMeasures = 0;
+        s.safetyCheckedAt = 0;
+        s.safetyPassed = false;
+        _setStatus(siteId, SiteLib.SiteStatus.Suspended, orderHash);
+    }
+
+    /**
+     * @notice Lifts a suspension once the remediation is verified on site, so the site may mine again
+     * (reactivation clearance).
+     * @dev Only a regulator. Needs a passing independent safety inspection made since the suspension and not
+     * older than {safetyRecheckInterval}; the concession must not be revoked and its mining licence must be
+     * valid.
+     * @param siteId Suspended site.
+     * @param clearanceHash Hash of the reactivation clearance (verified remediation evidence).
+     * @custom:emits SiteStatusChanged (status Active)
+     */
+    function liftSuspension(uint256 siteId, bytes32 clearanceHash) external {
+        _onlyRegulator();
+        SiteLib.Site storage s = _requireSite(siteId);
+        _requireStatus(siteId, SiteLib.SiteStatus.Suspended);
+        _requireSafetyCleared(siteId);
+        _requireConcessionValid(s.concessionId);
+        _setStatus(siteId, SiteLib.SiteStatus.Active, clearanceHash);
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -650,16 +707,16 @@ contract MineSiteRegistry is ISiteRegistry {
     }
 
     /**
-     * @notice Whether a dormant site's open ground is not, or no longer, verified safe in time.
-     * @dev True if the site is Dormant and either: it has not been inspected within
-     * {safetyGracePeriod} of going dormant; its last inspection failed; or its last passing
-     * inspection is older than {safetyRecheckInterval}.
+     * @notice Whether a stopped site's open ground is not, or no longer, verified safe in time.
+     * @dev True if the site is Dormant or Suspended and either: it has not been inspected within
+     * {safetyGracePeriod} of stopping; its last inspection failed; or its last passing inspection is
+     * older than {safetyRecheckInterval}.
      * @param siteId Site id.
      * @return True if the site's safety is overdue.
      */
     function isSafetyOverdue(uint256 siteId) public view returns (bool) {
         SiteLib.Site storage s = _sites[siteId];
-        if (s.status != SiteLib.SiteStatus.Dormant) return false;
+        if (s.status != SiteLib.SiteStatus.Dormant && s.status != SiteLib.SiteStatus.Suspended) return false;
         if (s.safetyCheckedAt == 0) return block.timestamp > s.statusSince + safetyGracePeriod;
         if (!s.safetyPassed) return true;
         return block.timestamp > s.safetyCheckedAt + safetyRecheckInterval;
@@ -825,6 +882,40 @@ contract MineSiteRegistry is ISiteRegistry {
     function _requireStatus(uint256 siteId, SiteLib.SiteStatus expected) private view {
         SiteLib.SiteStatus current = _sites[siteId].status;
         if (current != expected) revert SiteLib.MineSiteRegistry__InvalidStatus(siteId, current);
+    }
+
+    /**
+     * @dev Reverts unless the site is Dormant or Suspended (mining stopped, ground to be made safe).
+     * @param siteId Site id.
+     */
+    function _requireStopped(uint256 siteId) private view {
+        SiteLib.SiteStatus current = _sites[siteId].status;
+        if (current != SiteLib.SiteStatus.Dormant && current != SiteLib.SiteStatus.Suspended) {
+            revert SiteLib.MineSiteRegistry__InvalidStatus(siteId, current);
+        }
+    }
+
+    /**
+     * @dev Reverts unless the site's last independent safety inspection passed and is not older than
+     * {safetyRecheckInterval}. Stopping or suspending a site resets the record, so the inspection was
+     * necessarily made after the site stopped.
+     * @param siteId Site id.
+     */
+    function _requireSafetyCleared(uint256 siteId) private view {
+        SiteLib.Site storage s = _sites[siteId];
+        if (s.safetyCheckedAt == 0 || !s.safetyPassed || block.timestamp > s.safetyCheckedAt + safetyRecheckInterval) {
+            revert SiteLib.MineSiteRegistry__SafetyNotVerified(siteId);
+        }
+    }
+
+    /**
+     * @dev Reverts if the concession is revoked or its mining licence is not valid.
+     * @param concessionId Concession id.
+     */
+    function _requireConcessionValid(uint256 concessionId) private view {
+        SiteLib.Concession storage c = _concessions[concessionId];
+        if (c.revoked) revert SiteLib.MineSiteRegistry__ConcessionRevoked(concessionId);
+        if (!licences.isValid(c.licenceId)) revert SiteLib.MineSiteRegistry__InvalidLicence(c.licenceId);
     }
 
     /**

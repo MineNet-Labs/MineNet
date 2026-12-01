@@ -23,6 +23,7 @@ export type Section =
   | "extraction-records"
   | "mineral-lots"
   | "marketplace"
+  | "contracts"
   | "inspections"
   | "workers"
   | "licence"
@@ -41,7 +42,7 @@ export type Section =
   | "settings"
   | "support";
 
-const ALL: Section[] = ["", "mining-sites", "mine-shafts", "extraction-records", "mineral-lots", "marketplace", "inspections", "workers", "licence", "documents", "payments", "financing", "insurance", "reports", "team", "approvals", "attendance", "payroll", "leave", "incidents", "site-reports", "settings", "support"];
+const ALL: Section[] = ["", "mining-sites", "mine-shafts", "extraction-records", "mineral-lots", "marketplace", "contracts", "inspections", "workers", "licence", "documents", "payments", "financing", "insurance", "reports", "team", "approvals", "attendance", "payroll", "leave", "incidents", "site-reports", "settings", "support"];
 
 export const ACCESS: Record<Role, Section[]> = {
   Owner: ALL,

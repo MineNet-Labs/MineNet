@@ -8,7 +8,7 @@ import { useSignOut } from "@/components/wallet/useSignOut";
 import { MenuItem, Popover, toast } from "@/components/ui";
 import { confirmAction } from "@/components/ui/Confirm";
 import type { NavItem } from "@/components/layout/Sidebar";
-import { MobileNav } from "@/components/layout/MobileNav";
+import { TopbarCrumb, iconBtnClass, searchClass, topbarClass } from "@/components/layout/TopbarCrumb";
 import { noticeIcon } from "@/components/noticeIcon";
 import { resetData, update, useStore } from "@/lib/store";
 
@@ -46,26 +46,27 @@ export function PortalTopbar({
   const initials = name.split(" ").map((w) => w[0]).slice(0, 2).join("");
 
   return (
-    <header className="relative z-30 flex items-center justify-between gap-3 lg:gap-6">
-      <MobileNav items={nav} home={home} />
+    <header className={topbarClass}>
+      <TopbarCrumb nav={nav} home={home} />
+      <div className="flex min-w-0 flex-1 items-center justify-end gap-2 lg:gap-3">
       <form
-        className="flex h-12 min-w-0 flex-1 items-center gap-3 rounded-2xl bg-white px-4 shadow-[0_2px_12px_rgba(17,24,39,0.05)] lg:max-w-[660px]"
+        className={`${searchClass} hidden max-w-[340px] md:flex`}
         onSubmit={(e) => {
           e.preventDefault();
           if (q.trim()) router.push(onSearch(q.trim()));
         }}
       >
-        <IconSearch className="size-5 shrink-0" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={searchHint} aria-label="Search" className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-gray-400" />
+        <IconSearch className="size-4 shrink-0 text-ink/45" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={searchHint} aria-label="Search" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-ink/40" />
       </form>
-      <div className="flex shrink-0 items-center gap-2 lg:gap-4">
+      <div className="flex shrink-0 items-center gap-2 lg:gap-3">
         <Popover
           align="right"
           panelClass="w-80"
           trigger={(_, toggle) => (
-            <button onClick={toggle} aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} className="relative grid size-12 place-items-center rounded-full bg-white shadow-[0_2px_12px_rgba(17,24,39,0.05)]">
-              <IconBell className="size-5" stroke={2} />
-              {unread > 0 && <span className="absolute top-2 right-2 grid size-4 place-items-center rounded-full bg-danger text-[10px] font-semibold text-white">{unread}</span>}
+            <button onClick={toggle} aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} className={iconBtnClass}>
+              <IconBell className="size-[18px]" stroke={1.9} />
+              {unread > 0 && <span className="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-danger text-[10px] font-semibold text-white">{unread}</span>}
             </button>
           )}
         >
@@ -90,9 +91,9 @@ export function PortalTopbar({
           align="right"
           panelClass="w-72"
           trigger={(_, toggle) => (
-            <button onClick={toggle} aria-label="Account menu" className="flex items-center gap-2 rounded-full bg-white py-1.5 pr-3 pl-1.5 shadow-[0_2px_12px_rgba(17,24,39,0.05)]">
-              <span className="grid size-10 place-items-center rounded-full bg-[#F08A2C] text-sm font-medium text-white">{initials}</span>
-              <IconChevronDown className="size-5" />
+            <button onClick={toggle} aria-label="Account menu" className="flex items-center gap-1.5 rounded-full border border-gray-200 bg-white py-1 pr-2.5 pl-1">
+              <span className="grid size-8 place-items-center rounded-full bg-[#1F5B3A] text-xs font-semibold text-white">{initials}</span>
+              <IconChevronDown className="size-4 text-ink/60" />
             </button>
           )}
         >
@@ -109,6 +110,10 @@ export function PortalTopbar({
                 <MenuItem icon={IconUmbrella} onClick={() => (close(), router.push("/insurer"))}>Insurer portal</MenuItem>
                 {home !== "/supply" && <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/supply"))}>Supply chain portal</MenuItem>}
                 {home !== "/compliance" && <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/compliance"))}>Compliance portal</MenuItem>}
+                {home !== "/customs" && <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/customs"))}>RRA customs portal</MenuItem>}
+                {home !== "/regulator" && <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/regulator"))}>RMB regulator portal</MenuItem>}
+                {home !== "/inspector" && <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/inspector"))}>Site inspector portal</MenuItem>}
+                {home !== "/transporter" && <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/transporter"))}>Transporter portal</MenuItem>}
                 {home !== "/trade" && <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/trade"))}>Trade & Commerce portal</MenuItem>}
                 {home !== "/warehouse" && <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/warehouse"))}>Warehouse portal</MenuItem>}
                 <MenuItem
@@ -130,6 +135,7 @@ export function PortalTopbar({
             </>
           )}
         </Popover>
+      </div>
       </div>
     </header>
   );

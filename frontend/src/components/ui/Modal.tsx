@@ -6,6 +6,8 @@ import { IconX } from "@tabler/icons-react";
 
 /** Stops the page behind from scrolling while a dialog is open. */
 let locks = 0;
+/** Open dialogs, newest last: Esc closes only the top one. */
+const stack: symbol[] = [];
 function useScrollLock(active: boolean) {
   useEffect(() => {
     if (!active) return;
@@ -47,11 +49,16 @@ export function Modal({
   useScrollLock(true);
   const box = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
+  const [me] = useState(() => Symbol("modal"));
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    stack.push(me);
+    return () => void stack.splice(stack.indexOf(me), 1);
+  }, [me]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && stack.at(-1) === me && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, me]);
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -129,7 +136,7 @@ export function SubmitButton({ children, form }: { children: React.ReactNode; fo
 
 export function CancelButton({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="px-3 text-[15px]">
+    <button type="button" onClick={onClick} className="rounded-full border border-gray-200 bg-white px-6 py-3 text-[15px] font-medium hover:bg-page">
       Cancel
     </button>
   );

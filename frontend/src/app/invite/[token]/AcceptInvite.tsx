@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { IconCircleCheck, IconMailOpened } from "@tabler/icons-react";
@@ -16,7 +17,7 @@ export function AcceptInvite() {
 
   const card = "w-full max-w-md rounded-[22px] bg-white p-8 shadow-[0_4px_24px_rgba(17,24,39,0.06)]";
   const brand = (
-    <p className="font-brand text-[26px] font-bold"><span className="text-[#05581A]">Mine</span><span className="text-[#F57C00]">Net</span></p>
+    <BrandLogo height={38} />
   );
 
   if (!member || member.status === "Disabled") {

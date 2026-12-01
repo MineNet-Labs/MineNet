@@ -111,6 +111,19 @@ library SupplyChainLib {
     }
 
     /**
+     * @notice A customs hold on a lot (e.g. a physical inspection, an unpaid levy or a weight variance at the
+     * border). While it is in place the lot cannot be released or exit the country.
+     * @param heldBy Customs authority account that placed it (zero = no hold).
+     * @param heldAt When it was placed.
+     * @param reasonHash Hash of the grounds.
+     */
+    struct CustomsHold {
+        address heldBy;
+        uint64 heldAt;
+        bytes32 reasonHash;
+    }
+
+    /**
      * @notice Emitted for every checkpoint recorded.
      * @param tokenId Lot.
      * @param index Checkpoint index in the lot's history.
@@ -222,6 +235,22 @@ library SupplyChainLib {
      * @param status New customs status.
      */
     event CustomsStatusChanged(uint256 indexed tokenId, CustomsStatus status);
+
+    /**
+     * @notice Emitted when the customs authority places a hold on a lot.
+     * @param tokenId Lot.
+     * @param by Customs authority account.
+     * @param reasonHash Hash of the grounds.
+     */
+    event CustomsHoldPlaced(uint256 indexed tokenId, address indexed by, bytes32 reasonHash);
+
+    /**
+     * @notice Emitted when the customs authority lifts its hold on a lot.
+     * @param tokenId Lot.
+     * @param by Customs authority account.
+     * @param resolutionHash Hash of the resolution (inspection report, receipt...).
+     */
+    event CustomsHoldLifted(uint256 indexed tokenId, address indexed by, bytes32 resolutionHash);
 
     /**
      * @notice Emitted when the admin sets a mineral-specific weight tolerance.
@@ -409,6 +438,24 @@ library SupplyChainLib {
      * @param tokenId The lot.
      */
     error SupplyChain__LotFrozen(uint256 tokenId);
+
+    /**
+     * @notice Lot `tokenId` is under a customs hold.
+     * @param tokenId The lot.
+     */
+    error SupplyChain__CustomsHold(uint256 tokenId);
+
+    /**
+     * @notice Lot `tokenId` has no customs hold to lift.
+     * @param tokenId The lot.
+     */
+    error SupplyChain__NoCustomsHold(uint256 tokenId);
+
+    /**
+     * @notice `account` is neither a regulator nor an oracle account of the customs authority.
+     * @param account The account.
+     */
+    error SupplyChain__NotCustomsAuthority(address account);
 
     /**
      * @notice Lot `tokenId` was consumed by processing.

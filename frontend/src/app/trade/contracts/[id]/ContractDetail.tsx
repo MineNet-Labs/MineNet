@@ -12,16 +12,27 @@ import { downloadFile } from "@/lib/csv";
 import { useStore } from "@/lib/store";
 import { ME_ORG, disputeContract, kgs, resolveDispute, sendForSignature, shareForReview, signContract, usd } from "@/lib/trade";
 import { Split } from "@/components/Split";
+import { SignatureBlock, SigningModal, TRADE_SIGNING } from "@/components/signature/Signature";
 
 export function ContractDetail() {
   const { id } = useParams<{ id: string }>();
   const s = useStore((x) => x);
-  const [modal, setModal] = useState<null | "dispute" | "resolve">(null);
+  const [modal, setModal] = useState<null | "dispute" | "resolve" | "sign">(null);
   const c = s.contracts.find((x) => x.id === id);
   if (!c) return <NotFound what="Contract" id={id} back="/trade/contracts" backLabel="B2B Contracts" />;
   const orders = s.orders.filter((o) => o.contractId === c.id);
   const pays = s.payments.filter((p) => orders.some((o) => o.id === p.orderId));
   const btn = "inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-5 py-3 text-[15px] hover:bg-page";
+
+  const sigs = s.signatureRecords.filter((r) => r.docId === c.id);
+  // The canonical text that is hashed and signed: the agreed terms, not the history.
+  const docText = [
+    `${c.type.toUpperCase()} AGREEMENT ${c.id}`, "",
+    `Seller: ${ME_ORG}`, `Buyer: ${c.counterparty}`, "",
+    `Mineral: ${c.mineral}`, `Quantity: ${kgs(c.qtyKg)}`, `Total: ${usd(c.totalUsd)} (USD ${(c.totalUsd / c.qtyKg).toFixed(2)} / kg)`,
+    `Payment terms: ${c.payment}`, `Delivery: ${c.incoterm}`, `Term ends: ${c.termEnds}`, "",
+    "Governed by the laws of the Republic of Rwanda. Signed electronically; any change requires a written amendment signed by both parties.",
+  ].join("\n");
 
   const pdf = () =>
     downloadFile(`${c.id}.txt`, [
@@ -30,21 +41,18 @@ export function ContractDetail() {
       `Mineral: ${c.mineral}`, `Quantity: ${kgs(c.qtyKg)}`, `Total: ${usd(c.totalUsd)} (USD ${(c.totalUsd / c.qtyKg).toFixed(2)} / kg)`,
       `Payment terms: ${c.payment}`, `Delivery: ${c.incoterm}`, `Term ends: ${c.termEnds}`, "",
       `Signed by seller: ${c.signed.seller ? "Yes" : "No"}`, `Signed by buyer: ${c.signed.buyer ? "Yes" : "No"}`, "",
+      ...(sigs.length ? ["ELECTRONIC SIGNATURES", ...sigs.map((r) => `  ${r.signer} (${r.title}, ${r.org}) · ${new Date(r.at).toLocaleString("en-GB")} · ${r.method}${r.stamped ? " + company stamp" : ""} · SHA-256 ${r.docHash} · verify at /verify/${r.code}`), ""] : []),
       "HISTORY", ...c.events.map((e) => `  ${e.date} · ${e.text} (${e.by})`), "",
       "Commercial records do not transfer ownership or custody.",
     ].join("\n"));
 
   const sign = (party: "seller" | "buyer") =>
-    ask(
-      party === "seller"
-        ? { title: `Sign ${c.id}?`, message: `You agree to supply ${kgs(c.qtyKg)} of ${c.mineral.toLowerCase()} for ${usd(c.totalUsd)} on ${c.payment.toLowerCase()} terms.`, confirmLabel: "Sign contract" }
-        : { title: `Record ${c.counterparty}'s signature?`, message: "Use this when the counterparty's confirmation arrived outside MineNet. It is logged in the shared history.", confirmLabel: "Record signature" },
-      () => {
-        signContract(c, party);
-        const both = party === "seller" ? c.signed.buyer : c.signed.seller;
-        toast(both ? `${c.id} is active: order created` : "Signature recorded");
-      },
-    );
+    party === "seller"
+      ? setModal("sign")
+      : ask({ title: `Record ${c.counterparty}'s signature?`, message: "Use this when the counterparty's confirmation arrived outside MineNet. It is logged in the shared history.", confirmLabel: "Record signature" }, () => {
+          signContract(c, party);
+          toast(c.signed.seller ? `${c.id} is active: order created` : "Signature recorded");
+        });
 
   return (
     <>
@@ -115,6 +123,12 @@ export function ContractDetail() {
               ))}
             </ul>
           </Card>
+          {sigs.length > 0 && (
+            <Card className="space-y-3 p-5">
+              <CardTitle icon={IconSignature}>Signatures</CardTitle>
+              {sigs.map((r) => <SignatureBlock key={r.code} rec={r} />)}
+            </Card>
+          )}
           <Card className="p-5">
             <CardTitle icon={IconHistory}>Shared history</CardTitle>
             <ol className="mt-4 space-y-3 border-l-2 border-gray-100 pl-4 text-sm">
@@ -130,7 +144,23 @@ export function ContractDetail() {
         </div>
       </Split>
 
-      {modal === "dispute" && <PromptModal title={`Raise a dispute on ${c.id}`} subtitle="The order is held until the dispute is resolved. Evidence and resolution are tracked in the shared history." label="What is disputed" submit="Raise dispute" danger onSubmit={(v) => (disputeContract(c, v), toast("Dispute raised"))} onClose={() => setModal(null)} />}
+      {modal === "sign" && (
+        <SigningModal
+          docType="B2B contract"
+          docId={c.id}
+          docTitle={`${c.id} · ${c.type}`}
+          docText={docText}
+          signer={TRADE_SIGNING.signer}
+          org={TRADE_SIGNING.org}
+          canStamp={TRADE_SIGNING.canStamp}
+          onClose={() => setModal(null)}
+          onSigned={() => {
+            signContract(c, "seller");
+            toast(c.signed.buyer ? `${c.id} is active: order created` : "Signed and sealed. Waiting for the buyer's signature");
+          }}
+        />
+      )}
+      {modal === "dispute" &&<PromptModal title={`Raise a dispute on ${c.id}`} subtitle="The order is held until the dispute is resolved. Evidence and resolution are tracked in the shared history." label="What is disputed" submit="Raise dispute" danger onSubmit={(v) => (disputeContract(c, v), toast("Dispute raised"))} onClose={() => setModal(null)} />}
       {modal === "resolve" && <PromptModal title={`Resolve dispute on ${c.id}`} subtitle={c.dispute} label="Resolution agreed" submit="Mark resolved" onSubmit={(v) => (resolveDispute(c, v), toast("Dispute resolved"))} onClose={() => setModal(null)} />}
     </>
   );

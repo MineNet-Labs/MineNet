@@ -138,6 +138,9 @@ const reference: Record<string, { usd: number; grade: number }> = {
   Wolframite: { usd: 14.5, grade: 60 },
 };
 
+/** Indicative USD per kg at the reference grade (insured values, transit cover). */
+export const referenceUsdPerKg = (mineral: string) => reference[mineral]?.usd ?? 10;
+
 export function priceGuidance(s: AppData, mineral: string, grade: number) {
   const ref = reference[mineral] ?? { usd: 10, grade: grade || 1 };
   const gradeFactor = Math.min(1.25, Math.max(0.6, grade / ref.grade));
@@ -163,7 +166,8 @@ export type CheckItem = { label: string; ok: boolean; hint: string; href?: strin
 export function listingChecklist(s: AppData, lot: Lot): CheckItem[] {
   const site = s.sites.find((x) => x.id === lot.siteId);
   const cert = s.docs.some((d) => d.kind === "Certificate" && d.name.includes(lot.id));
-  const inspection = s.inspections.find((i) => i.lotId === lot.id);
+  // Only the company's own site inspector verifies a lot for the marketplace.
+  const check = [...s.lotChecks].sort((x, y) => y.at - x.at).find((c) => c.lotId === lot.id);
   const listed = s.listings.some((l) => l.lotId === lot.id && l.status === "Active");
   return [
     { label: "Organisation validated by RMB", ok: orgCanAct(s), hint: orgCanAct(s) ? `Valid until ${s.org.validatedUntil}` : `Status: ${s.org.status}`, href: "/miner/licence" },
@@ -174,12 +178,23 @@ export function listingChecklist(s: AppData, lot: Lot): CheckItem[] {
       href: "/miner/licence",
     },
     {
-      label: "Inspected and verified",
+      label: "Cleared by the company inspector",
       ok: lot.status === "Verified",
-      hint: lot.status === "Verified" ? "Grade attested by an inspector" : inspection ? `Inspection ${inspection.id} is ${inspection.status.toLowerCase()}` : "No inspection requested yet",
-      href: inspection ? `/miner/inspections/${inspection.id}` : `/miner/inspections/new?lot=${lot.id}&return=/miner/mineral-lots/${lot.id}`,
+      hint:
+        lot.status === "Verified"
+          ? check ? `Weight, seals and grade cleared (${check.id})` : "Weight, seals and grade cleared"
+          : !check ? "Not sent to the company inspector yet"
+          : check.status === "Pending" ? `With the inspector for weighing and QC (${check.id})`
+          : check.status === "On hold" ? `On an internal quality hold (${check.id}); the auditor decides`
+          : `Rejected at QC (${check.id})`,
+      href: check ? undefined : `/miner/mineral-lots/${lot.id}`,
     },
     { label: "Conflict-free certificate uploaded", ok: cert, hint: cert ? "Certificate on file" : `Upload a certificate that names ${lot.id}`, href: `/miner/documents/new?lot=${lot.id}&return=/miner/mineral-lots/${lot.id}` },
+    {
+      label: "No RMB quarantine",
+      ok: !s.quarantines.some((q) => q.lotId === lot.id && q.status === "Frozen"),
+      hint: s.quarantines.some((q) => q.lotId === lot.id && q.status === "Frozen") ? "Frozen by the regulator: it cannot be listed, moved or sold" : "Not frozen",
+    },
     { label: "Not already listed or sold", ok: !listed && !lotSold(s, lot.id), hint: listed ? "This lot already has an active listing" : lotSold(s, lot.id) ? "This lot has been sold" : "Available" },
   ];
 }

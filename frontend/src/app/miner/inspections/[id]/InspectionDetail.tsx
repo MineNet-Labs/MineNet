@@ -42,7 +42,9 @@ export function InspectionDetail() {
     toast(`Report ${ins.id} downloaded`);
   };
 
-  // Demo: stands in for the inspector's portal moving the inspection forward.
+  // Demo: stands in for the external inspector moving the inspection forward.
+  // An external inspection is an attestation only: a lot is verified for the
+  // marketplace solely by the company's own site inspector (Lots, Weighing & QC).
   const advance = () => {
     update((s) => {
       const next: InspectionStatus = ins.status === "Pending" ? "Scheduled" : ins.status === "Scheduled" ? "In Progress" : "Completed";
@@ -51,9 +53,8 @@ export function InspectionDetail() {
       const result = done ? { grade: l?.grade ?? 0, sampleId: `SMP-${ins.id.slice(-4)}`, method: "XRF + wet assay", findings: "Grade matches declaration.", date: new Date().toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }) } : undefined;
       return {
         inspections: s.inspections.map((x) => (x.id === ins.id ? { ...x, status: next, inspector: x.inspector ?? "Diane Uwamahoro", result: result ?? x.result } : x)),
-        lots: done ? s.lots.map((x) => (x.id === ins.lotId ? { ...x, status: "Verified" as const } : x)) : s.lots,
         events: done ? [...s.events, makeEvent(s, ins.lotId, "Inspected", "Diane Uwamahoro", "Inspector", `${ins.type} · grade ${result!.grade}% attested`)] : s.events,
-        notices: [makeNotice(s, "inspection", `Inspection ${ins.id} is now ${next.toLowerCase()}${done ? `: ${ins.lotId} verified` : ""}`, `/miner/inspections/${ins.id}`), ...s.notices],
+        notices: [makeNotice(s, "inspection", `Inspection ${ins.id} is now ${next.toLowerCase()}`, `/miner/inspections/${ins.id}`), ...s.notices],
       };
     });
     toast("Inspection moved forward (demo)", "info");

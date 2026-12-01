@@ -56,6 +56,7 @@ import {
   tokenId,
 } from "@/lib/domain";
 import { siteName, useStore, useMe } from "@/lib/store";
+import { openLotCheck, requestLotInspection } from "@/lib/inspector";
 import { downloadFile } from "@/lib/csv";
 import { Split } from "@/components/Split";
 
@@ -115,6 +116,7 @@ export function LotPassport() {
   const cover = activePolicies(state, lot.id);
   const docs = state.docs.filter((d) => d.name.includes(lot.id));
   const inspections = state.inspections.filter((i) => i.lotId === lot.id);
+  const qc = openLotCheck(state, lot.id);
   const checklist = listingChecklist(state, lot);
   const ready = checklist.every((c) => c.ok);
   const price = priceGuidance(state, lot.mineral, lot.grade);
@@ -180,7 +182,7 @@ export function LotPassport() {
                 </StatusBadge>
               </h1>
               <p className="mt-1 text-[17px] text-ink/80">
-                {lot.mineral} · {fmtKg(lot.quantityKg)} · {lot.grade}% ·{" "}
+                {lot.name ? `${lot.name} · ` : ""}{lot.mineral} · {fmtKg(lot.quantityKg)} · {lot.grade}% ·{" "}
                 <Link
                   href={`/miner/mining-sites/${lot.siteId}`}
                   className="hover:underline"
@@ -188,6 +190,11 @@ export function LotPassport() {
                   {site?.name}
                 </Link>
               </p>
+              {lot.storage && (
+                <p className="mt-1 text-sm text-ink/60">
+                  Storage: {lot.storage.type} · {lot.storage.temperature} · {lot.storage.humidity} humidity
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -198,19 +205,22 @@ export function LotPassport() {
           >
             <IconDownload className="size-5" /> Passport
           </button>
-          {lot.status === "Pending" &&
-            !inspections.some((i) =>
-              ["Pending", "Scheduled", "In Progress"].includes(i.status),
-            ) && (
-              <PrimaryButton
-                icon={IconShieldCheck}
-                onClick={() =>
-                  openForm("inspection", lot.id)
-                }
-              >
-                Request inspection
-              </PrimaryButton>
-            )}
+          {lot.status === "Pending" && qc && (
+            <StatusBadge tone={qc.status === "On hold" ? "danger" : "pending"} icon={IconShieldCheck}>
+              {qc.status === "On hold" ? `Quality hold · ${qc.id}` : `With company inspector · ${qc.id}`}
+            </StatusBadge>
+          )}
+          {lot.status === "Pending" && !qc && (
+            <PrimaryButton
+              icon={IconShieldCheck}
+              onClick={() => {
+                const res = requestLotInspection(lot.id, me.name);
+                toast(res.ok ? `${lot.id} sent to the company inspector for weighing and QC` : res.error ?? "Could not send", res.ok ? "success" : "error");
+              }}
+            >
+              Send to company inspector
+            </PrimaryButton>
+          )}
           {lot.status === "Verified" && (
             <>
               <button

@@ -252,6 +252,8 @@ contract StaffRolesTest is MineNetFixture {
         );
         sites.declareDormant(site2, H);
 
+        vm.prank(inspector);
+        sites.inspectSafety(site, true, H);
         vm.prank(managerW);
         sites.reactivateSite(site, H);
         assertTrue(sites.canProduce(site, miner));

@@ -20,7 +20,7 @@ export const disconnectWallet = () => update(() => ({ walletAddress: "", walletP
 export const approvedRole = (s: AppData, address = s.walletAddress) => s.roleRequests.find((r) => r.address === address && r.status === "Approved");
 export const pendingRole = (s: AppData, address = s.walletAddress) => s.roleRequests.find((r) => r.address === address && r.status === "Pending");
 
-export const PORTAL: Record<PortalRole, string> = { Miner: "/miner", Buyer: "/trade", Trader: "/trade", Transporter: "/supply", Warehouse: "/warehouse", Processor: "/supply", Refinery: "/supply", Exporter: "/supply", Insurer: "/insurer", Compliance: "/compliance", Consumer: "/market" };
+export const PORTAL: Record<PortalRole, string> = { Miner: "/miner", Buyer: "/trade", Trader: "/trade", Transporter: "/transporter", Warehouse: "/warehouse", Processor: "/supply", Refinery: "/supply", Exporter: "/supply", Insurer: "/insurer", Compliance: "/compliance", Consumer: "/market" };
 
 /** Where a wallet goes after connecting: its portal, or the role page. */
 export function homeFor(s: AppData) {

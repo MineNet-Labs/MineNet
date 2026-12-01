@@ -38,7 +38,7 @@ export function Card({
   id?: string;
 }) {
   return (
-    <section id={id} className={`min-w-0 scroll-mt-6 rounded-[22px] bg-white shadow-[0_4px_24px_rgba(17,24,39,0.04)] ${className}`}>
+    <section id={id} className={`min-w-0 scroll-mt-20 rounded-2xl border border-gray-100 bg-white ${className}`}>
       {children}
     </section>
   );
@@ -46,7 +46,7 @@ export function Card({
 
 export function CardTitle({
   icon: Icon,
-  iconClass = "text-accent",
+  iconClass = "text-[#1F5B3A]",
   children,
   action,
 }: {
@@ -57,7 +57,7 @@ export function CardTitle({
 }) {
   return (
     <div className="flex items-center justify-between gap-4">
-      <h3 className="flex items-center gap-2.5 font-sans text-lg font-semibold">
+      <h3 className="flex items-center gap-2.5 font-sans text-base font-semibold">
         {Icon && <Icon className={`size-5 ${iconClass}`} strokeWidth={2.2} />}
         {children}
       </h3>
@@ -68,7 +68,7 @@ export function CardTitle({
 
 export function ViewAll({ href, label = "View All" }: { href: string; label?: string }) {
   return (
-    <Link href={href} className="flex items-center gap-1 text-[15px] text-accent hover:underline">
+    <Link href={href} className="flex items-center gap-1 text-sm font-medium text-[#1F5B3A] hover:underline">
       {label} <ArrowRight className="size-4" />
     </Link>
   );
@@ -102,32 +102,27 @@ export function StatCard({
   const t = toneStyles[tone];
   const Arrow = deltaDir === "down" ? ArrowDown : ArrowUp;
   const dClass = deltaClass ?? (deltaDir === "down" ? "text-accent" : "text-[#1F5B3A]");
+  // KPI tile from the landing-page previews: tone-coloured outline, tinted icon square.
   return (
-    // Stacked so it reads well at any width: icon and label on top, then the
-    // figure with its note on the left and the trend line on the right.
-    <Card className="flex h-full flex-col gap-4 p-5">
-      <div className="flex items-center gap-3">
-        <span className={`grid size-10 shrink-0 place-items-center rounded-full ${t.chip}`}>
+    <section className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border-[1.5px] bg-white p-4 lg:p-5" style={{ borderColor: t.line }}>
+      <div className="flex items-start justify-between gap-3">
+        <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${t.chip}`}>
           <Icon className={`size-5 ${t.icon}`} strokeWidth={1.9} />
         </span>
-        <p className="min-w-0 text-[15px] leading-snug font-medium text-ink/75">{label}</p>
-      </div>
-      <div className="mt-auto flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          <p className="font-heading text-[30px] leading-none font-bold whitespace-nowrap text-ink">{value}</p>
-          {delta !== undefined && (
-            <p className={`mt-2 flex items-center gap-1 text-[13px] whitespace-nowrap ${dClass}`}>
-              {deltaDir !== "none" && <Arrow className="size-3.5 shrink-0" strokeWidth={2.5} />}
-              {delta && <span>{delta}</span>}
-              <span className="truncate text-ink/60">{note}</span>
-            </p>
-          )}
-        </div>
-        <div className="shrink-0">
-          <Sparkline values={spark} color={toneStyles[sparkTone ?? tone].line} width={84} height={36} />
+        <div className="-mt-1 -mr-1 shrink-0">
+          <Sparkline values={spark} color={toneStyles[sparkTone ?? tone].line} width={72} height={36} />
         </div>
       </div>
-    </Card>
+      <p className="mt-3 font-heading text-[26px] leading-none font-bold whitespace-nowrap text-ink">{value}</p>
+      <p className="mt-1.5 text-sm leading-snug text-ink/55">{label}</p>
+      {delta !== undefined && (
+        <p className={`mt-auto flex flex-wrap items-center gap-x-1 pt-2 text-xs ${dClass}`}>
+          {deltaDir !== "none" && <Arrow className="size-3.5 shrink-0" strokeWidth={2.5} />}
+          {delta && <span>{delta}</span>}
+          <span className="text-ink/50">{note}</span>
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -189,19 +184,23 @@ export function PrimaryButton({
 }) {
   // One approved green for every primary action (tone kept for old call sites).
   void tone;
-  const bg = "bg-[#1F5B3A] hover:bg-primary shadow-[0_6px_16px_rgba(31,91,58,0.25)]";
+  const bg = "bg-[#1F5B3A] hover:bg-primary";
   return (
     <button
-      className={`inline-flex items-center gap-2 rounded-full px-6 py-3 text-[15px] font-medium whitespace-nowrap text-white transition-colors ${bg} ${className}`}
+      className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold whitespace-nowrap text-white transition-colors ${bg} ${className}`}
       {...props}
     >
-      {Icon && <Icon className="size-5" strokeWidth={2.2} />}
+      {Icon && <Icon className="size-[18px]" strokeWidth={2.2} />}
       {children}
     </button>
   );
 }
 
 /* ---------------------------------------------------------- page header */
+
+/** First name for greetings, skipping titles such as "Eng." or "Dr.". */
+export const firstName = (name: string) => name.split(" ").find((w) => w && !w.endsWith(".")) ?? name;
+
 
 export function PageHeader({
   title,
@@ -215,19 +214,18 @@ export function PageHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-4 pl-2 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
-      <div>
+    <div className="flex flex-col gap-4 pt-1 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
+      <div className="min-w-0">
         {crumb && (
-          <p className="mb-1 flex items-center gap-2 text-[17px] font-medium text-accent">
-            <crumb.icon className="size-5" strokeWidth={2} />
+          <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-[#1F5B3A]">
+            <crumb.icon className="size-3.5" strokeWidth={2.2} />
             {crumb.label}
           </p>
         )}
-        <h1>{title}</h1>
-        <p className="mt-2 text-[17px] text-ink/80">{subtitle}</p>
-        <span className="mt-2 block h-[3px] w-16 rounded-full bg-accent" />
+        <h1 className="text-[26px] leading-tight lg:text-[30px]">{title}</h1>
+        <p className="mt-1 text-[15px] text-ink/55">{subtitle}</p>
       </div>
-      {actions && <div className="flex flex-wrap items-start gap-3 sm:flex-col sm:items-end sm:gap-4 md:flex-row md:items-center">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
     </div>
   );
 }

@@ -34,10 +34,16 @@ import { RwandaMap } from "@/components/ui/RwandaMap";
 import { AddShaftModal, AddWorkerModal, CreateLotModal, NewRecordModal } from "@/components/forms";
 import { fmtKg, fmtNum } from "@/lib/data";
 import { useStore } from "@/lib/store";
+import { rateFor } from "@/lib/people";
+import { workerPremium } from "@/lib/cover";
+
+/** Employer contributions on gross pay: RSSB pension 6%, occupational hazards 2%, maternity 0.3% (2025 rates; confirm with RSSB). */
+const EMPLOYER_RSSB = 0.06 + 0.02 + 0.003;
+const WORKDAYS = 26;
 import { downloadCSV } from "@/lib/csv";
 import { Split } from "@/components/Split";
 
-type Tab = "workers" | "shafts" | "lots" | "records" | "documents";
+type Tab = "workers" | "shafts" | "lots" | "records" | "documents" | "budget";
 
 /** One mining site: its own workers, shafts, lots and extraction records. */
 export function SiteDetail() {
@@ -47,6 +53,7 @@ export function SiteDetail() {
   const allWorkers = useStore((s) => s.workers);
   const allLots = useStore((s) => s.lots);
   const allRecords = useStore((s) => s.records);
+  const attendance = useStore((s) => s.attendance);
   const allDocs = useStore((s) => s.docs);
   const q = useSearchParams();
   const [tab, setTab] = useState<Tab>((q.get("tab") as Tab) || "workers");
@@ -80,7 +87,22 @@ export function SiteDetail() {
     { key: "lots", label: "Mineral Lots", count: lots.length },
     { key: "records", label: "Extraction Records", count: records.length },
     { key: "documents", label: "Documents", count: docs.length },
+    { key: "budget", label: "Salary Budget", count: workers.filter((w) => w.status === "Active").length },
   ];
+  // Site salary budget: monthly estimate by role, employer contributions, and wages accrued from verified attendance.
+  const budget = (() => {
+    const active = workers.filter((w) => w.status === "Active");
+    const cats = [...new Set(active.map((w) => w.category))].map((category) => {
+      const ws = active.filter((w) => w.category === category);
+      const rate = rateFor(category);
+      return { category, count: ws.length, rate, monthly: ws.length * rate * WORKDAYS, premium: ws.reduce((n, w) => n + workerPremium(w), 0) };
+    });
+    const gross = cats.reduce((n, c) => n + c.monthly, 0);
+    const ids = new Map(active.map((w) => [w.id, rateFor(w.category)]));
+    const accrued = attendance.filter((a) => ids.has(a.workerId)).reduce((n, a) => n + (a.status === "Present" ? 1 : a.status === "Half day" ? 0.5 : 0) * (ids.get(a.workerId) ?? 0), 0);
+    const leaveDays = attendance.filter((a) => ids.has(a.workerId) && a.status === "Leave").length;
+    return { cats, gross, employer: Math.round(gross * EMPLOYER_RSSB), premium: cats.reduce((n, c) => n + c.premium, 0), accrued, leaveDays };
+  })();
   const exportTab = () => {
     const name = `${site?.id}-${tab}`;
     if (tab === "workers") downloadCSV(name, workers, [["Worker ID", (w) => w.id], ["Name", (w) => w.name], ["Category", (w) => w.category], ["Phone", (w) => w.phone], ["Access", (w) => w.access], ["Status", (w) => w.status], ["Joined", (w) => w.joined]]);
@@ -90,8 +112,8 @@ export function SiteDetail() {
     if (tab === "documents") downloadCSV(name, docs, [["Document ID", (x) => x.id], ["Name", (x) => x.name], ["Type", (x) => x.kind], ["Number", (x) => x.number], ["Issued", (x) => x.issued], ["Expires", (x) => x.expires ?? ""]]);
     toast(`${tabs.find((t) => t.key === tab)?.label} list downloaded`);
   };
-  const addLabel = { workers: "Add Worker", shafts: "Add Shaft", lots: "Register Lot", records: "New Record", documents: "Upload Document" }[tab];
-  const addModal = ({ workers: "worker", shafts: "shaft", lots: "lot", records: "record", documents: "document" } as const)[tab];
+  const addLabel = { workers: "Add Worker", shafts: "Add Shaft", lots: "Register Lot", records: "New Record", documents: "Upload Document", budget: "" }[tab];
+  const addModal = ({ workers: "worker", shafts: "shaft", lots: "lot", records: "record", documents: "document", budget: null } as const)[tab];
 
   return (
     <>
@@ -156,9 +178,11 @@ export function SiteDetail() {
                 </button>
               ))}
             </div>
-            <button onClick={() => (addModal === "document" ? openForm("document", undefined, site.id) : setModal(addModal))} className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-gray-200 px-4 py-2 text-sm hover:bg-page">
-              <IconPlus className="size-4" /> {addLabel}
-            </button>
+            {addModal && (
+              <button onClick={() => (addModal === "document" ? openForm("document", undefined, site.id) : setModal(addModal))} className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-gray-200 px-4 py-2 text-sm hover:bg-page">
+                <IconPlus className="size-4" /> {addLabel}
+              </button>
+            )}
           </div>
 
           <div className="overflow-x-auto px-2 pb-3">
@@ -251,6 +275,46 @@ export function SiteDetail() {
                     ))}
                   </tbody>
                 </table>
+              ))}
+
+            {tab === "budget" &&
+              (budget.cats.length === 0 ? (
+                <Empty>No active workers at this site.</Empty>
+              ) : (
+                <div className="space-y-4 px-3 py-3">
+                  <table className="w-full text-left text-sm">
+                    <thead className="bg-head">
+                      <tr>{["Role", "Workers", "Daily rate", `Monthly estimate (${WORKDAYS} days)`, "Insurance premium"].map((h) => <th key={h} className="px-3 py-3 text-[13px] font-medium">{h}</th>)}</tr>
+                    </thead>
+                    <tbody>
+                      {budget.cats.map((c) => (
+                        <tr key={c.category} className="border-b border-gray-100">
+                          <td className="px-3 py-3 font-medium">{c.category}</td>
+                          <td className="px-3 tabular-nums">{c.count}</td>
+                          <td className="px-3 tabular-nums">RWF {fmtNum(c.rate)}</td>
+                          <td className="px-3 tabular-nums">RWF {fmtNum(c.monthly)}</td>
+                          <td className="px-3 tabular-nums">RWF {fmtNum(c.premium)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    {[
+                      ["Gross payroll / month", `RWF ${fmtNum(budget.gross)}`],
+                      ["Employer RSSB (8.3%)", `RWF ${fmtNum(budget.employer)}`],
+                      ["Worker insurance / month", `RWF ${fmtNum(budget.premium)}`],
+                      ["Accrued to date", `RWF ${fmtNum(budget.accrued)}`],
+                    ].map(([k, v]) => (
+                      <div key={k} className="rounded-2xl bg-page px-4 py-3">
+                        <dt className="text-xs text-ink/60">{k}</dt>
+                        <dd className="mt-0.5 font-heading text-lg font-bold tabular-nums">{v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <p className="text-xs text-ink/55">
+                    Total monthly cost RWF {fmtNum(budget.gross + budget.employer + budget.premium)}. Accrued wages come from verified QR attendance: half days count half, and {budget.leaveDays} excused-leave day{budget.leaveDays === 1 ? "" : "s"} are unpaid and left out. Employer RSSB: pension 6%, occupational hazards 2%, maternity 0.3% (2025 rates; confirm with RSSB).
+                  </p>
+                </div>
               ))}
 
             {tab === "records" &&

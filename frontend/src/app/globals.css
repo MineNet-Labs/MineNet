@@ -46,6 +46,8 @@
   --font-brand: "Roboto", ui-sans-serif, system-ui, sans-serif;
   --font-heading: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Public Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  /* Hashes, wallet addresses and tag serials: one stack on every portal */
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, "Liberation Mono", monospace;
 
   /* Weights: one step heavier than default so Public Sans reads semi-bold, not light */
   --font-weight-normal: 500;
@@ -136,5 +138,26 @@ body {
   @apply text-sm text-muted;
 }
 
+/* Landing: slow float for the hero mineral. */
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(12deg); }
+  50% { transform: translateY(-14px) rotate(8deg); }
+}
+
+/* Loading: route bar, spinner card and the mark's gentle pulse. */
+@keyframes minenet-progress {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
+@keyframes minenet-pop {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes minenet-breathe {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(0.9); opacity: 0.75; }
+}
+/* One spinner at a time: the route indicator already shows one. */
+html[data-route-loading] .page-spinner > * { visibility: hidden; }
 /* Section links on the landing page glide instead of jumping. */
 html { scroll-behavior: smooth; }

@@ -143,11 +143,11 @@ export function DateRange({
         <button
           onClick={toggle}
           aria-expanded={open}
-          className="inline-flex items-center gap-3 rounded-full bg-white px-5 py-3 text-[15px] whitespace-nowrap text-ink shadow-[0_2px_12px_rgba(17,24,39,0.04)]"
+          className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium whitespace-nowrap text-ink hover:border-gray-300"
         >
-          <IconCalendar className="size-5" stroke={1.8} />
+          <IconCalendar className="size-4" stroke={1.8} />
           {value}
-          <IconChevronDown className={`size-5 transition-transform ${open ? "rotate-180" : ""}`} />
+          <IconChevronDown className={`size-4 transition-transform ${open ? "rotate-180" : ""}`} />
         </button>
       )}
     >

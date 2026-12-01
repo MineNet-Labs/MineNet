@@ -30,7 +30,7 @@ import {
 import { MenuItem, Popover, toast } from "@/components/ui";
 import { resetData, update, useMe, useStore } from "@/lib/store";
 import { noticeIcon } from "@/components/noticeIcon";
-import { MobileNav } from "./MobileNav";
+import { TopbarCrumb, iconBtnClass, searchClass, topbarClass } from "./TopbarCrumb";
 
 const placeholders: Record<string, string> = {
   "/miner/inspections": "Search requests, lots, or inspectors...",
@@ -81,11 +81,12 @@ export function Topbar() {
   };
 
   return (
-    <header className="relative z-30 flex items-center justify-between gap-3 lg:gap-6">
-      <MobileNav />
-      <div className="relative w-full max-w-[660px]">
-        <label className="flex h-12 items-center gap-3 rounded-2xl bg-white px-5 shadow-[0_2px_12px_rgba(17,24,39,0.03)]">
-          <IconSearch className="size-5 text-ink/70" stroke={2} />
+    <header className={topbarClass}>
+      <TopbarCrumb />
+      <div className="flex min-w-0 flex-1 items-center justify-end gap-2 lg:gap-3">
+      <div className="relative hidden w-full max-w-[340px] md:block">
+        <label className={searchClass}>
+          <IconSearch className="size-4 shrink-0 text-ink/45" stroke={2} />
           <input
             type="search"
             value={q}
@@ -96,7 +97,7 @@ export function Topbar() {
             }}
             placeholder={placeholder}
             aria-label="Search MineNet"
-            className="w-full bg-transparent text-sm outline-none placeholder:text-gray-400"
+            className="w-full bg-transparent text-sm outline-none placeholder:text-ink/40"
           />
         </label>
         {q.trim().length >= 2 && (
@@ -118,7 +119,7 @@ export function Topbar() {
         )}
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 lg:gap-4">
+      <div className="flex shrink-0 items-center gap-2 lg:gap-3">
         <Popover
           align="right"
           panelClass="w-80"
@@ -126,11 +127,11 @@ export function Topbar() {
             <button
               onClick={toggle}
               aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}
-              className="relative grid size-12 place-items-center rounded-full bg-white shadow-[0_2px_12px_rgba(17,24,39,0.05)]"
+              className={iconBtnClass}
             >
-              <IconBell className="size-5 text-ink" stroke={2} />
+              <IconBell className="size-[18px]" stroke={1.9} />
               {unread > 0 && (
-                <span className="absolute top-2 right-2 grid size-4 place-items-center rounded-full bg-danger text-[10px] font-semibold text-white">
+                <span className="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-danger text-[10px] font-semibold text-white">
                   {unread}
                 </span>
               )}
@@ -171,9 +172,9 @@ export function Topbar() {
           align="right"
           panelClass="w-72"
           trigger={(_, toggle) => (
-            <button onClick={toggle} aria-label="Account menu" className="flex items-center gap-2 rounded-full bg-white py-1.5 pr-3 pl-1.5 shadow-[0_2px_12px_rgba(17,24,39,0.05)]">
-              <span className="grid size-10 place-items-center rounded-full bg-[#F08A2C] text-sm font-medium text-white">{me.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>
-              <IconChevronDown className="size-5 text-ink" />
+            <button onClick={toggle} aria-label="Account menu" className="flex items-center gap-1.5 rounded-full border border-gray-200 bg-white py-1 pr-2.5 pl-1">
+              <span className="grid size-8 place-items-center rounded-full bg-[#1F5B3A] text-xs font-semibold text-white">{me.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>
+              <IconChevronDown className="size-4 text-ink/60" />
             </button>
           )}
         >
@@ -204,6 +205,10 @@ export function Topbar() {
               <MenuItem icon={IconTruck} onClick={() => (close(), router.push("/supply"))}>Supply chain portal (demo)</MenuItem>
               <MenuItem icon={IconTruck} onClick={() => (close(), router.push("/compliance"))}>Compliance portal (demo)</MenuItem>
               <MenuItem icon={IconBuildingStore} onClick={() => (close(), router.push("/trade"))}>Trade & Commerce portal (demo)</MenuItem>
+              <MenuItem icon={IconTruck} onClick={() => (close(), router.push("/inspector"))}>Site inspector portal (demo)</MenuItem>
+              <MenuItem icon={IconTruck} onClick={() => (close(), router.push("/regulator"))}>RMB regulator portal (demo)</MenuItem>
+              <MenuItem icon={IconTruck} onClick={() => (close(), router.push("/customs"))}>RRA customs portal (demo)</MenuItem>
+              <MenuItem icon={IconTruck} onClick={() => (close(), router.push("/transporter"))}>Transporter portal (demo)</MenuItem>
               <MenuItem icon={IconBuildingStore} onClick={() => (close(), router.push("/warehouse"))}>Warehouse portal (demo)</MenuItem>
               <div className="border-t border-gray-100 pt-1">
                 <MenuItem icon={IconUser} onClick={() => (close(), router.push("/miner/settings"))}>Settings</MenuItem>
@@ -227,6 +232,7 @@ export function Topbar() {
             </>
           )}
         </Popover>
+      </div>
       </div>
     </header>
   );

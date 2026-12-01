@@ -8,10 +8,11 @@ type Group = { tabs: { label: string; href: string }[] };
 
 /** Owner pages that live inside a sidebar section. The first tab is the section itself. */
 export const SECTION_GROUPS: Group[] = [
-  { tabs: [{ label: "Sites", href: "/miner/mining-sites" }, { label: "Safety Incidents", href: "/miner/incidents" }, { label: "Shift Reports", href: "/miner/site-reports" }] },
-  { tabs: [{ label: "Workers", href: "/miner/workers" }, { label: "Attendance", href: "/miner/attendance" }, { label: "Payroll", href: "/miner/payroll" }, { label: "Leave", href: "/miner/leave" }, { label: "Team", href: "/miner/team" }] },
+  { tabs: [{ label: "Sites", href: "/miner/mining-sites" }, { label: "Mine Shafts", href: "/miner/mine-shafts" }, { label: "Safety Incidents", href: "/miner/incidents" }, { label: "Shift Reports", href: "/miner/site-reports" }] },
+  { tabs: [{ label: "Workers", href: "/miner/workers" }, { label: "Roles & Team", href: "/miner/team" }, { label: "Attendance", href: "/miner/attendance" }, { label: "Leave", href: "/miner/leave" }] },
   { tabs: [{ label: "Documents", href: "/miner/documents" }, { label: "Licence & Validation", href: "/miner/licence" }] },
-  { tabs: [{ label: "Payments & Escrow", href: "/miner/payments" }, { label: "Financing", href: "/miner/financing" }, { label: "Insurance", href: "/miner/insurance" }] },
+  // Payments & Finance: the two engines (buyer revenue & royalties, salary budgets & payroll), then financing and insurance.
+  { tabs: [{ label: "Buyer Revenue & Royalties", href: "/miner/payments" }, { label: "Salary Budgets & Payroll", href: "/miner/payroll" }, { label: "Financing", href: "/miner/financing" }, { label: "Insurance", href: "/miner/insurance" }] },
 ];
 
 /** Tabs over a section's list page, owner only. Site managers and HR reach these pages from their own sidebar. */

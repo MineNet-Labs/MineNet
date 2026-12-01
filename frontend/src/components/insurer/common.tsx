@@ -14,26 +14,50 @@ import {
   IconHome,
   IconInbox,
   IconMapPin,
+  IconReceipt2,
   IconRefresh,
+  IconUsersGroup,
 } from "@tabler/icons-react";
 import { MenuItem, Popover, StatusBadge, toast, type BadgeTone } from "@/components/ui";
 import { confirmAction } from "@/components/ui/Confirm";
-import type { NavItem } from "@/components/layout/Sidebar";
-import { MobileNav } from "@/components/layout/MobileNav";
+import { Sidebar, type NavItem } from "@/components/layout/Sidebar";
+import { TopbarCrumb, iconBtnClass, topbarClass } from "@/components/layout/TopbarCrumb";
 import { noticeIcon } from "@/components/noticeIcon";
 import type { ClaimStatus, PolicyStatus } from "@/lib/data";
 import { insurerAudience } from "@/lib/insurer";
+import { claimableIncidents, coverRequests } from "@/lib/cover";
 import { resetData, update, useStore } from "@/lib/store";
 
 export const insurerNav: NavItem[] = [
   { label: "Overview", href: "/insurer", icon: IconHome },
   { label: "Cover Requests", href: "/insurer/requests", icon: IconInbox },
   { label: "Policies", href: "/insurer/policies", icon: IconFileCertificate },
+  { label: "Insured Roster & Cargo", href: "/insurer/roster", icon: IconUsersGroup },
   { label: "Claims", href: "/insurer/claims", icon: IconAlertTriangle },
   { label: "Clients", href: "/insurer/clients", icon: IconBuildingCommunity },
   { label: "Risk & Exposure", href: "/insurer/risk", icon: IconMapPin },
+  { label: "Premiums & Billing", href: "/insurer/billing", icon: IconReceipt2 },
   { label: "Reports", href: "/insurer/reports", icon: IconChartBar },
 ];
+
+/**
+ * Live counts for the insurer's queues: cover requests (lots to quote and newly
+ * onboarded workers waiting for cover) and claims (filed claims, incidents not yet
+ * assessed, incident claims under review).
+ */
+export function useInsurerBadges(): Record<string, number> {
+  const { state, policies, claims } = useInsurer();
+  const requests = policies.filter((p) => p.status === "Requested").length + coverRequests(state, state.insurerSessionId).length;
+  const assessed = new Set(state.incidentClaims.map((c) => c.incidentId));
+  const toClaim = state.insurerSessionId === "isange" ? claimableIncidents(state).filter((i) => !assessed.has(i.id)).length : 0;
+  const open = claims.filter((c) => c.status === "Filed").length + state.incidentClaims.filter((c) => c.insurerId === state.insurerSessionId && c.status === "Under review").length + toClaim;
+  return { "/insurer/requests": requests, "/insurer/claims": open };
+}
+
+export function InsurerSidebar() {
+  const badges = useInsurerBadges();
+  return <Sidebar items={insurerNav.map((n) => ({ ...n, badge: badges[n.href] }))} home="/insurer" />;
+}
 
 export const policyTone: Record<PolicyStatus, BadgeTone> = { Requested: "blue", Quoted: "pending", Active: "success", Expired: "neutral", Declined: "danger" };
 export const claimTone: Record<ClaimStatus, BadgeTone> = { Filed: "pending", Approved: "success", Rejected: "danger" };
@@ -61,20 +85,20 @@ export function InsurerTopbar() {
   const markRead = (id: string) => update((s) => ({ notices: s.notices.map((n) => (n.id === id ? { ...n, read: true } : n)) }));
 
   return (
-    <header className="relative z-30 flex items-center justify-between gap-3 lg:gap-6">
-      <MobileNav items={insurerNav} home="/insurer" />
-      <div className="min-w-0 pl-2">
-        <p className="truncate font-heading text-lg font-semibold">{me.name}</p>
+    <header className={topbarClass}>
+      <TopbarCrumb nav={insurerNav} home="/insurer" />
+      <div className="ml-auto hidden min-w-0 text-right lg:block">
+        <p className="truncate text-sm font-semibold">{me.name}</p>
         <p className="truncate text-xs text-ink/60">Insurer · {me.regulator} licence {me.licence}</p>
       </div>
-      <div className="flex shrink-0 items-center gap-2 lg:gap-4">
+      <div className="flex shrink-0 items-center gap-2 lg:gap-3">
         <Popover
           align="right"
           panelClass="w-80"
           trigger={(_, toggle) => (
-            <button onClick={toggle} aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} className="relative grid size-12 place-items-center rounded-full bg-white shadow-[0_2px_12px_rgba(17,24,39,0.05)]">
-              <IconBell className="size-5" stroke={2} />
-              {unread > 0 && <span className="absolute top-2 right-2 grid size-4 place-items-center rounded-full bg-danger text-[10px] font-semibold text-white">{unread}</span>}
+            <button onClick={toggle} aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} className={iconBtnClass}>
+              <IconBell className="size-[18px]" stroke={1.9} />
+              {unread > 0 && <span className="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-danger text-[10px] font-semibold text-white">{unread}</span>}
             </button>
           )}
         >
@@ -99,9 +123,9 @@ export function InsurerTopbar() {
           align="right"
           panelClass="w-72"
           trigger={(_, toggle) => (
-            <button onClick={toggle} aria-label="Account menu" className="flex items-center gap-2 rounded-full bg-white py-1.5 pr-3 pl-1.5 shadow-[0_2px_12px_rgba(17,24,39,0.05)]">
-              <span className="grid size-10 place-items-center rounded-full bg-[#0e7490] text-sm font-medium text-white">{me.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>
-              <IconChevronDown className="size-5" />
+            <button onClick={toggle} aria-label="Account menu" className="flex items-center gap-1.5 rounded-full border border-gray-200 bg-white py-1 pr-2.5 pl-1">
+              <span className="grid size-8 place-items-center rounded-full bg-[#1F5B3A] text-xs font-semibold text-white">{me.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>
+              <IconChevronDown className="size-4 text-ink/60" />
             </button>
           )}
         >
