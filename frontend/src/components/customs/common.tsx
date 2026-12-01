@@ -2,10 +2,10 @@
 
 import { useMemo } from "react";
 import { IconBarcode, IconCertificate, IconCoin, IconHome, IconHistory, IconPackageExport, IconPlaneDeparture, IconLicense } from "@tabler/icons-react";
-import { MenuItem, StatusBadge, toast, type BadgeTone } from "@/components/ui";
+import { StatusBadge, type BadgeTone } from "@/components/ui";
 import { Sidebar, type NavItem } from "@/components/layout/Sidebar";
 import { PortalTopbar } from "@/components/layout/PortalTopbar";
-import { update, useStore } from "@/lib/store";
+import { useStore } from "@/lib/store";
 import { CUSTOMS_AUDIENCE, OPEN_STAGES, caseOf, customsMe, stageOf, type Stage } from "@/lib/customs";
 
 export const customsNav: NavItem[] = [
@@ -50,7 +50,7 @@ export function CustomsSidebar() {
 }
 
 export function CustomsTopbar() {
-  const { state, me } = useCustoms();
+  const { me } = useCustoms();
   const badges = useBadges();
   return (
     <PortalTopbar
@@ -61,16 +61,6 @@ export function CustomsTopbar() {
       audience={CUSTOMS_AUDIENCE}
       searchHint="Search declaration, lot, tag or AWB…"
       onSearch={(q) => `/customs/consignments?q=${encodeURIComponent(q)}`}
-      menu={(close) => (
-        <>
-          <p className="px-3 pt-1 pb-1 text-[11px] font-medium tracking-wide text-ink/50 uppercase">Demo: customs officer</p>
-          {state.customsOfficers.map((o) => (
-            <MenuItem key={o.id} active={o.id === me.id} onClick={() => (close(), update(() => ({ customsSessionId: o.id })), toast(`Now signed in as ${o.name}`, "info"))}>
-              {o.name} <span className="text-xs text-ink/50">· {o.station}</span>
-            </MenuItem>
-          ))}
-        </>
-      )}
     />
   );
 }

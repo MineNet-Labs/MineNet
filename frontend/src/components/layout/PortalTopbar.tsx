@@ -1,16 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { IconArrowBackUp, IconBell, IconChevronDown, IconLogout, IconRefresh, IconSearch, IconUmbrella } from "@tabler/icons-react";
-import { useSignOut } from "@/components/wallet/useSignOut";
-import { MenuItem, Popover, toast } from "@/components/ui";
-import { confirmAction } from "@/components/ui/Confirm";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import { IconBell } from "@tabler/icons-react";
+import { AccountMenu } from "@/components/layout/AccountMenu";
+import { Popover } from "@/components/ui";
 import type { NavItem } from "@/components/layout/Sidebar";
-import { TopbarCrumb, iconBtnClass, searchClass, topbarClass } from "@/components/layout/TopbarCrumb";
+import { TopbarCrumb, iconBtnClass, topbarClass } from "@/components/layout/TopbarCrumb";
+import { registerSearch } from "@/components/layout/portalSearch";
 import { noticeIcon } from "@/components/noticeIcon";
-import { resetData, update, useStore } from "@/lib/store";
+import { update, useStore } from "@/lib/store";
+
+const noopSubscribe = () => () => {};
 
 /**
  * Top bar for the partner portals (supply chain, and later the other roles):
@@ -25,6 +26,7 @@ export function PortalTopbar({
   searchHint = "Search (e.g. Lot ID, Site…)",
   onSearch,
   menu,
+  noticeStore = "notices",
 }: {
   nav: NavItem[];
   home: string;
@@ -33,32 +35,29 @@ export function PortalTopbar({
   audience: string;
   searchHint?: string;
   onSearch: (q: string) => string;
-  /** Extra account-menu entries for this portal (e.g. a workspace switch). */
+  /** Extra account-menu entries for this portal (e.g. the trade workspace switch). */
   menu?: (close: () => void) => React.ReactNode;
+  /** Where this portal's notifications live (the admin keeps its own list). */
+  noticeStore?: "notices" | "adminNotices";
 }) {
-  const router = useRouter();
-  const signOut = useSignOut();
-  const [q, setQ] = useState("");
-  const all = useStore((s) => s.notices);
+  // The sidebar's search box is the portal's only search: hand it this portal's search.
+  // Portals pass `onSearch` inline; keep the latest without re-registering on every render.
+  const finder = useRef(onSearch);
+  useEffect(() => {
+    finder.current = onSearch;
+  });
+  useEffect(() => registerSearch(home, { hint: searchHint, find: (q) => finder.current(q) }), [home, searchHint]);
+  const all = useStore((s) => s[noticeStore]);
   const notices = all.filter((n) => n.audience === audience);
-  const unread = notices.filter((n) => !n.read).length;
-  const markRead = (id: string) => update((s) => ({ notices: s.notices.map((n) => (n.id === id ? { ...n, read: true } : n)) }));
-  const initials = name.split(" ").map((w) => w[0]).slice(0, 2).join("");
+  // Saved notices live in the browser: count them only after mount so the server HTML matches.
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const unread = mounted ? notices.filter((n) => !n.read).length : 0;
+  const markRead = (id: string) => update((s) => ({ [noticeStore]: s[noticeStore].map((n) => (n.id === id ? { ...n, read: true } : n)) }));
 
   return (
     <header className={topbarClass}>
       <TopbarCrumb nav={nav} home={home} />
       <div className="flex min-w-0 flex-1 items-center justify-end gap-2 lg:gap-3">
-      <form
-        className={`${searchClass} hidden max-w-[340px] md:flex`}
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (q.trim()) router.push(onSearch(q.trim()));
-        }}
-      >
-        <IconSearch className="size-4 shrink-0 text-ink/45" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={searchHint} aria-label="Search" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-ink/40" />
-      </form>
       <div className="flex shrink-0 items-center gap-2 lg:gap-3">
         <Popover
           align="right"
@@ -83,58 +82,11 @@ export function PortalTopbar({
                 );
               })}
               {notices.length === 0 && <p className="px-3 py-3 text-sm text-ink/60">No notifications.</p>}
-              {unread > 0 && <button onClick={() => (update((s) => ({ notices: s.notices.map((n) => (n.audience === audience ? { ...n, read: true } : n)) })), close())} className="mt-1 block w-full border-t border-gray-100 px-3 pt-2.5 pb-1.5 text-center text-sm font-medium text-accent hover:underline">Mark all as read</button>}
+              {unread > 0 && <button onClick={() => (update((s) => ({ [noticeStore]: s[noticeStore].map((n) => (n.audience === audience ? { ...n, read: true } : n)) })), close())} className="mt-1 block w-full border-t border-gray-100 px-3 pt-2.5 pb-1.5 text-center text-sm font-medium text-accent hover:underline">Mark all as read</button>}
             </>
           )}
         </Popover>
-        <Popover
-          align="right"
-          panelClass="w-72"
-          trigger={(_, toggle) => (
-            <button onClick={toggle} aria-label="Account menu" className="flex items-center gap-1.5 rounded-full border border-gray-200 bg-white py-1 pr-2.5 pl-1">
-              <span className="grid size-8 place-items-center rounded-full bg-[#1F5B3A] text-xs font-semibold text-white">{initials}</span>
-              <IconChevronDown className="size-4 text-ink/60" />
-            </button>
-          )}
-        >
-          {(close) => (
-            <>
-              <div className="px-2 pt-2 pb-2">
-                <p className="font-medium">{name}</p>
-                <p className="text-xs text-ink/60">{role}</p>
-              </div>
-              {menu && <div className="border-t border-gray-100 py-1">{menu(close)}</div>}
-              <div className="border-t border-gray-100 pt-1">
-                <p className="px-3 pt-1 pb-1 text-[11px] font-medium tracking-wide text-ink/50 uppercase">Demo: other portals</p>
-                <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/miner"))}>Miner portal</MenuItem>
-                <MenuItem icon={IconUmbrella} onClick={() => (close(), router.push("/insurer"))}>Insurer portal</MenuItem>
-                {home !== "/supply" && <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/supply"))}>Supply chain portal</MenuItem>}
-                {home !== "/compliance" && <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/compliance"))}>Compliance portal</MenuItem>}
-                {home !== "/customs" && <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/customs"))}>RRA customs portal</MenuItem>}
-                {home !== "/regulator" && <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/regulator"))}>RMB regulator portal</MenuItem>}
-                {home !== "/inspector" && <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/inspector"))}>Site inspector portal</MenuItem>}
-                {home !== "/transporter" && <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/transporter"))}>Transporter portal</MenuItem>}
-                {home !== "/trade" && <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/trade"))}>Trade & Commerce portal</MenuItem>}
-                {home !== "/warehouse" && <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/warehouse"))}>Warehouse portal</MenuItem>}
-                <MenuItem
-                  icon={IconRefresh}
-                  onClick={async () => {
-                    close();
-                    if (await confirmAction({ title: "Reset demo data?", message: "All changes are replaced by the original sample data.", confirmLabel: "Reset", tone: "danger" })) {
-                      resetData();
-                      toast("Demo data reset", "info");
-                    }
-                  }}
-                >
-                  Reset demo data
-                </MenuItem>
-              </div>
-              <div className="border-t border-gray-100 pt-1">
-                <MenuItem icon={IconLogout} danger onClick={() => (close(), signOut())}>Sign out</MenuItem>
-              </div>
-            </>
-          )}
-        </Popover>
+        <AccountMenu name={name} subtitle={role} home={home} extra={menu} />
       </div>
       </div>
     </header>

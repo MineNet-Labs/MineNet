@@ -39,17 +39,18 @@ export type Section =
   | "leave"
   | "incidents"
   | "site-reports"
+  | "jobs"
   | "settings"
   | "support";
 
-const ALL: Section[] = ["", "mining-sites", "mine-shafts", "extraction-records", "mineral-lots", "marketplace", "contracts", "inspections", "workers", "licence", "documents", "payments", "financing", "insurance", "reports", "team", "approvals", "attendance", "payroll", "leave", "incidents", "site-reports", "settings", "support"];
+const ALL: Section[] = ["", "mining-sites", "mine-shafts", "extraction-records", "mineral-lots", "marketplace", "contracts", "inspections", "workers", "licence", "documents", "payments", "financing", "insurance", "reports", "team", "approvals", "attendance", "payroll", "leave", "incidents", "site-reports", "jobs", "settings", "support"];
 
 export const ACCESS: Record<Role, Section[]> = {
   Owner: ALL,
   // Runs the sites day to day: production, lots, inspections, custody and crews.
   "Site manager": ["", "approvals", "mining-sites", "mine-shafts", "extraction-records", "mineral-lots", "inspections", "workers", "attendance", "incidents", "site-reports", "documents", "settings", "support"],
   // People and pay: workers, salaries and their documents.
-  HR: ["", "workers", "attendance", "payroll", "leave", "payments", "documents", "settings", "support"],
+  HR: ["", "workers", "jobs", "attendance", "payroll", "leave", "payments", "documents", "settings", "support"],
 };
 
 export const ROLE_INFO: Record<Role, string> = {
@@ -69,6 +70,8 @@ export const can = {
   registerSites: (r: Role) => r === "Owner",
   manageWorkers: (r: Role) => r === "Owner" || r === "HR" || r === "Site manager",
   recordProduction: (r: Role) => r === "Owner" || r === "Site manager",
+  /** Lots are registered only at the mine site of origin (ITSCI / RMTS): never by HQ. */
+  registerLot: (r: Role) => r === "Site manager",
 };
 
 /** One owner, one HR, and one manager per site; managers are peers and report to the owner. */

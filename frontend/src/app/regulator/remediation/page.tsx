@@ -12,7 +12,7 @@ import { useQueryParam } from "@/lib/useQueryParam";
 /** Corrective and preventive actions: review the company's proof of remediation. */
 export default function RemediationPage() {
   const { state, directives } = useRegulator();
-  const [tab, setTab] = useState("review");
+  const [tab, setTab] = useState("all");
   const [q, setQ] = useState("");
   const [deciding, setDeciding] = useState<{ d: Directive; verify: boolean } | null>(null);
   const [demo, setDemo] = useState<Directive | null>(null);
@@ -32,10 +32,10 @@ export default function RemediationPage() {
         <div className="overflow-x-auto border-b border-gray-200 px-5">
           <Tabs
             items={[
+              { key: "all", label: "All" },
               { key: "review", label: `To review (${count((d) => d.status === "Remediation submitted")})` },
               { key: "open", label: `Awaiting company (${count((d) => d.status === "Open" || d.status === "Fix rejected")})` },
               { key: "closed", label: "Verified" },
-              { key: "all", label: "All" },
             ]}
             value={tab}
             onChange={setTab}

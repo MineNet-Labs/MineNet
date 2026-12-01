@@ -6,12 +6,12 @@ import {
   IconAlertTriangle, IconBox, IconCircleCheck, IconCircleX, IconBuildingWarehouse, IconCalculator, IconCertificate, IconChartBar, IconClipboardCheck, IconFileText,
   IconHome, IconLayoutGrid, IconReceipt, IconShieldCheck, IconTruckDelivery, IconTruckLoading, IconUmbrella, IconUserCheck, IconUsers,
 } from "@tabler/icons-react";
-import { Card, CardTitle, MenuItem, StatusBadge, ViewAll, type BadgeTone } from "@/components/ui";
+import { Card, CardTitle, StatusBadge, ViewAll, type BadgeTone } from "@/components/ui";
 import type { NavItem } from "@/components/layout/Sidebar";
 import { PortalTopbar } from "@/components/layout/PortalTopbar";
 import { useStore } from "@/lib/store";
 import {
-  PERMISSIONS, WH_AUDIENCE, WH_NAME, can, docState, me, runWarehouseRules, viewAs,
+  PERMISSIONS, WH_AUDIENCE, WH_NAME, can, docState, me, runWarehouseRules,
   type CaseStatus, type CountStatus, type InboundStatus, type InvoiceStatus, type ReceiptStatus, type ReleaseStatus, type WhAction, type WhClaimStatus, type WhLotStatus,
 } from "@/lib/warehouse";
 
@@ -54,14 +54,6 @@ export function WarehouseTopbar() {
         if (v.startsWith("DSC")) return `/warehouse/discrepancies?q=${v}`;
         return `/warehouse/stock/${v}`;
       }}
-      menu={(close) => (
-        <>
-          <p className="px-3 pt-1 pb-1 text-[11px] font-medium tracking-wide text-ink/50 uppercase">Demo: view as</p>
-          {s.whStaff.filter((x) => x.active).map((x) => (
-            <MenuItem key={x.id} icon={IconUsers} onClick={() => (close(), viewAs(x.id))}>{x.name} · {x.role}{x.id === s.whMe ? " ✓" : ""}</MenuItem>
-          ))}
-        </>
-      )}
     />
   );
 }

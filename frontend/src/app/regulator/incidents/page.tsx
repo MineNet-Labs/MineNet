@@ -20,7 +20,7 @@ const sevTone = { High: "danger", Medium: "pending", Low: "neutral" } as const;
  */
 export default function IncidentsPage() {
   const { state, incidents } = useRegulator();
-  const [tab, setTab] = useState("open");
+  const [tab, setTab] = useState("all");
   const [q, setQ] = useState("");
   const [enforce, setEnforce] = useState<Incident | null>(null);
   // Opening the page acknowledges the investigations that arrived since the last visit.
@@ -43,7 +43,7 @@ export default function IncidentsPage() {
       </div>
 
       <Card className="pt-5">
-        <div className="border-b border-gray-200 px-5"><Tabs items={[{ key: "open", label: `Open (${open.length})` }, { key: "closed", label: "Received" }, { key: "all", label: "All" }]} value={tab} onChange={setTab} /></div>
+        <div className="border-b border-gray-200 px-5"><Tabs items={[{ key: "all", label: "All" }, { key: "open", label: `Open (${open.length})` }, { key: "closed", label: "Received" }]} value={tab} onChange={setTab} /></div>
         {rows.length === 0 ? <Empty>No incidents here.</Empty> : (
           <ul className="divide-y divide-gray-100">
             {rows.map((i) => {

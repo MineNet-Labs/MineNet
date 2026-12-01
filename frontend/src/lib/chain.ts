@@ -28,7 +28,9 @@ export type Org = {
 export type EventKind =
   | "Registered"
   | "Inspection requested"
+  | "Cleared at site"
   | "Inspected"
+  | "Assayed"
   | "Listed"
   | "Sold"
   | "Escrow locked"

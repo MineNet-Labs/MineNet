@@ -168,6 +168,7 @@ export function listingChecklist(s: AppData, lot: Lot): CheckItem[] {
   const cert = s.docs.some((d) => d.kind === "Certificate" && d.name.includes(lot.id));
   // Only the company's own site inspector verifies a lot for the marketplace.
   const check = [...s.lotChecks].sort((x, y) => y.at - x.at).find((c) => c.lotId === lot.id);
+  const inspection = s.inspections.find((i) => i.lotId === lot.id && i.status !== "Rejected");
   const listed = s.listings.some((l) => l.lotId === lot.id && l.status === "Active");
   return [
     { label: "Organisation validated by RMB", ok: orgCanAct(s), hint: orgCanAct(s) ? `Valid until ${s.org.validatedUntil}` : `Status: ${s.org.status}`, href: "/miner/licence" },
@@ -178,16 +179,24 @@ export function listingChecklist(s: AppData, lot: Lot): CheckItem[] {
       href: "/miner/licence",
     },
     {
-      label: "Cleared by the company inspector",
-      ok: lot.status === "Verified",
+      // SiteOperations.clearLotAtSite: weight, grade and seals checked by the company's own inspector at the site.
+      label: "Cleared at site (company inspector)",
+      ok: lot.status === "Verified" || (!!check && check.status === "Cleared"),
       hint:
-        lot.status === "Verified"
+        lot.status === "Verified" || check?.status === "Cleared"
           ? check ? `Weight, seals and grade cleared (${check.id})` : "Weight, seals and grade cleared"
           : !check ? "Not sent to the company inspector yet"
           : check.status === "Pending" ? `With the inspector for weighing and QC (${check.id})`
           : check.status === "On hold" ? `On an internal quality hold (${check.id}); the auditor decides`
           : `Rejected at QC (${check.id})`,
       href: check ? undefined : `/miner/mineral-lots/${lot.id}`,
+    },
+    {
+      // LotPassport.submitInspection: an independent inspector (never the company's own) makes the lot official.
+      label: "Independent inspection passed",
+      ok: lot.status === "Verified",
+      hint: lot.status === "Verified" ? "Inspected (official)" : inspection ? `Inspection ${inspection.id} is ${inspection.status.toLowerCase()}` : "Request it once the lot is cleared at site",
+      href: inspection ? `/miner/inspections/${inspection.id}` : undefined,
     },
     { label: "Conflict-free certificate uploaded", ok: cert, hint: cert ? "Certificate on file" : `Upload a certificate that names ${lot.id}`, href: `/miner/documents/new?lot=${lot.id}&return=/miner/mineral-lots/${lot.id}` },
     {

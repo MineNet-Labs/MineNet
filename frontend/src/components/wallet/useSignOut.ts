@@ -14,11 +14,11 @@ export function useSignOut() {
   const router = useRouter();
   const { disconnect } = useDisconnect();
   return async () => {
-    const ok = await confirmAction({ title: "Sign out of MineNet?", message: "Your wallet will be disconnected. Connect it again to come back to your workspace.", confirmLabel: "Sign out", tone: "danger" });
+    const ok = await confirmAction({ title: "Disconnect wallet?", message: "You'll leave your workspace. Connect the same wallet again to come back.", confirmLabel: "Disconnect", tone: "danger" });
     if (!ok) return;
     disconnect();
     disconnectWallet();
-    toast("Signed out", "info");
+    toast("Wallet disconnected", "info");
     router.push("/register");
   };
 }

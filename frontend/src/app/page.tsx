@@ -4,7 +4,7 @@ import { BrandLogo } from "@/components/brand/BrandLogo";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import {
   IconArrowRight,
   IconBell,
@@ -37,11 +37,15 @@ import {
   IconUserCheck,
   IconWallet,
   IconChartBar,
+  IconActivity,
+  IconKey,
+  IconUsersGroup,
   type Icon as TablerIcon,
 } from "@tabler/icons-react";
 import { PublicShell } from "@/components/landing/PublicShell";
 import { WalletButton } from "@/components/wallet/ConnectWallet";
 import { getState, useStore } from "@/lib/store";
+import { activityByDay, networkActivity } from "@/lib/admin";
 import { homeFor } from "@/lib/wallet";
 
 /* ------------------------------------------------------------------ theme */
@@ -257,33 +261,43 @@ function Spark({ values, color }: { values: number[]; color: string }) {
   return <svg viewBox="0 0 60 24" className="h-6 w-14" aria-hidden><polyline points={pts} fill="none" stroke={color} strokeWidth="1.8" strokeLinejoin="round" /></svg>;
 }
 
-/** The regulator / admin workspace preview under the hero, from the live demo records. */
+/** The protocol admin workspace preview under the hero, from the live demo records (same data as /admin). */
 function AdminMockup() {
+  // Built from the browser's saved records and today's date: render after mount (the page itself is prerendered).
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  return mounted ? <AdminMockupBody /> : <div className="h-[300px] rounded-t-[18px] border border-b-0 border-gray-200 bg-white sm:h-[360px]" />;
+}
+
+const noopSubscribe = () => () => {};
+
+function AdminMockupBody() {
   const s = useStore((x) => x);
-  const owner = s.members.find((m) => m.role === "Owner")?.name.split(" ")[0] ?? "there";
-  const delivered = s.transfers.filter((t) => t.status === "Delivered" || t.status === "Stored").length;
-  const pending = s.lots.filter((l) => l.status === "Pending").length + s.records.filter((r) => r.status === "Pending").length;
-  const open = s.cases.filter((c) => c.status !== "Resolved" && c.status !== "Closed").length;
-  const kpis: [string, number, string, string][] = [
-    ["Handovers", s.transfers.length + s.records.length, GREEN, "#e6efe8"],
-    ["Completed", delivered + s.records.filter((r) => r.status === "Approved").length, "#2f8f63", "#e7f5ec"],
-    ["Pending", pending, ORANGE, "#fdeee2"],
-    ["Open cases", open, "#dc2626", "#fde8e8"],
+  const admin = s.adminSigners.find((x) => x.id === s.adminSessionId) ?? s.adminSigners[0];
+  const activity = networkActivity(s);
+  const days = activityByDay(activity, 14);
+  const peak = Math.max(1, ...days.map((d) => d.count));
+  const active = s.regulators.filter((r) => r.status === "Active");
+  const kpis: [string, string | number, string, string][] = [
+    ["Regulators", active.length, GREEN, "#e6efe8"],
+    ["Participants", s.participants.length, "#2f8f63", "#e7f5ec"],
+    ["Roles enabled", `${s.roleConfig.filter((c) => c.enabled).length}/${s.roleConfig.length}`, ORANGE, "#fdeee2"],
+    ["Actions (7 d)", days.slice(-7).reduce((n, d) => n + d.count, 0), "#8b7cf6", "#eeecfd"],
   ];
+  const unread = s.adminNotices.filter((n) => !n.read).length;
   return (
     <div className="flex overflow-hidden rounded-t-[18px] border border-b-0 border-gray-200 bg-white text-ink shadow-[0_-10px_60px_rgba(31,91,58,0.15)]">
-      <MockSidebar workspace="Regulator workspace" items={[[IconLayoutDashboard, "Overview"], [IconBox, "Minerals"], [IconPick, "Miners", 9], [IconFileSearch, "Auditors", 3], [IconTemperature, "Inspectors", 5], [IconBell, "Notifications", 4], [IconBuildingBank, "Management"]]} />
+      <MockSidebar workspace="Admin workspace" items={[[IconLayoutDashboard, "Overview"], [IconBuildingBank, "Regulators", active.length], [IconKey, "Roles & Authorities"], [IconUsersGroup, "Participants"], [IconActivity, "Network Activity"], [IconBell, "Notifications", unread]]} />
       <div className="min-w-0 flex-1 bg-[#fbfcfb]">
-        <MockTopbar crumb="Regulator / Overview" />
+        <MockTopbar crumb="Admin / Overview" />
         <div className="p-5">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-[15px] font-bold">Hey there, {owner}!</p>
-              <p className="text-[10px] text-ink/50">Welcome back, here is today&apos;s mineral network.</p>
+              <p className="text-[15px] font-bold">Hey there, {admin?.name.split(" ")[0] ?? "Admin"}!</p>
+              <p className="text-[10px] text-ink/50">Welcome back, here is today&apos;s MineNet network.</p>
             </div>
             <div className="flex gap-1.5 text-[9.5px] font-medium">
               <span className="flex items-center gap-1 rounded-full border border-gray-200 bg-white px-2.5 py-1"><IconDownload className="size-3" /> Download report</span>
-              <span className="rounded-full bg-[#1F5B3A] px-2.5 py-1 text-white">View minerals</span>
+              <span className="rounded-full bg-[#1F5B3A] px-2.5 py-1 text-white">Onboard regulator</span>
               <span className="grid size-6 place-items-center rounded-full border border-gray-200 bg-white"><IconDots className="size-3" /></span>
             </div>
           </div>
@@ -291,14 +305,16 @@ function AdminMockup() {
             {kpis.map(([label, n, c, soft]) => (
               <div key={label} className="rounded-xl border-[1.5px] bg-white p-3 text-center" style={{ borderColor: c }}>
                 <span className="mx-auto grid size-7 place-items-center rounded-lg" style={{ background: soft, color: c }}><IconBox className="size-4" /></span>
-                <p className="mt-2 text-lg leading-none font-bold">{n.toLocaleString()}</p>
+                <p className="mt-2 text-lg leading-none font-bold">{typeof n === "number" ? n.toLocaleString() : n}</p>
                 <p className="mt-1 text-[9.5px] text-ink/55">{label}</p>
               </div>
             ))}
           </div>
           <div className="mt-3 rounded-xl border border-gray-100 bg-white p-3">
-            <p className="flex justify-between text-[10.5px] font-semibold">Network handovers overall <IconDots className="size-3.5 text-ink/40" /></p>
-            <div className="mt-3 h-10 rounded-lg bg-gradient-to-r from-primary-soft via-[#f3f7f4] to-accent-soft" />
+            <p className="flex justify-between text-[10.5px] font-semibold">Network activity overall <IconDots className="size-3.5 text-ink/40" /></p>
+            <div className="mt-3 flex h-10 items-end gap-1">
+              {days.map((d, i) => <span key={d.label} className="flex-1 rounded-sm" style={{ height: `${Math.max(10, (d.count / peak) * 100)}%`, background: i === days.length - 1 ? ORANGE : GREEN, opacity: d.count ? 0.85 : 0.15 }} />)}
+            </div>
           </div>
         </div>
       </div>

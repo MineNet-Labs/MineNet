@@ -19,10 +19,10 @@ import {
   IconShieldHalf,
   IconUserCheck,
 } from "@tabler/icons-react";
-import { MenuItem, StatusBadge, toast, type BadgeTone } from "@/components/ui";
+import { StatusBadge, type BadgeTone } from "@/components/ui";
 import { Sidebar, type NavItem } from "@/components/layout/Sidebar";
 import { PortalTopbar } from "@/components/layout/PortalTopbar";
-import { update, useStore } from "@/lib/store";
+import { useStore } from "@/lib/store";
 import { INSP_AUDIENCE, fmtSla, inspectorMe, isUrgent, slaLeft, shortHash, type AttStatus, type ChainState, type Check, type EscalationStatus, type LotCheckStatus, type SubKind, type SubStatus } from "@/lib/inspector";
 
 /** Core verification queues first, then monitoring & exceptions, then the audit log. */
@@ -87,7 +87,7 @@ export function InspectorSidebar() {
 }
 
 export function InspectorTopbar() {
-  const { state, me } = useInspector();
+  const { me } = useInspector();
   const badges = useBadges();
   return (
     <PortalTopbar
@@ -107,16 +107,6 @@ export function InspectorTopbar() {
         if (v.startsWith("LOG") || v.startsWith("0X")) return `/inspector/history?q=${encodeURIComponent(q)}`;
         return `/inspector/queue?q=${encodeURIComponent(v)}`;
       }}
-      menu={(close) => (
-        <>
-          <p className="px-3 pt-1 pb-1 text-[11px] font-medium tracking-wide text-ink/50 uppercase">Demo: inspector seat</p>
-          {state.inspectors.map((i) => (
-            <MenuItem key={i.id} active={i.id === me.id} onClick={() => (close(), update(() => ({ inspectorSessionId: i.id })), toast(`Now signed in as ${i.name}`, "info"))}>
-              {i.name}
-            </MenuItem>
-          ))}
-        </>
-      )}
     />
   );
 }

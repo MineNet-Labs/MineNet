@@ -9,6 +9,7 @@ import { withConfirm } from "@/components/ui/Confirm";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import {
+  IconFlask,
   IconAlertTriangle,
   IconArrowLeft,
   IconBuildingBank,
@@ -34,6 +35,11 @@ import {
   StatusBadge,
   statusTone,
   toast,
+  Modal,
+  Field,
+  inputClass,
+  SubmitButton,
+  CancelButton,
 } from "@/components/ui";
 import {
   DispatchModal,
@@ -41,7 +47,8 @@ import {
   lotValue,
   releaseEscrow,
 } from "@/components/chain-forms";
-import { fmtKg, fmtNum, type EventKind } from "@/lib/data";
+import { clearedAtSite, fmtKg, fmtNum, lotStageLabel, type EventKind } from "@/lib/data";
+import { recordAssay } from "@/lib/lots";
 import {
   PASSPORT_CONTRACT,
   activeLien,
@@ -62,7 +69,9 @@ import { Split } from "@/components/Split";
 
 const eventColor: Partial<Record<EventKind, string>> = {
   Registered: "bg-[#1F5B3A]",
+  "Cleared at site": "bg-[#2f8f63]",
   Inspected: "bg-[#2563eb]",
+  Assayed: "bg-[#0e7490]",
   Listed: "bg-accent",
   Sold: "bg-accent",
   "Escrow locked": "bg-violet",
@@ -85,7 +94,7 @@ export function LotPassport() {
   const { id } = useParams<{ id: string }>();
   const state = useStore((s) => s);
   const lot = state.lots.find((l) => l.id === id);
-  const [modal, setModal] = useState<"dispatch" | null>(null);
+  const [modal, setModal] = useState<"dispatch" | "assay" | null>(null);
 
   const timeline = useMemo(
     () => (lot ? lotTimeline(state, lot) : []),
@@ -117,6 +126,8 @@ export function LotPassport() {
   const docs = state.docs.filter((d) => d.name.includes(lot.id));
   const inspections = state.inspections.filter((i) => i.lotId === lot.id);
   const qc = openLotCheck(state, lot.id);
+  const cleared = clearedAtSite(state, lot.id);
+  const openExternal = inspections.find((i) => i.status !== "Completed" && i.status !== "Rejected");
   const checklist = listingChecklist(state, lot);
   const ready = checklist.every((c) => c.ok);
   const price = priceGuidance(state, lot.mineral, lot.grade);
@@ -178,7 +189,7 @@ export function LotPassport() {
               <h1 className="flex items-center gap-3">
                 {lot.id}{" "}
                 <StatusBadge tone={statusTone(lot.status)}>
-                  {lot.status}
+                  {lotStageLabel(state, lot)}
                 </StatusBadge>
               </h1>
               <p className="mt-1 text-[17px] text-ink/80">
@@ -190,6 +201,18 @@ export function LotPassport() {
                   {site?.name}
                 </Link>
               </p>
+              {(lot.shaftId || lot.tags?.length) && (
+                <p className="mt-1 text-sm text-ink/60">
+                  {lot.shaftId && <>Shaft: {state.shafts.find((x) => x.id === lot.shaftId)?.name ?? lot.shaftId}</>}
+                  {lot.shaftId && lot.tags?.length ? " · " : ""}
+                  {lot.tags?.length ? <>{lot.tags.length} sealed bag{lot.tags.length === 1 ? "" : "s"}: <span className="font-mono text-xs">{lot.tags.length > 3 ? `${lot.tags.slice(0, 3).join(", ")} +${lot.tags.length - 3}` : lot.tags.join(", ")}</span></> : null}
+                </p>
+              )}
+              {lot.labAssay && (
+                <p className="mt-1 text-sm text-ink/60">
+                  Lab assay: <b className="font-medium text-ink">{lot.labAssay.grade}%</b> · {lot.labAssay.lab} · certificate {lot.labAssay.certificate} ({lot.labAssay.date})
+                </p>
+              )}
               {lot.storage && (
                 <p className="mt-1 text-sm text-ink/60">
                   Storage: {lot.storage.type} · {lot.storage.temperature} · {lot.storage.humidity} humidity
@@ -210,7 +233,16 @@ export function LotPassport() {
               {qc.status === "On hold" ? `Quality hold · ${qc.id}` : `With company inspector · ${qc.id}`}
             </StatusBadge>
           )}
-          {lot.status === "Pending" && !qc && (
+          {lot.status === "Pending" && cleared && (openExternal ? (
+            <StatusBadge tone="pending" icon={IconShieldCheck}>Independent inspection · {openExternal.id}</StatusBadge>
+          ) : me.role === "Owner" ? (
+            <PrimaryButton icon={IconShieldCheck} onClick={() => openForm("inspection", lot.id)}>
+              Request independent inspection
+            </PrimaryButton>
+          ) : (
+            <StatusBadge tone="success" icon={IconShieldCheck}>Cleared at site · HQ requests the inspection</StatusBadge>
+          ))}
+          {lot.status === "Pending" && !qc && !cleared && can.registerLot(me.role) && (
             <PrimaryButton
               icon={IconShieldCheck}
               onClick={() => {
@@ -232,6 +264,13 @@ export function LotPassport() {
               </button>
               {can.finance(me.role) && (
                 <>
+                  <button
+                    disabled={!canAct}
+                    onClick={() => setModal("assay")}
+                    className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-3 text-[15px] hover:bg-page disabled:opacity-50"
+                  >
+                    <IconFlask className="size-5" /> Lab assay
+                  </button>
                   <button
                     disabled={!canAct}
                     onClick={() =>
@@ -750,6 +789,32 @@ export function LotPassport() {
 
       {modal === "dispatch" && (
         <DispatchModal lot={lot} onClose={() => setModal(null)} />
+      )}
+      {modal === "assay" && (
+        <Modal
+          title={`Lab assay · ${lot.id}`}
+          subtitle="Anchors the laboratory certificate on the lot's passport. The inspected grade stays as the independent inspector attested it; the lab result is shown beside it."
+          width={520}
+          onClose={() => setModal(null)}
+          footer={<><CancelButton onClick={() => setModal(null)} /><SubmitButton form="assay-form">Anchor certificate</SubmitButton></>}
+        >
+          <form
+            id="assay-form"
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const v = Object.fromEntries(new FormData(e.currentTarget).entries()) as Record<string, string>;
+              const res = recordAssay(lot.id, Number(v.grade), v.lab, v.cert, me.name);
+              if (!res.ok) return toast(res.error ?? "Could not record", "error");
+              toast(`${lot.id}: lab certificate anchored (${v.grade}%)`);
+              setModal(null);
+            }}
+          >
+            <Field label="Lab grade (%)" hint={`Inspected grade: ${lot.grade}%.`}><input name="grade" type="number" step="0.01" min={0} max={100} required defaultValue={lot.grade} className={inputClass} /></Field>
+            <Field label="Laboratory"><input name="lab" required placeholder="e.g. RMB Laboratory, Kigali" className={inputClass} /></Field>
+            <Field label="Certificate number"><input name="cert" required placeholder="e.g. ASY-2026-0512" className={inputClass} /></Field>
+          </form>
+        </Modal>
       )}
       <p className="pl-2 text-xs text-ink/50">
         Origin: {siteName(state, lot.siteId)} · licence {site?.licence}

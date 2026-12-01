@@ -39,7 +39,7 @@ import { firstName,
 } from "@/components/ui";
 import { Donut,  LiveBadge, MineralBars } from "@/components/ui/charts";
 import { CreateLotModal } from "@/components/forms";
-import { fmtKg } from "@/lib/data";
+import { clearedAtSite, fmtKg, lotStageLabel } from "@/lib/data";
 import { siteName, useStore, useMe } from "@/lib/store";
 import { Split } from "@/components/Split";
 
@@ -63,7 +63,7 @@ function OwnerOverview() {
         actions={
           <>
             <DateRange />
-            {can.recordProduction(me.role) && <PrimaryButton icon={IconPlus} onClick={() => setOpen(true)}>Register Mineral Lot</PrimaryButton>}
+            {can.registerLot(me.role) && <PrimaryButton icon={IconPlus} onClick={() => setOpen(true)}>Register Lot at Site</PrimaryButton>}
           </>
         }
       />
@@ -134,7 +134,8 @@ function OwnerOverview() {
                   <tr>{["Lot ID", "Mineral", "Site", "Weight", "Status", "Date"].map((h) => <th key={h} className="px-3 py-3 font-medium">{h}</th>)}</tr>
                 </thead>
                 <tbody>
-                  {lots.slice(0, 8).map((l) => (
+                  {/* HQ sees lots once the company inspector has cleared them; site teams see their own. */}
+                  {lots.filter((l) => me.role !== "Owner" || l.status === "Verified" || (l.status === "Pending" && clearedAtSite(state, l.id))).slice(0, 8).map((l) => (
                     <tr key={l.id} className="border-b border-gray-100 last:border-0">
                       <td className="px-3 py-3">
                         <Link href={`/miner/mineral-lots?q=${l.id}`} className="hover:text-[#1F5B3A] hover:underline">{l.id}</Link>
@@ -144,7 +145,7 @@ function OwnerOverview() {
                         <Link href={`/miner/mining-sites/${l.siteId}`} className="hover:text-[#1F5B3A] hover:underline">{siteName(state, l.siteId)}</Link>
                       </td>
                       <td className="px-3">{fmtKg(l.quantityKg)}</td>
-                      <td className="px-3"><StatusBadge tone={statusTone(l.status)}>{l.status}</StatusBadge></td>
+                      <td className="px-3"><StatusBadge tone={statusTone(l.status)}>{lotStageLabel(state, l)}</StatusBadge></td>
                       <td className="px-3">{l.created}</td>
                     </tr>
                   ))}

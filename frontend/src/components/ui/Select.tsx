@@ -35,6 +35,7 @@ export function Select({
   disabled,
   className = "",
   children,
+  size = "md",
   "aria-label": ariaLabel,
 }: {
   name?: string;
@@ -45,6 +46,8 @@ export function Select({
   disabled?: boolean;
   className?: string;
   children: React.ReactNode;
+  /** "sm": a compact pill for filter bars and table cells; "md": a form field; "bare": a borderless cell inside a grouped field. */
+  size?: "md" | "sm" | "bare";
   "aria-label"?: string;
 }) {
   const options = readOptions(children);
@@ -130,8 +133,8 @@ export function Select({
         aria-expanded={open}
         aria-controls={listId}
         aria-label={ariaLabel ?? placeholder?.label}
-        className={`flex h-11 w-full items-center justify-between gap-2 rounded-xl border bg-white px-4 text-left text-[15px] outline-none disabled:opacity-50 ${
-          open ? "border-[#1F5B3A] ring-2 ring-[#1F5B3A]/10" : "border-gray-200 hover:border-gray-300"
+        className={`flex w-full items-center justify-between gap-2 border bg-white text-left outline-none disabled:opacity-50 ${size === "sm" ? "h-10 rounded-full px-3.5 text-sm" : size === "bare" ? "h-12 rounded-none border-transparent bg-transparent px-3.5 text-[15px]" : "h-11 rounded-xl px-4 text-[15px]"} ${
+          size === "bare" ? "" : open ? "border-[#1F5B3A] ring-2 ring-[#1F5B3A]/10" : "border-gray-200 hover:border-gray-300"
         } ${className.replace(/\b(h-\d+|w-full|rounded-\S+|border-gray-\d+|bg-white|px-\d+|pr-\d+|text-\[15px\])\b/g, "")}`}
       >
         <span className={`truncate ${isPlaceholder ? "text-gray-400" : ""}`}>{shown}</span>
@@ -151,7 +154,7 @@ export function Select({
         <ul
           id={listId}
           role="listbox"
-          className={`absolute right-0 left-0 z-50 ${up ? "bottom-full mb-1.5" : "top-full mt-1.5"} rounded-2xl border border-gray-100 bg-white p-1.5 shadow-[0_12px_32px_rgba(17,24,39,0.14)]`}
+          className={`absolute left-0 z-50 ${size === "sm" ? "w-max max-w-[320px] min-w-full" : "right-0"} ${up ? "bottom-full mb-1.5" : "top-full mt-1.5"} rounded-2xl border border-gray-100 bg-white p-1.5 shadow-[0_12px_32px_rgba(17,24,39,0.14)]`}
         >
           {choices.map((o, i) => {
             const sel = o.value === current;

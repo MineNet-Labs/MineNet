@@ -17,6 +17,7 @@ import { coverSeed } from "./coverData";
 import { hqSeed } from "./hqData";
 import { signatureSeed } from "./signatureData";
 import { warehouseSeed } from "./warehouseData";
+import { adminSeed } from "./adminData";
 export * from "./people";
 export * from "./chain";
 
@@ -35,7 +36,19 @@ export type Site = {
   licence: string;
   licenceExpiry: string;
   manager: string;
+  /**
+   * Conflict-risk classification from the last joint validation mission (ICGLR / OECD; MineSiteRegistry.validateSite).
+   * Only a Green or Yellow site within its term may produce lots; Yellow must fix the findings by `validUntil`.
+   */
+  validation?: SiteValidation;
 };
+
+export type ValidationStatus = "Green" | "Yellow" | "Red";
+export type SiteValidation = { status: ValidationStatus; validUntil: string; report: string; by: string; on: string; findings?: string };
+
+/** Whether a site holds a current Green or Yellow validation (MineSiteRegistry.isValidated). */
+export const isValidated = (site: { validation?: SiteValidation }, now = Date.now()) =>
+  !!site.validation && site.validation.status !== "Red" && Date.parse(site.validation.validUntil) > now;
 
 export type ShaftStatus = "Operational" | "Maintenance" | "Closed";
 export type Shaft = {
@@ -75,7 +88,30 @@ export type Lot = {
   status: LotStatus;
   created: string;
   storage?: LotStorage;
+  /** Shaft / tunnel of origin, recorded by the site team at registration. */
+  shaftId?: string;
+  /** ITSCI / RMTS bag tag serials scanned at the mine site, one per sealed bag. */
+  tags?: string[];
+  /**
+   * HQ's final laboratory assay. Anchored as a document on the passport (anchorDocument): it never changes
+   * `grade`, which on-chain is the owner's declaration attested by the independent inspector.
+   */
+  labAssay?: { grade: number; lab: string; certificate: string; date: string };
 };
+
+/**
+ * What each status means in the site → inspector → HQ flow. Lots are registered
+ * at the mine site only; the company's inspector makes them official; HQ then
+ * sees and sells them.
+ */
+export const LOT_STATUS_LABEL: Record<LotStatus, string> = { Pending: "Registered at site", Verified: "Inspected (official)", Rejected: "Rejected" };
+
+/** Passed the company inspector's QC at the site (SiteOperations.clearLotAtSite): the owner may request the independent inspection. */
+export const clearedAtSite = (s: { lotChecks: { lotId: string; status: string }[] }, lotId: string) => s.lotChecks.some((c) => c.lotId === lotId && c.status === "Cleared");
+
+/** Status words for a lot, including the "cleared at site, waiting for the independent inspection" step. */
+export const lotStageLabel = (s: { lotChecks: { lotId: string; status: string }[] }, lot: { id: string; status: LotStatus }) =>
+  lot.status === "Pending" && clearedAtSite(s, lot.id) ? "Cleared at site" : LOT_STATUS_LABEL[lot.status];
 
 export type RecordStatus = "Approved" | "Pending" | "Rejected";
 export type ExtractionRecord = {
@@ -199,14 +235,14 @@ export const WORK_CATEGORIES = ["Miner", "Loader", "Sorter", "Mineral Sorter", "
 
 export const seed = {
   sites: [
-    { id: "kigali", name: "Kigali Gold Mine", district: "Gasabo", location: "Kigali City", lat: -1.89, lng: 30.11, status: "Active", areaHa: 32.5, lastActivity: "Jun 28, 2025", minerals: ["Gold"], licence: "ML-2025-081", licenceExpiry: "Mar 14, 2027", manager: "Olivier Nsengiyumva" },
-    { id: "ruhango", name: "Ruhango Mine", district: "Ruhango", location: "Ruhango", lat: -2.23, lng: 29.78, status: "Active", areaHa: 28.0, lastActivity: "Jun 27, 2025", minerals: ["Gold", "Cassiterite"], licence: "ML-2025-082", licenceExpiry: "Jan 30, 2027", manager: "Claude Mugisha" },
-    { id: "nyabihu", name: "Nyabihu Mine", district: "Nyabihu", location: "Nyabihu", lat: -1.65, lng: 29.51, status: "Active", areaHa: 24.7, lastActivity: "Jun 26, 2025", minerals: ["Tantalum", "Coltan"], licence: "ML-2025-083", licenceExpiry: "Nov 02, 2026", manager: "Grace Mukeshimana" },
-    { id: "musanze", name: "Musanze Mine", district: "Musanze", location: "Musanze", lat: -1.5, lng: 29.63, status: "Active", areaHa: 26.1, lastActivity: "Jun 25, 2025", minerals: ["Coltan", "Cassiterite"], licence: "ML-2025-087", licenceExpiry: "Sep 05, 2025", manager: "Eric Nshimiyimana" },
+    { id: "kigali", name: "Kigali Gold Mine", district: "Gasabo", location: "Kigali City", lat: -1.89, lng: 30.11, status: "Active", areaHa: 32.5, lastActivity: "Jun 28, 2025", minerals: ["Gold"], licence: "ML-2025-081", licenceExpiry: "Mar 14, 2027", manager: "Olivier Nsengiyumva", validation: { status: "Green", validUntil: "Jun 30, 2027", report: "JVM-2025-031", by: "RMB / ICGLR joint mission", on: "Jun 30, 2025" } },
+    { id: "ruhango", name: "Ruhango Mine", district: "Ruhango", location: "Ruhango", lat: -2.23, lng: 29.78, status: "Active", areaHa: 28.0, lastActivity: "Jun 27, 2025", minerals: ["Gold", "Cassiterite"], licence: "ML-2025-082", licenceExpiry: "Jan 30, 2027", manager: "Claude Mugisha", validation: { status: "Green", validUntil: "Mar 31, 2027", report: "JVM-2025-019", by: "RMB / ICGLR joint mission", on: "Mar 31, 2025" } },
+    { id: "nyabihu", name: "Nyabihu Mine", district: "Nyabihu", location: "Nyabihu", lat: -1.65, lng: 29.51, status: "Active", areaHa: 24.7, lastActivity: "Jun 26, 2025", minerals: ["Tantalum", "Coltan"], licence: "ML-2025-083", licenceExpiry: "Nov 02, 2026", manager: "Grace Mukeshimana", validation: { status: "Yellow", validUntil: "Feb 28, 2027", report: "JVM-2026-044", by: "RMB / ICGLR joint mission", on: "Aug 28, 2026", findings: "Two workers without PPE records; no grievance mechanism posted at the site office." } },
+    { id: "musanze", name: "Musanze Mine", district: "Musanze", location: "Musanze", lat: -1.5, lng: 29.63, status: "Active", areaHa: 26.1, lastActivity: "Jun 25, 2025", minerals: ["Coltan", "Cassiterite"], licence: "ML-2025-087", licenceExpiry: "Sep 05, 2025", manager: "Eric Nshimiyimana", validation: { status: "Green", validUntil: "Apr 30, 2027", report: "JVM-2025-022", by: "RMB / ICGLR joint mission", on: "Apr 30, 2025" } },
     { id: "rubavu", name: "Coltan Site", district: "Rubavu", location: "Rubavu", lat: -1.68, lng: 29.36, status: "Inactive", areaHa: 18.3, lastActivity: "Jun 20, 2025", minerals: ["Coltan"], licence: "ML-2024-061", licenceExpiry: "Dec 18, 2025", manager: "Samuel Nkurunziza" },
-    { id: "gatumba", name: "Gatumba Mine", district: "Ngororero", location: "Rusizi", lat: -1.86, lng: 29.6, status: "Active", areaHa: 20.0, lastActivity: "Jun 18, 2025", minerals: ["Cassiterite", "Wolframite"], licence: "ML-2025-090", licenceExpiry: "Jun 21, 2027", manager: "Diane Uwamahoro" },
-    { id: "kamonyi", name: "Kamonyi Shaft", district: "Kamonyi", location: "Kamonyi", lat: -2.0, lng: 29.9, status: "Active", areaHa: 12.4, lastActivity: "Jun 16, 2025", minerals: ["Gold"], licence: "ML-2025-091", licenceExpiry: "Feb 11, 2027", manager: "Patrick Habimana" },
-    { id: "rulindo", name: "Rutongo Mine", district: "Rulindo", location: "Rulindo", lat: -1.8, lng: 30.05, status: "Active", areaHa: 9.8, lastActivity: "Jun 12, 2025", minerals: ["Cassiterite"], licence: "ML-2025-093", licenceExpiry: "Aug 09, 2027", manager: "Aline Mukamana" },
+    { id: "gatumba", name: "Gatumba Mine", district: "Ngororero", location: "Rusizi", lat: -1.86, lng: 29.6, status: "Active", areaHa: 20.0, lastActivity: "Jun 18, 2025", minerals: ["Cassiterite", "Wolframite"], licence: "ML-2025-090", licenceExpiry: "Jun 21, 2027", manager: "Diane Uwamahoro", validation: { status: "Green", validUntil: "Sep 30, 2027", report: "JVM-2025-040", by: "RMB / ICGLR joint mission", on: "Sep 30, 2025" } },
+    { id: "kamonyi", name: "Kamonyi Shaft", district: "Kamonyi", location: "Kamonyi", lat: -2.0, lng: 29.9, status: "Active", areaHa: 12.4, lastActivity: "Jun 16, 2025", minerals: ["Gold"], licence: "ML-2025-091", licenceExpiry: "Feb 11, 2027", manager: "Patrick Habimana", validation: { status: "Green", validUntil: "May 31, 2027", report: "JVM-2025-027", by: "RMB / ICGLR joint mission", on: "May 31, 2025" } },
+    { id: "rulindo", name: "Rutongo Mine", district: "Rulindo", location: "Rulindo", lat: -1.8, lng: 30.05, status: "Active", areaHa: 9.8, lastActivity: "Jun 12, 2025", minerals: ["Cassiterite"], licence: "ML-2025-093", licenceExpiry: "Aug 09, 2027", manager: "Aline Mukamana", validation: { status: "Green", validUntil: "Jul 31, 2027", report: "JVM-2025-035", by: "RMB / ICGLR joint mission", on: "Jul 31, 2025" } },
     { id: "rusizi", name: "Rusizi Site", district: "Rusizi", location: "Rusizi", lat: -2.48, lng: 28.93, status: "Active", areaHa: 7.6, lastActivity: "Jun 10, 2025", minerals: ["Gold"], licence: "ML-2025-095", licenceExpiry: "Oct 30, 2027", manager: "Clarisse Ingabire" },
     { id: "nyamasheke", name: "Nyamasheke Site", district: "Nyamasheke", location: "Nyamasheke", lat: -2.32, lng: 29.13, status: "Inactive", areaHa: 5.1, lastActivity: "May 29, 2025", minerals: ["Wolframite"], licence: "ML-2024-058", licenceExpiry: "Jul 01, 2026", manager: "Innocent Hakizimana" },
   ] as Site[],
@@ -398,6 +434,8 @@ export const seed = {
   ...hqSeed,
 
   ...signatureSeed,
+
+  ...adminSeed,
   declarations: [...customsDeclarations, ...supplySeed.declarations],
   shiftReports: [...inspectorShiftReports, ...peopleSeed.shiftReports],
 

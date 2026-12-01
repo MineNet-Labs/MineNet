@@ -13,6 +13,21 @@ export type RoleRequest = { address: string; role: PortalRole; org: string; emai
   files?: { doc: string; name: string; size: number }[];
   /** Set once the approved wallet has been sent into its portal. */
   welcomed?: boolean;
+  /** What the applicant filled in on the registration form. */
+  details?: RegistrationDetails;
+};
+
+export type RegistrationDetails = {
+  orgType: string;
+  regNo: string;
+  country: string;
+  city: string;
+  address: string;
+  contactName: string;
+  contactTitle: string;
+  phone: string;
+  licenceNo?: string;
+  licenceExpiry?: string;
 };
 
 export type Funding = { id: string; amount: number; date: string; tx: string; source: "Wallet" | "Mobile banking" };
@@ -46,4 +61,5 @@ export const workerWallet = (workerId: string) => {
   for (const c of workerId) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return `0x${h.toString(16).padStart(8, "0")}${"a1b2c3d4e5f6".repeat(3)}`.slice(0, 42);
 };
-export const short = (a: string) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : "");
+/** Short wallet address as wallets show it, e.g. "0x0d…5d38". */
+export const short = (a: string) => (a ? `${a.slice(0, 4)}…${a.slice(-4)}` : "");

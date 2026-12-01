@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { openForm } from "@/components/FormHost";
 import { useMemo, useState } from "react";
+import { can } from "@/lib/roles";
 import {
   IconArrowLeft,
   IconBox,
@@ -32,8 +33,8 @@ import {
 } from "@/components/ui";
 import { RwandaMap } from "@/components/ui/RwandaMap";
 import { AddShaftModal, AddWorkerModal, CreateLotModal, NewRecordModal } from "@/components/forms";
-import { fmtKg, fmtNum } from "@/lib/data";
-import { useStore } from "@/lib/store";
+import { fmtKg, fmtNum, isValidated } from "@/lib/data";
+import { useStore, useMe } from "@/lib/store";
 import { rateFor } from "@/lib/people";
 import { workerPremium } from "@/lib/cover";
 
@@ -63,6 +64,7 @@ export function SiteDetail() {
   const shafts = useMemo(() => allShafts.filter((x) => x.siteId === id), [allShafts, id]);
   const workers = useMemo(() => allWorkers.filter((x) => x.siteId === id), [allWorkers, id]);
   const lots = useMemo(() => allLots.filter((x) => x.siteId === id), [allLots, id]);
+  const me = useMe();
   const records = useMemo(() => allRecords.filter((x) => x.siteId === id), [allRecords, id]);
   const docs = useMemo(() => allDocs.filter((x) => x.siteId === id), [allDocs, id]);
 
@@ -128,6 +130,9 @@ export function SiteDetail() {
               <div className="flex items-center gap-3">
                 <h1>{site.name}</h1>
                 <StatusBadge tone={site.status === "Active" ? "success" : "pending"}>{site.status}</StatusBadge>
+                <StatusBadge tone={!isValidated(site) ? "danger" : site.validation?.status === "Yellow" ? "pending" : "success"}>
+                  {site.validation ? `${site.validation.status} validation${isValidated(site) ? ` · until ${site.validation.validUntil}` : site.validation.status === "Red" ? "" : " · lapsed"}` : "Not validated"}
+                </StatusBadge>
               </div>
               <p className="mt-1 flex items-center gap-2 text-[17px] text-ink/80">
                 <IconMapPin className="size-5" /> {site.district} District · {site.minerals.join(", ")}
@@ -178,7 +183,8 @@ export function SiteDetail() {
                 </button>
               ))}
             </div>
-            {addModal && (
+            {/* Lots are registered by the site team only (ITSCI / RMTS), never from HQ. */}
+            {addModal && (addModal !== "lot" || can.registerLot(me.role)) && (
               <button onClick={() => (addModal === "document" ? openForm("document", undefined, site.id) : setModal(addModal))} className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-gray-200 px-4 py-2 text-sm hover:bg-page">
                 <IconPlus className="size-4" /> {addLabel}
               </button>

@@ -115,7 +115,7 @@ export type IncidentReview = { incidentId: string; rootCause?: string; medical?:
 /** Records the company anchored on-chain. `payload` is what their database shows today. */
 export type Anchor = { id: string; kind: "Production total" | "Tag transfer" | "Safety log"; ref: string; siteId: string; payload: string; anchoredHash: string; at: number };
 
-export type RmbAction = "Inspection filed" | "Report published" | "Recommendation" | "Recommendation rejected" | "Directive" | "Fine" | "Suspension" | "Suspension lifted" | "Fix rejected" | "Quarantine" | "Quarantine lifted" | "Reactivation approved" | "Reactivation rejected" | "Incident closed" | "Ledger verified";
+export type RmbAction = "Inspection filed" | "Report published" | "Recommendation" | "Recommendation rejected" | "Directive" | "Fine" | "Suspension" | "Suspension lifted" | "Fix rejected" | "Quarantine" | "Quarantine lifted" | "Reactivation approved" | "Reactivation rejected" | "Incident closed" | "Ledger verified" | "Site validated";
 export type RmbLog = { id: string; at: number; action: RmbAction; ref: string; siteId: string; by: string; note: string; txHash: string };
 
 /* --------------------------------------------------------------- constants */

@@ -371,7 +371,9 @@ export const driverCompliance = (d: AppData["drivers"][number], nowMs: number) =
 /** The agreement a trip was hauled under: matched on the pickup site. */
 export function contractFor(s: AppData, t: Trip) {
   const site = t.pickup.name.split(" ")[0].toLowerCase();
-  return s.haulContracts.find((c) => c.from.toLowerCase().includes(site)) ?? s.haulContracts[0];
+  // Only agreements in force: drafts and unaccepted proposals don't bill trips.
+  const signed = s.haulContracts.filter((c) => !c.status);
+  return signed.find((c) => c.from.toLowerCase().includes(site)) ?? signed[0];
 }
 
 export type HaulInvoice = { id: string; tripId: string; waybill: string; contractId: string; route: string; tons: number; rateRwf: number; amountRwf: number; deliveredAt: number; dueAt: number; podId: string; podTx: string; status: "Paid" | "Pending" | "Overdue"; paidOn?: string; reference?: string };

@@ -12,18 +12,18 @@ import { EXIT_POINTS, customsChecks, resolveHold } from "@/lib/customs";
 import { useQueryParam } from "@/lib/useQueryParam";
 
 const TABS = [
+  { key: "all", label: "All" },
   { key: "queue", label: "To review" },
   { key: "held", label: "Held / inspection" },
   { key: "docs", label: "Documents requested" },
   { key: "done", label: "Cleared & exported" },
-  { key: "all", label: "All" },
 ];
 const inTab = (tab: string, stage: string) =>
   tab === "all" || (tab === "queue" ? stage === "New" || stage === "Under review" : tab === "held" ? ["Physical inspection", "On hold", "Seized"].includes(stage) : tab === "docs" ? stage === "Documents requested" : stage === "Cleared" || stage === "Exported");
 
 export default function ConsignmentsPage() {
   const { state, rows } = useCustoms();
-  const [tab, setTab] = useState("queue");
+  const [tab, setTab] = useState("all");
   const [exit, setExit] = useState("");
   const [q, setQ] = useState("");
   const router = useRouter();

@@ -2,7 +2,7 @@
 
 import { ConnectButton, useConnectModal } from "@rainbow-me/rainbowkit";
 import { useEffect, useRef } from "react";
-import { IconChevronDown, IconWallet } from "@tabler/icons-react";
+import { IconWallet } from "@tabler/icons-react";
 import { useStore } from "@/lib/store";
 
 /**
@@ -33,7 +33,7 @@ export function ConnectWalletModal({ onClose, onConnected }: { onClose: () => vo
   return null;
 }
 
-/** "Connect wallet" button, or the connected account (RainbowKit's account menu). */
+/** "Connect wallet" button, or the connected address and balance (opens RainbowKit's account menu). */
 export function WalletButton({ onConnected, className = "" }: { onConnected?: (address: string) => void; className?: string }) {
   const address = useStore((s) => s.walletAddress);
   const before = useRef(address);
@@ -58,9 +58,11 @@ export function WalletButton({ onConnected, className = "" }: { onConnected?: (a
               Switch network
             </button>
           );
+        // Address and balance only, e.g. "0x0d…5d38 (0.122 ETH)": no network chip.
         return (
-          <button onClick={openAccountModal} className={`inline-flex items-center gap-2 rounded-full border border-[#1F5B3A]/30 bg-white px-4 py-2.5 text-sm font-medium text-[#1F5B3A] ${className}`}>
-            <i className="size-2 rounded-full bg-[#1F5B3A]" /> {account.displayName} <IconChevronDown className="size-4" />
+          <button onClick={openAccountModal} aria-label="Wallet account" className={`inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink shadow-sm hover:bg-page ${className}`}>
+            <span className="font-mono tracking-tight">{account.displayName}</span>
+            {account.displayBalance && <span className="font-medium text-ink/60">({account.displayBalance})</span>}
           </button>
         );
       }}
