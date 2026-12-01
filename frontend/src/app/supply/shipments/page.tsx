@@ -63,7 +63,7 @@ export default function ShipmentsPage() {
               }}
               className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 px-4 py-2 text-sm hover:bg-page"
             >
-              <IconDownload className="size-4" /> Export
+              <IconDownload className="size-4" /> Export Shipments
             </button>
           </div>
         </div>

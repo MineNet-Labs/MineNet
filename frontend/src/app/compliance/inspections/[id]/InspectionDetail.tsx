@@ -29,7 +29,7 @@ export function InspectionDetail() {
   const s = useStore((x) => x);
   const i = s.coInspections.find((x) => x.id === id);
   const [recording, setRecording] = useState(false);
-  if (!i) return <NotFound what="Inspection" id={id} back="/compliance/inspections" backLabel="Inspection Queue" />;
+  if (!i) return <NotFound what="Inspection" id={id} back="/compliance/inspections" backLabel="Auditor Queue" />;
   const f = s.facilities.find((x) => x.id === i.facilityId);
   const pdf = () =>
     downloadFile(`${i.id}-report.txt`, [`INSPECTION REPORT ${i.id}`, "", `Type: ${i.type}`, `Facility: ${facilityName(s, i.facilityId)} (${f?.location ?? ""})`, `Operator: ${f?.operator ?? "—"} · licence ${f?.licence ?? "—"}`, `Inspector: ${i.inspector}`, `Date: ${i.completed ?? i.due} ${i.time}`, `Result: ${i.result ?? "Not recorded"}`, "", "CHECKLIST", ...(CHECKLIST[i.type] ?? []).map((c) => `  [${i.result === "Pass" ? "x" : " "}] ${c}`), "", "FINDINGS", `  ${i.findings ?? "—"}`].join("\n"));
@@ -38,17 +38,17 @@ export function InspectionDetail() {
     <>
       <DetailHeader
         back="/compliance/inspections"
-        backLabel="Inspection Queue"
+        backLabel="Auditor Queue"
         title={i.id}
         badge={<StatusBadge tone={inspTone[i.status]}>{i.status}</StatusBadge>}
         subtitle={`${i.type} · ${facilityName(s, i.facilityId)}`}
         actions={
           <>
             {i.status === "Completed" ? (
-              <button onClick={() => (pdf(), toast("Inspection report downloaded"))} className="inline-flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-5 py-3 text-[15px] hover:bg-page"><IconDownload className="size-5" /> Download report</button>
+              <button onClick={() => (pdf(), toast("Inspection report downloaded"))} className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-5 py-3 text-[15px] hover:bg-page"><IconDownload className="size-5" /> Download report</button>
             ) : (
               <>
-                {i.status !== "In Progress" && <button onClick={() => (setInspection(i, { status: "In Progress" }, `Inspection ${i.id} started`), toast(`${i.id} started`))} className="inline-flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-5 py-3 text-[15px] hover:bg-page"><IconPlayerPlay className="size-5" /> Start inspection</button>}
+                {i.status !== "In Progress" && <button onClick={() => (setInspection(i, { status: "In Progress" }, `Inspection ${i.id} started`), toast(`${i.id} started`))} className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-5 py-3 text-[15px] hover:bg-page"><IconPlayerPlay className="size-5" /> Start inspection</button>}
                 <PrimaryButton icon={IconShieldCheck} onClick={() => setRecording(true)}>Record result</PrimaryButton>
               </>
             )}

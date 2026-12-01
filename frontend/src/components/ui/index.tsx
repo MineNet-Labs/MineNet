@@ -104,7 +104,7 @@ export function StatCard({
   const dClass = deltaClass ?? (deltaDir === "down" ? "text-accent" : "text-[#1F5B3A]");
   // KPI tile from the landing-page previews: tone-coloured outline, tinted icon square.
   return (
-    <section className="min-w-0 overflow-hidden rounded-2xl border-[1.5px] bg-white p-4 lg:p-5" style={{ borderColor: t.line }}>
+    <section className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border-[1.5px] bg-white p-4 lg:p-5" style={{ borderColor: t.line }}>
       <div className="flex items-start justify-between gap-3">
         <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${t.chip}`}>
           <Icon className={`size-5 ${t.icon}`} strokeWidth={1.9} />
@@ -113,12 +113,12 @@ export function StatCard({
           <Sparkline values={spark} color={toneStyles[sparkTone ?? tone].line} width={72} height={36} />
         </div>
       </div>
-      <p className="mt-3 font-heading text-[26px] leading-none font-bold text-ink">{value}</p>
+      <p className="mt-3 font-heading text-[26px] leading-none font-bold whitespace-nowrap text-ink">{value}</p>
       <p className="mt-1.5 text-sm leading-snug text-ink/55">{label}</p>
       {delta !== undefined && (
-        <p className={`mt-2 flex flex-wrap items-center gap-x-1 text-xs ${dClass}`}>
-          {deltaDir !== "none" && <Arrow className="size-3.5" strokeWidth={2.5} />}
-          <span>{delta}</span>
+        <p className={`mt-auto flex flex-wrap items-center gap-x-1 pt-2 text-xs ${dClass}`}>
+          {deltaDir !== "none" && <Arrow className="size-3.5 shrink-0" strokeWidth={2.5} />}
+          {delta && <span>{delta}</span>}
           <span className="text-ink/50">{note}</span>
         </p>
       )}

@@ -15,7 +15,7 @@ import { facilityName, setInspection, type CoInspection } from "@/lib/compliance
 import { Split } from "@/components/Split";
 
 const TABS = [
-  { key: "Inspection Queue", icon: IconClipboardCheck },
+  { key: "Auditor Queue", icon: IconClipboardCheck },
   { key: "Completed", icon: IconCircleCheck },
   { key: "Calendar", icon: IconCalendar },
   { key: "Reports", icon: IconChartBar },
@@ -26,7 +26,7 @@ export default function InspectionQueuePage() {
   const q = useSearchParams();
   const s = useStore((x) => x);
   const all = s.coInspections;
-  const [tab, setTab] = useState(TABS.some((t) => t.key === q.get("tab")) ? q.get("tab")! : "Inspection Queue");
+  const [tab, setTab] = useState(TABS.some((t) => t.key === q.get("tab")) ? q.get("tab")! : "Auditor Queue");
   const [modal, setModal] = useState<null | "new" | { result: CoInspection } | { move: CoInspection }>(null);
   const open = all.filter((i) => i.status !== "Completed").sort((a, b) => Date.parse(a.due) - Date.parse(b.due));
   const done = all.filter((i) => i.status === "Completed");
@@ -39,7 +39,7 @@ export default function InspectionQueuePage() {
 
   return (
     <>
-      <PageHeader crumb={CRUMB} title="Inspection Queue" subtitle="Manage scheduled and ad-hoc inspections across the mineral lifecycle." actions={<><DateRange label="Jun 29, 2025 – Jul 29, 2025" /><PrimaryButton icon={IconPlus} onClick={() => setModal("new")}>Schedule Inspection</PrimaryButton></>} />
+      <PageHeader crumb={CRUMB} title="Auditor Queue" subtitle="Manage scheduled and ad-hoc inspections across the mineral lifecycle." actions={<><DateRange label="Jun 29, 2025 – Jul 29, 2025" /><PrimaryButton icon={IconPlus} onClick={() => setModal("new")}>Schedule Inspection</PrimaryButton></>} />
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard icon={IconCalendarEvent} tone="green" label="Scheduled Inspections" value={n("Scheduled")} delta="+8%" note="vs last month" spark={[3, 4, 3, 5, 4, 6, 7]} />
@@ -59,7 +59,7 @@ export default function InspectionQueuePage() {
               ))}
             </div>
 
-            {(tab === "Inspection Queue" || tab === "Completed") && (
+            {(tab === "Auditor Queue" || tab === "Completed") && (
               <>
                 <div className="px-2 pt-4">
                   {page.length === 0 ? (

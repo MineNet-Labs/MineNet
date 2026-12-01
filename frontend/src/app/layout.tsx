@@ -5,6 +5,7 @@ import "@fontsource-variable/bricolage-grotesque"; // Headings · SemiBold / Bol
 import "@fontsource-variable/public-sans"; // Body · Regular / Medium
 import "./globals.css";
 import { RouteProgress } from "@/components/ui/Spinner";
+import { Web3Providers } from "@/components/wallet/Web3Providers";
 
 export const metadata: Metadata = {
   title: "MineNet",
@@ -13,9 +14,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" data-scroll-behavior="smooth" className="h-full antialiased">
       <body className="flex min-h-full flex-col">
-        {children}
+        <Web3Providers>{children}</Web3Providers>
         <RouteProgress />
       </body>
     </html>

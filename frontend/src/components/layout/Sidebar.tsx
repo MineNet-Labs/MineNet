@@ -136,6 +136,7 @@ export const PORTALS: Record<string, { workspace: string; portal: string }> = {
   "/inspector": { workspace: "Inspector workspace", portal: "Inspector" },
   "/transporter": { workspace: "Transporter workspace", portal: "Transporter" },
   "/trade": { workspace: "Trade workspace", portal: "Trade & Commerce" },
+  "/warehouse": { workspace: "Warehouse workspace", portal: "Warehouse" },
 };
 
 /** "Miner portal / Mineral Lots": the portal name and the nav entry the path sits under. */

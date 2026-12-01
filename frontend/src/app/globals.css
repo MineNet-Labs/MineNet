@@ -159,3 +159,5 @@ body {
 }
 /* One spinner at a time: the route indicator already shows one. */
 html[data-route-loading] .page-spinner > * { visibility: hidden; }
+/* Section links on the landing page glide instead of jumping. */
+html { scroll-behavior: smooth; }

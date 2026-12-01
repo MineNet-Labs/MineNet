@@ -69,7 +69,7 @@ export function InspectionDetail() {
         badge={<StatusBadge tone={statusTone(ins.status)}>{ins.status}</StatusBadge>}
         subtitle={`${ins.type} · submitted ${ins.submitted}`}
         actions={
-          <button onClick={report} className="inline-flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-4 py-3 text-[15px] hover:bg-page">
+          <button onClick={report} className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-3 text-[15px] hover:bg-page">
             <IconDownload className="size-5" /> Report
           </button>
         }

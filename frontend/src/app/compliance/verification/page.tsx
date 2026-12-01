@@ -43,7 +43,7 @@ export default function VerificationPage() {
             <div className="px-5"><CardTitle icon={IconShieldCheck} iconClass="text-accent">Verification Queue</CardTitle></div>
             <div className="mx-5 mt-4 flex flex-wrap gap-1 rounded-xl bg-page p-1">
               {TABS.map((t) => (
-                <button key={t} onClick={() => setTab(t)} className={`rounded-lg px-4 py-2 text-sm ${tab === t ? "bg-white font-medium text-accent shadow-sm" : "text-ink/70 hover:text-ink"}`}>
+                <button key={t} onClick={() => setTab(t)} className={`rounded-full px-4 py-2 text-sm ${tab === t ? "bg-white font-medium text-accent shadow-sm" : "text-ink/70 hover:text-ink"}`}>
                   {t} ({t === "All" ? all.length : n(t)})
                 </button>
               ))}

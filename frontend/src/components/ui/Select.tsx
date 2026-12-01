@@ -65,14 +65,33 @@ export function Select({
   }, [open]);
 
   const choices = options.filter((o) => !(o.value === "" && o.disabled));
+  const [up, setUp] = useState(false);
+  /** After a choice, carry on to the next empty field so the form keeps flowing. */
+  const advance = () => {
+    const form = ref.current?.closest("form");
+    if (!form) return;
+    const fields = Array.from(form.querySelectorAll<HTMLElement>("input:not([type=hidden]):not([aria-hidden]):not([disabled]), textarea:not([disabled]), button[aria-haspopup=listbox]:not([disabled])"));
+    const me = ref.current!.querySelector("button");
+    const next = fields.slice(fields.indexOf(me!) + 1).find((el) => {
+      if (el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "file")) return true;
+      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) return !el.value;
+      return true;
+    });
+    (next ?? me)?.focus();
+  };
   const pick = (o: Opt) => {
     if (o.disabled) return;
     if (value === undefined) setInner(o.value);
     onChange?.({ target: { value: o.value, name } });
     setOpen(false);
+    // After React re-renders, so dependent fields have appeared.
+    requestAnimationFrame(advance);
   };
   const openMenu = () => {
     setActive(Math.max(0, choices.findIndex((o) => o.value === current)));
+    // Open upwards when there isn't room below (e.g. near the bottom of a dialog).
+    const r = ref.current?.getBoundingClientRect();
+    setUp(!!r && window.innerHeight - r.bottom < Math.min(320, choices.length * 44 + 16) && r.top > window.innerHeight - r.bottom);
     setOpen(true);
   };
 
@@ -132,7 +151,7 @@ export function Select({
         <ul
           id={listId}
           role="listbox"
-          className="absolute top-full right-0 left-0 z-50 mt-1.5 rounded-2xl border border-gray-100 bg-white p-1.5 shadow-[0_12px_32px_rgba(17,24,39,0.14)]"
+          className={`absolute right-0 left-0 z-50 ${up ? "bottom-full mb-1.5" : "top-full mt-1.5"} rounded-2xl border border-gray-100 bg-white p-1.5 shadow-[0_12px_32px_rgba(17,24,39,0.14)]`}
         >
           {choices.map((o, i) => {
             const sel = o.value === current;
@@ -144,7 +163,11 @@ export function Select({
                 aria-disabled={o.disabled}
                 onMouseEnter={() => setActive(i)}
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => pick(o)}
+                onClick={(e) => {
+                  // Fields sit inside a <label>; without this the label re-clicks the trigger and reopens the menu.
+                  e.preventDefault();
+                  pick(o);
+                }}
                 className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm ${
                   o.disabled ? "cursor-not-allowed text-ink/35" : i === active ? "bg-page" : ""
                 } ${sel ? "font-medium text-[#1F5B3A]" : ""}`}

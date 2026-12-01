@@ -158,7 +158,8 @@ export default function PaymentsPage() {
             <FilterSelect label="All statuses" options={[...new Set(list.map((t) => t.status))]} value={status} onChange={setStatus} />
             <FilterSelect label="All methods" options={[...new Set(list.map((t) => t.method))]} value={method} onChange={setMethod} />
             <button
-              aria-label="Export transactions"
+              aria-label={`Export ${tab === "in" ? "incoming" : "outgoing"} payments`}
+              title={`Export ${tab === "in" ? "incoming" : "outgoing"} payments`}
               onClick={() => {
                 downloadCSV(`transactions-${tab === "in" ? "incoming" : "outgoing"}`, rows, [
                   ["Transaction ID", (t) => t.id],
@@ -170,7 +171,7 @@ export default function PaymentsPage() {
                   ["Date", (t) => t.date],
                   ["Status", (t) => t.status],
                 ]);
-                toast(`${rows.length} transactions exported`);
+                toast(`${rows.length} ${tab === "in" ? "incoming" : "outgoing"} payments exported`);
               }}
               className="grid size-10 place-items-center rounded-full border border-gray-200 hover:bg-page"
             >

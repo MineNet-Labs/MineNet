@@ -8,7 +8,12 @@
 
 export type PortalRole = "Buyer" | "Consumer" | "Miner" | "Trader" | "Transporter" | "Warehouse" | "Processor" | "Refinery" | "Exporter" | "Insurer" | "Compliance";
 export type RoleRequestStatus = "Pending" | "Approved" | "Rejected";
-export type RoleRequest = { address: string; role: PortalRole; org: string; email: string; status: RoleRequestStatus; requested: string; docs: string[] };
+export type RoleRequest = { address: string; role: PortalRole; org: string; email: string; status: RoleRequestStatus; requested: string; docs: string[];
+  /** Uploaded supporting documents (file name and size; the backend will store the files). */
+  files?: { doc: string; name: string; size: number }[];
+  /** Set once the approved wallet has been sent into its portal. */
+  welcomed?: boolean;
+};
 
 export type Funding = { id: string; amount: number; date: string; tx: string; source: "Wallet" | "Mobile banking" };
 export type PayrollWallet = {

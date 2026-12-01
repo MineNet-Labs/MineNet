@@ -54,7 +54,7 @@ export function ReportView({ base }: { base: string }) {
         title={def.title}
         subtitle={def.subtitle}
         actions={
-          <button onClick={() => (summary(), toast("Report exported"))} className="inline-flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-5 py-3 text-[15px] hover:bg-page">
+          <button onClick={() => (summary(), toast("Report exported"))} className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-5 py-3 text-[15px] hover:bg-page">
             <IconDownload className="size-5" /> Export Report
           </button>
         }

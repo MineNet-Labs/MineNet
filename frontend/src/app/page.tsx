@@ -28,6 +28,15 @@ import {
   IconTemperature,
   IconTruck,
   IconUsers,
+  IconCertificate,
+  IconBuildingStore,
+  IconCircleCheck,
+  IconClipboardList,
+  IconFileText,
+  IconMapPin,
+  IconUserCheck,
+  IconWallet,
+  IconChartBar,
   type Icon as TablerIcon,
 } from "@tabler/icons-react";
 import { PublicShell } from "@/components/landing/PublicShell";
@@ -115,6 +124,69 @@ const FAQS: [string, string][] = [
   ["How does the validation process ensure mineral integrity?", "A lot can only be listed or exported once its site licence, inspection and assay checks have passed. Inspectors recommend, and a senior regulator gives final approval for severe findings."],
   ["How does MineNet resolve disputes in the supply chain?", "A contested weight, grade or payment opens a case. The signed handovers, assays and photos are attached to it, and the parties, the insurer or the regulator resolve it on the record."],
 ];
+
+/* ------------------------------------------- sections from PR #15 (landing polish) */
+
+const MODULES: [TablerIcon, string, string][] = [
+  [IconMapPin, "Mining Sites", "Manage sites and operations"],
+  [IconPick, "Mine Shafts", "Monitor shaft activities"],
+  [IconClipboardList, "Extraction Records", "Record extraction activities"],
+  [IconBox, "Mineral Lots", "Track and manage lots"],
+  [IconShieldCheck, "Inspections", "Conduct and review inspections"],
+  [IconUsers, "Workers", "Manage your workforce and payroll"],
+  [IconFileText, "Documents & Licences", "Handle permits and licences"],
+  [IconChartBar, "Reports", "Generate comprehensive reports"],
+];
+
+const STEPS: [TablerIcon, string, string][] = [
+  [IconWallet, "Connect your wallet", "Your wallet address is your identity. No passwords to remember."],
+  [IconUserCheck, "Choose your role", "Miner, trader, transporter, buyer… Pick one and send your documents."],
+  [IconCertificate, "Get approved", "The authority for that role reviews it. Some roles start instantly."],
+  [IconBuildingStore, "Trade and trace", "Every lot, offer and payment is recorded and traceable end to end."],
+];
+
+/** The four points orbiting the logo; hovering one stops the orbit and explains it. */
+const ORBIT: { icon: TablerIcon; title: string; text: string; pos: string }[] = [
+  { icon: IconChartBar, title: "Live insight", text: "Production, sales and prices update as records come in, so decisions use today's numbers.", pos: "left-1/2 top-0 -translate-x-1/2 -translate-y-1/2" },
+  { icon: IconShieldCheck, title: "Verified compliance", text: "Licences, inspections and certificates are checked before a lot can be listed or exported.", pos: "right-0 top-1/2 translate-x-1/2 -translate-y-1/2" },
+  { icon: IconUsers, title: "People first", text: "Workers are paid on time from the owner's wallet, and every site has a responsible manager.", pos: "bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2" },
+  { icon: IconFileText, title: "One record", text: "From the mine to the buyer, each handover is signed by both sides and kept in one history.", pos: "left-0 top-1/2 -translate-x-1/2 -translate-y-1/2" },
+];
+
+function Kicker({ children }: { children: React.ReactNode }) {
+  return <p className="flex items-center gap-3 text-xs font-semibold tracking-wider text-accent uppercase"><span className="h-0.5 w-6 rounded-full bg-accent" />{children}</p>;
+}
+
+function Orbit() {
+  return (
+    <div className="group/orbit relative mx-auto aspect-square w-full max-w-[400px]">
+      <div className="absolute inset-0 rounded-full border border-[#1F5B3A]/10" />
+      <div className="absolute inset-[18%] rounded-full border border-[#1F5B3A]/10" />
+      <div className="absolute inset-[34%] grid place-items-center rounded-full bg-white shadow-[0_10px_40px_rgba(31,91,58,0.12)]">
+        <Image src="/brand/minenet-mark.png" alt="MineNet" width={72} height={72} />
+      </div>
+      {/* The ring turns; each badge turns back so it stays upright. Hover pauses everything. */}
+      <div className="absolute inset-0 animate-[spin_28s_linear_infinite] group-hover/orbit:[animation-play-state:paused]">
+        {ORBIT.map(({ icon: Icon, title, text, pos }) => (
+          <div key={title} className={`absolute ${pos}`}>
+            <div className="animate-[spin_28s_linear_infinite_reverse] group-hover/orbit:[animation-play-state:paused]">
+              <div className="group/dot relative">
+                <button aria-label={title} className="grid size-16 place-items-center rounded-full bg-white shadow-[0_8px_24px_rgba(31,91,58,0.15)] transition hover:scale-110 hover:bg-[#1F5B3A] focus:bg-[#1F5B3A]">
+                  <Icon className="size-7 text-[#1F5B3A] transition group-hover/dot:text-white" />
+                </button>
+                <div className="pointer-events-none invisible absolute top-full left-1/2 z-20 mt-3 w-60 -translate-x-1/2 rounded-2xl bg-[#173f2a] p-4 text-left text-white opacity-0 shadow-xl transition group-hover/dot:visible group-hover/dot:opacity-100 group-focus-within/dot:visible group-focus-within/dot:opacity-100">
+                  <span className="absolute -top-1.5 left-1/2 size-3 -translate-x-1/2 rotate-45 bg-[#173f2a]" />
+                  <p className="font-semibold">{title}</p>
+                  <p className="mt-1 text-sm text-white/80">{text}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 /* ------------------------------------------------------- decorative pieces */
 
@@ -456,6 +528,34 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* How it works: four steps and the portal modules (from PR #15) */}
+      <section className="mx-auto max-w-[1360px] px-6 py-24 lg:px-10">
+        <div className="text-center">
+          <div className="flex justify-center"><Kicker>How it works</Kicker></div>
+          <h2 className="mt-3 text-[40px] leading-tight font-bold lg:text-[46px]">From Mine to Market, in Four Steps</h2>
+          <p className="mt-3 text-ink/70">Connect, choose your role, get approved, and every step of the value chain is in one place.</p>
+        </div>
+        <ol className="mt-10 grid gap-4 md:grid-cols-4">
+          {STEPS.map(([Icon, title, text], i) => (
+            <li key={title} className="relative rounded-[22px] bg-white p-7 shadow-[0_4px_24px_rgba(17,24,39,0.04)]">
+              <span className="absolute top-5 right-5 font-heading text-3xl font-bold text-ink/10">0{i + 1}</span>
+              <span className="grid size-12 place-items-center rounded-full bg-primary-soft"><Icon className="size-6 text-[#1F5B3A]" /></span>
+              <p className="mt-4 text-lg font-semibold">{title}</p>
+              <p className="mt-1 text-[15px] text-ink/65">{text}</p>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-4">
+          {MODULES.map(([Icon, title, text]) => (
+            <div key={title} className="rounded-[22px] bg-white p-6 text-center shadow-[0_4px_24px_rgba(17,24,39,0.04)]">
+              <Icon className="mx-auto size-6 text-accent" />
+              <p className="mt-3 font-semibold">{title}</p>
+              <p className="text-sm text-ink/60">{text}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Ecosystem */}
       <section id="ecosystem" className="scroll-mt-24 bg-white">
         <div className="mx-auto max-w-[1200px] px-6 py-24 lg:px-10">
@@ -496,6 +596,23 @@ export default function Landing() {
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Why MineNet: orbit of benefits (from PR #15) */}
+      <section className="mx-auto max-w-[1360px] px-6 py-24 lg:px-10">
+        <div className="grid items-center gap-10 overflow-visible rounded-[32px] bg-gradient-to-br from-[#e3efe8] to-[#f2f7f4] px-8 py-14 lg:grid-cols-2 lg:px-14">
+          <div>
+            <Kicker>Why MineNet</Kicker>
+            <h2 className="mt-3 text-[40px] leading-tight font-bold lg:text-[46px]">Greater Transparency.<br />Stronger Impact.</h2>
+            <ul className="mt-6 space-y-3">
+              {["Build trust with stakeholders", "Improve operational efficiency", "Support responsible mining"].map((f) => (
+                <li key={f} className="flex items-center gap-3"><IconCircleCheck className="size-6 text-[#1F5B3A]" /> {f}</li>
+              ))}
+            </ul>
+            <Link href="/register" className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#1F5B3A] px-5 py-3 text-sm font-medium text-white hover:bg-primary">Discover the benefits <IconArrowRight className="size-4" /></Link>
+          </div>
+          <div className="px-10 py-6"><Orbit /></div>
         </div>
       </section>
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSignOut } from "@/components/wallet/useSignOut";
 import { isMinerNotice } from "@/lib/insurer";
 
 import Link from "next/link";
@@ -39,6 +40,7 @@ const placeholders: Record<string, string> = {
 
 
 export function Topbar() {
+  const signOut = useSignOut();
   const pathname = usePathname();
   const router = useRouter();
   const placeholder = placeholders[pathname] ?? "Search (e.g. Lot ID, Site...)";
@@ -207,6 +209,7 @@ export function Topbar() {
               <MenuItem icon={IconTruck} onClick={() => (close(), router.push("/regulator"))}>RMB regulator portal (demo)</MenuItem>
               <MenuItem icon={IconTruck} onClick={() => (close(), router.push("/customs"))}>RRA customs portal (demo)</MenuItem>
               <MenuItem icon={IconTruck} onClick={() => (close(), router.push("/transporter"))}>Transporter portal (demo)</MenuItem>
+              <MenuItem icon={IconBuildingStore} onClick={() => (close(), router.push("/warehouse"))}>Warehouse portal (demo)</MenuItem>
               <div className="border-t border-gray-100 pt-1">
                 <MenuItem icon={IconUser} onClick={() => (close(), router.push("/miner/settings"))}>Settings</MenuItem>
                 <MenuItem icon={IconHeadphones} onClick={() => (close(), router.push("/miner/support"))}>Help & support</MenuItem>
@@ -222,7 +225,7 @@ export function Topbar() {
                 >
                   Reset demo data
                 </MenuItem>
-                <MenuItem icon={IconLogout} danger onClick={() => (close(), toast("Signed out (sign-in pages come next)", "info"))}>
+                <MenuItem icon={IconLogout} danger onClick={() => (close(), signOut())}>
                   Sign out
                 </MenuItem>
               </div>

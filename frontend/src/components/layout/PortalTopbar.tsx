@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { IconArrowBackUp, IconBell, IconChevronDown, IconRefresh, IconSearch, IconUmbrella } from "@tabler/icons-react";
+import { IconArrowBackUp, IconBell, IconChevronDown, IconLogout, IconRefresh, IconSearch, IconUmbrella } from "@tabler/icons-react";
+import { useSignOut } from "@/components/wallet/useSignOut";
 import { MenuItem, Popover, toast } from "@/components/ui";
 import { confirmAction } from "@/components/ui/Confirm";
 import type { NavItem } from "@/components/layout/Sidebar";
@@ -36,6 +37,7 @@ export function PortalTopbar({
   menu?: (close: () => void) => React.ReactNode;
 }) {
   const router = useRouter();
+  const signOut = useSignOut();
   const [q, setQ] = useState("");
   const all = useStore((s) => s.notices);
   const notices = all.filter((n) => n.audience === audience);
@@ -113,6 +115,7 @@ export function PortalTopbar({
                 {home !== "/inspector" && <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/inspector"))}>Site inspector portal</MenuItem>}
                 {home !== "/transporter" && <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/transporter"))}>Transporter portal</MenuItem>}
                 {home !== "/trade" && <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/trade"))}>Trade & Commerce portal</MenuItem>}
+                {home !== "/warehouse" && <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/warehouse"))}>Warehouse portal</MenuItem>}
                 <MenuItem
                   icon={IconRefresh}
                   onClick={async () => {
@@ -125,6 +128,9 @@ export function PortalTopbar({
                 >
                   Reset demo data
                 </MenuItem>
+              </div>
+              <div className="border-t border-gray-100 pt-1">
+                <MenuItem icon={IconLogout} danger onClick={() => (close(), signOut())}>Sign out</MenuItem>
               </div>
             </>
           )}

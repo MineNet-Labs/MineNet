@@ -184,7 +184,7 @@ export function DispatchModal({ onClose, lot }: Close & { lot: Lot }) {
               key={k}
               type="button"
               onClick={() => setKind(k)}
-              className={`rounded-xl py-2 text-sm ${kind === k ? "bg-white font-medium shadow-sm" : "text-ink/70"}`}
+              className={`rounded-full py-2 text-sm ${kind === k ? "bg-white font-medium shadow-sm" : "text-ink/70"}`}
             >
               {k === "Transport"
                 ? "Send with a transporter"
@@ -801,7 +801,7 @@ export function InsureModal({ onClose, lotId }: Close & { lotId?: string }) {
                 key={c}
                 type="button"
                 onClick={() => setCover(c)}
-                className={`rounded-xl border px-3 py-2.5 text-sm ${cover === c ? "border-[#1F5B3A] bg-primary-soft font-medium" : "border-gray-200"}`}
+                className={`rounded-full border px-3 py-2.5 text-sm ${cover === c ? "border-[#1F5B3A] bg-primary-soft font-medium" : "border-gray-200"}`}
               >
                 {c}
               </button>

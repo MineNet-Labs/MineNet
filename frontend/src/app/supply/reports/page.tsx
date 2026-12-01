@@ -52,13 +52,21 @@ export default function RecordsReportsPage() {
     ["Audit log", () => downloadCSV("audit-log", s.scActivity, [["ID", (x) => x.id], ["Area", (x) => x.area], ["What happened", (x) => x.text], ["When", (x) => x.date]])],
   ];
 
+  // The header button exports what the selected tab shows (Data Exports has its own buttons).
+  const headerExport: [string, () => void] | null =
+    tab === "Reports" ? ["Export Report", () => router.push("/supply/reports/supply-chain")]
+    : tab === "Documents" ? ["Export Documents", () => (downloadCSV("supply-documents", docs, [["Document", (x) => x.name], ["Type", (x) => x.kind], ["Lot", (x) => x.ref], ["Date", (x) => x.date], ["Status", (x) => x.status]]), toast("Documents list downloaded"))]
+    : tab === "Audit Logs" ? ["Export Audit Log", () => (downloadCSV("audit-log", logs, [["ID", (x) => x.id], ["Area", (x) => x.area], ["What happened", (x) => x.text], ["When", (x) => x.date]]), toast("Audit log downloaded"))]
+    : tab === "Compliance Records" ? ["Export Compliance Records", () => (downloadCSV("compliance-records", lots, [["Lot", (x) => x.id], ["Mineral", (x) => x.mineral], ["Origin", (x) => x.origin], ["Stages done", (x) => `${x.stages.filter((y) => y.done).length}/5`], ["Discrepancies", (x) => x.discrepancies], ["Status", (x) => (x.discrepancies ? "Review" : x.complete ? "Fully traced" : "In progress")]]), toast("Compliance records downloaded"))]
+    : null;
+
   return (
     <>
-      <PageHeader title="Records & Reports" subtitle="Access operational records and generate reports across the entire mineral lifecycle." actions={<><DateRange label="Last 12 Months" /><PrimaryButton icon={IconDownload} onClick={() => router.push("/supply/reports/supply-chain")}>Export Report</PrimaryButton></>} />
+      <PageHeader title="Records & Reports" subtitle="Access operational records and generate reports across the entire mineral lifecycle." actions={<><DateRange label="Last 12 Months" />{headerExport && <PrimaryButton icon={IconDownload} onClick={headerExport[1]}>{headerExport[0]}</PrimaryButton>}</>} />
 
       <Card className="flex flex-wrap gap-2 p-2">
         {TABS.map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={`rounded-2xl px-5 py-3 text-[15px] ${tab === t ? "bg-accent-soft font-medium text-accent" : "hover:bg-page"}`}>{t}</button>
+          <button key={t} onClick={() => setTab(t)} className={`rounded-full px-5 py-3 text-[15px] ${tab === t ? "bg-accent-soft font-medium text-accent" : "hover:bg-page"}`}>{t}</button>
         ))}
       </Card>
 

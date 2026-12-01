@@ -179,7 +179,7 @@ export function MiniSelect({ options, initial, className = "" }: { options: stri
       trigger={(open, toggle) => (
         <button
           onClick={toggle}
-          className={`inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm whitespace-nowrap ${className}`}
+          className={`inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2 text-sm whitespace-nowrap ${className}`}
         >
           {value}
           <IconChevronDown className={`size-4 transition-transform ${open ? "rotate-180" : ""}`} />
