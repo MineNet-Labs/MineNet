@@ -13,7 +13,7 @@ import { claimableIncidents, decideIncidentClaim, dutyEvidence, openIncidentClai
 
 export default function InsurerClaimsPage() {
   const { state, me, claims } = useInsurer();
-  const [tab, setTab] = useState("Filed");
+  const [tab, setTab] = useState("All");
   const [deciding, setDeciding] = useState<{ c: IncidentClaim; approve: boolean } | null>(null);
   const rows = claims.filter((c) => tab === "All" || c.status === tab);
   const group = me.id === "isange";
@@ -102,7 +102,7 @@ export default function InsurerClaimsPage() {
 
       <Card className="pt-5">
         <div className="border-b border-gray-100 px-5">
-          <Tabs value={tab} onChange={setTab} items={["Filed", "Approved", "Rejected", "All"].map((k) => ({ key: k, label: k === "Filed" ? "Lot claims to decide" : k, count: k === "All" ? claims.length : claims.filter((c) => c.status === k).length }))} />
+          <Tabs value={tab} onChange={setTab} items={["All", "Filed", "Approved", "Rejected"].map((k) => ({ key: k, label: k === "Filed" ? "Lot claims to decide" : k, count: k === "All" ? claims.length : claims.filter((c) => c.status === k).length }))} />
         </div>
         <div className="overflow-x-auto px-2 py-4">
           {rows.length === 0 ? (

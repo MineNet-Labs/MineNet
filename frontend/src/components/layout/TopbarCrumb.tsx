@@ -43,5 +43,3 @@ export const topbarClass =
   "sticky top-0 z-30 -mx-4 flex h-16 items-center justify-between gap-3 border-b border-gray-100 bg-[#fbfcfb]/90 px-4 backdrop-blur lg:-mx-8 lg:gap-6 lg:px-8";
 export const iconBtnClass =
   "relative grid size-10 place-items-center rounded-full border border-gray-200 bg-white text-ink/70 hover:text-ink";
-export const searchClass =
-  "flex h-10 w-full items-center gap-2.5 rounded-full border border-gray-200 bg-white px-4";

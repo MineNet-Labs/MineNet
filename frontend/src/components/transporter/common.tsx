@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { IconAlertTriangle, IconArrowRight, IconCheck, IconClock, IconCloudOff, IconFileText, IconHistory, IconHome, IconLock, IconQrcode, IconReceipt2, IconRoute, IconSteeringWheel, IconTruck } from "@tabler/icons-react";
-import { MenuItem, StatusBadge, toast, type BadgeTone } from "@/components/ui";
+import { StatusBadge, toast, type BadgeTone } from "@/components/ui";
 import { Sidebar, type NavItem } from "@/components/layout/Sidebar";
 import { PortalTopbar } from "@/components/layout/PortalTopbar";
-import { update, useStore } from "@/lib/store";
+import { useStore } from "@/lib/store";
 import { fmtKg } from "@/lib/data";
 import {
   TRANSPORT_AUDIENCE,
@@ -199,19 +199,6 @@ export function TransportTopbar() {
         const st = stageOf(t);
         return st === "Ready for pickup" ? `/transporter/pickup/${t.id}` : st === "In transit" ? `/transporter/transit?trip=${t.id}` : `/transporter/deliveries?trip=${t.id}`;
       }}
-      menu={(close) => (
-        <>
-          <p className="px-3 pt-1 pb-1 text-[11px] font-medium tracking-wide text-ink/50 uppercase">Demo: sign in as</p>
-          <MenuItem active={dispatcher} onClick={() => (close(), update(() => ({ transportRole: "Dispatcher" as const })), toast(`Now signed in as ${DISPATCHER.name} (dispatcher)`, "info"))}>
-            {DISPATCHER.name} <span className="text-xs text-ink/50">· dispatcher / fleet owner</span>
-          </MenuItem>
-          {state.drivers.map((d) => (
-            <MenuItem key={d.id} active={!dispatcher && d.id === me.id} onClick={() => (close(), update(() => ({ driverSessionId: d.id, transportRole: "Driver" as const })), toast(`Now signed in as ${d.name} (${d.plate})`, "info"))}>
-              {d.name} <span className="text-xs text-ink/50">· driver · {d.plate}</span>
-            </MenuItem>
-          ))}
-        </>
-      )}
     />
   );
 }

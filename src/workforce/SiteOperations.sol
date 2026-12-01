@@ -6,6 +6,11 @@ import {ICurrencyManager} from "src/finance/interfaces/ICurrencyManager.sol";
 import {ISiteRegistry} from "src/compliance/interfaces/ISiteRegistry.sol";
 import {IWorkforce} from "src/workforce/interfaces/IWorkforce.sol";
 import {ISiteOperations} from "src/workforce/interfaces/ISiteOperations.sol";
+import {ILotPassport} from "src/traceability/interfaces/ILotPassport.sol";
+import {ISupplyChain} from "src/traceability/interfaces/ISupplyChain.sol";
+import {ILotTagRegistry} from "src/traceability/interfaces/ILotTagRegistry.sol";
+import {PassportLib} from "src/traceability/libraries/PassportLib.sol";
+import {SupplyChainLib} from "src/traceability/libraries/SupplyChainLib.sol";
 import {Actions} from "src/access/libraries/Actions.sol";
 import {SiteLib} from "src/compliance/libraries/SiteLib.sol";
 import {StaffLib} from "src/workforce/libraries/StaffLib.sol";
@@ -179,6 +184,31 @@ contract SiteOperations is ISiteOperations {
      * @dev Report id => verified weight per output (shift reports).
      */
     mapping(uint256 reportId => uint128[]) private _verified;
+
+    /**
+     * @notice Lot passport, linked once by the admin ({setLotModules}).
+     */
+    ILotPassport public passport;
+
+    /**
+     * @notice Supply chain that records the site QC weighing as a checkpoint.
+     */
+    ISupplyChain public supplyChain;
+
+    /**
+     * @notice Lot tag registry that binds the bag seals.
+     */
+    ILotTagRegistry public tags;
+
+    /**
+     * @notice Staff member who registered a lot at its site (zero for lots a company account registered itself).
+     */
+    mapping(uint256 tokenId => address) public registrarOf;
+
+    /**
+     * @dev Lot => its internal QC at the site.
+     */
+    mapping(uint256 tokenId => SiteOpsLib.LotQc) private _lotQc;
 
     /*//////////////////////////////////////////////////////////////
                                CONSTRUCTOR
@@ -582,8 +612,157 @@ contract SiteOperations is ISiteOperations {
     }
 
     /*//////////////////////////////////////////////////////////////
+                   SITE STAFF: LOT REGISTRATION AND QC
+    //////////////////////////////////////////////////////////////*/
+
+    /**
+     * @notice Links the lot contracts this module writes to.
+     * @dev Only a {MineNetRegistry} admin, once. This contract must also be enabled as a module of the passport and
+     * the supply chain, and as the seal binder of the tag registry.
+     * @param passport_ Lot passport.
+     * @param supplyChain_ Supply chain.
+     * @param tags_ Lot tag registry.
+     * @custom:emits LotModulesSet
+     */
+    function setLotModules(ILotPassport passport_, ISupplyChain supplyChain_, ILotTagRegistry tags_) external {
+        if (!registry.isAdmin(msg.sender)) revert SiteOpsLib.SiteOperations__NotAdmin(msg.sender);
+        if (
+            address(passport) != address(0) || address(passport_) == address(0) || address(supplyChain_) == address(0)
+                || address(tags_) == address(0)
+        ) revert SiteOpsLib.SiteOperations__LotModules();
+        passport = passport_;
+        supplyChain = supplyChain_;
+        tags = tags_;
+        emit SiteOpsLib.LotModulesSet(address(passport_), address(supplyChain_), address(tags_));
+    }
+
+    /**
+     * @notice Registers a lot at its mine site of origin, weighed, bagged and sealed there, for the company, and
+     * binds its bag seals (ITSCI / RMTS tags).
+     * @dev Staff with `REGISTER_LOTS` at `siteId` (the site manager or traceability officer). `company` must be an
+     * account of the site's organisation holding `REGISTER_LOT`; the passport is minted to it. HQ never creates raw
+     * lots this way: they are registered where they were mined, against the site's recorded extraction. The lot then
+     * needs internal QC ({clearLotAtSite}) before an independent inspection can be requested.
+     * @param company Company account that owns the lot.
+     * @param lotId Internal, immutable lot id; non-zero.
+     * @param mineralType Mineral identifier, e.g. `keccak256("CASSITERITE")`.
+     * @param quantity Net weight, in grams; non-zero.
+     * @param siteId Site of origin.
+     * @param docsHash Hash of the registration record (shaft, weigh ticket, storage conditions).
+     * @param sealHashes Hashes of the bag seals, one per sealed bag (1 to {MAX_SEALS}).
+     * @return tokenId New lot.
+     * @custom:emits LotRegisteredAtSite
+     */
+    function registerLotAtSite(
+        address company,
+        bytes32 lotId,
+        bytes32 mineralType,
+        uint128 quantity,
+        uint256 siteId,
+        bytes32 docsHash,
+        bytes32[] calldata sealHashes
+    ) external returns (uint256 tokenId) {
+        ILotPassport p = _lotModules();
+        bytes32 orgId = _onlyStaff(siteId, StaffLib.REGISTER_LOTS);
+        if (registry.participant(company).orgId != orgId) {
+            revert SiteOpsLib.SiteOperations__WrongCompany(company, siteId);
+        }
+        uint256 n = sealHashes.length;
+        if (n == 0 || n > SiteOpsLib.MAX_SEALS) revert SiteOpsLib.SiteOperations__InvalidSeals(n);
+
+        tokenId = p.moduleRegister(company, lotId, mineralType, quantity, siteId, docsHash);
+        registrarOf[tokenId] = msg.sender;
+        emit SiteOpsLib.LotRegisteredAtSite(tokenId, siteId, company, msg.sender, n);
+
+        tags.bindSeals(tokenId, sealHashes);
+    }
+
+    /**
+     * @notice Records a lot's internal QC at its site: the scale weight, the measured grade and the seal check.
+     * Cleared lots get a site weighing checkpoint and may then go to an independent inspector; held lots stay with
+     * the company's auditor and can be checked again.
+     * @dev Staff with `CLEAR_LOTS` at the lot's site (its inspector), of the lot owner's company, and not the staff
+     * member who registered the lot. Only while the lot is `Registered` and not yet cleared.
+     * @param tokenId The lot.
+     * @param cleared Whether weight, grade and seals match.
+     * @param scaleQty Weight on the site scale, in grams; non-zero.
+     * @param gradeBps Measured grade, in basis points (at most 10,000).
+     * @param reportHash Hash of the QC report; non-zero.
+     * @param locationHash Hash of where the lot was checked.
+     * @custom:emits LotQcRecorded
+     */
+    function clearLotAtSite(
+        uint256 tokenId,
+        bool cleared,
+        uint128 scaleQty,
+        uint16 gradeBps,
+        bytes32 reportHash,
+        bytes32 locationHash
+    ) external {
+        ILotPassport p = _lotModules();
+        if (scaleQty == 0 || reportHash == bytes32(0) || gradeBps > 10_000) {
+            revert SiteOpsLib.SiteOperations__InvalidQc();
+        }
+        uint256 siteId = p.siteOf(tokenId);
+        bytes32 orgId = _onlyStaff(siteId, StaffLib.CLEAR_LOTS);
+        if (registry.participant(p.ownerOf(tokenId)).orgId != orgId) {
+            revert SiteOpsLib.SiteOperations__NotSiteStaff(msg.sender, siteId);
+        }
+        if (msg.sender == registrarOf[tokenId]) {
+            revert SiteOpsLib.SiteOperations__RegistrarCannotClear(tokenId, msg.sender);
+        }
+        SiteOpsLib.LotQc storage qc = _lotQc[tokenId];
+        if (p.getLot(tokenId).status != PassportLib.LotStatus.Registered || qc.result == SiteOpsLib.QcResult.Cleared) {
+            revert SiteOpsLib.SiteOperations__QcClosed(tokenId);
+        }
+
+        SiteOpsLib.QcResult result = cleared ? SiteOpsLib.QcResult.Cleared : SiteOpsLib.QcResult.Held;
+        qc.result = result;
+        qc.inspector = msg.sender;
+        qc.at = uint64(block.timestamp);
+        qc.scaleQty = scaleQty;
+        qc.gradeBps = gradeBps;
+        qc.reportHash = reportHash;
+        emit SiteOpsLib.LotQcRecorded(tokenId, siteId, msg.sender, result, scaleQty, gradeBps, reportHash);
+
+        if (cleared) {
+            supplyChain.recordFromModule(
+                SupplyChainLib.CheckpointInput({
+                    tokenId: tokenId,
+                    cpType: SupplyChainLib.CheckpointType.Weighing,
+                    measuredQty: scaleQty,
+                    condition: SupplyChainLib.Condition.Good,
+                    gradeBps: 0, // only the independent inspection attests a grade; the site's stays in `lotQc`
+                    evidenceHash: reportHash,
+                    locationHash: locationHash
+                }),
+                msg.sender
+            );
+        }
+    }
+
+    /*//////////////////////////////////////////////////////////////
                                   VIEWS
     //////////////////////////////////////////////////////////////*/
+
+    /**
+     * @notice A lot's internal QC at its site.
+     * @param tokenId The lot.
+     * @return The QC record (result `None` if not checked yet).
+     */
+    function lotQc(uint256 tokenId) external view returns (SiteOpsLib.LotQc memory) {
+        return _lotQc[tokenId];
+    }
+
+    /**
+     * @notice Whether a lot passed internal QC at its site ({InspectionRegistry} requires it before an owner-
+     * requested inspection).
+     * @param tokenId The lot.
+     * @return True if cleared.
+     */
+    function isClearedAtSite(uint256 tokenId) external view returns (bool) {
+        return _lotQc[tokenId].result == SiteOpsLib.QcResult.Cleared;
+    }
 
     /**
      * @notice Returns a report.
@@ -826,6 +1005,15 @@ contract SiteOperations is ISiteOperations {
         if (!_isCompany(siteId)) revert SiteOpsLib.SiteOperations__NotCompany(msg.sender, siteId);
         if (msg.sender == filer) revert SiteOpsLib.SiteOperations__SelfApproval(msg.sender);
         orgId = sites.orgOfSite(siteId);
+    }
+
+    /**
+     * @dev The linked lot passport, reverting until {setLotModules} has run.
+     * @return p The lot passport.
+     */
+    function _lotModules() private view returns (ILotPassport p) {
+        p = passport;
+        if (address(p) == address(0)) revert SiteOpsLib.SiteOperations__LotModules();
     }
 
     /**

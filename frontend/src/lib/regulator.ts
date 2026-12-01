@@ -13,7 +13,7 @@
 // Directives, fines and CAPA evidence are documents: only their hashes are anchored.
 
 import { makeNotice } from "./domain";
-import { fmtNum, today, type AppData, type Notice } from "./data";
+import { fmtNum, today, type AppData, type Notice, type ValidationStatus } from "./data";
 import { simHash } from "./chain";
 import { getState, nextId, update } from "./store";
 import { INSP_AUDIENCE } from "./inspectorData";
@@ -221,6 +221,31 @@ export function liftQuarantine(id: string, note: string) {
       notices: [minerAlert(s, `RMB lifted the quarantine on ${q.lotId}: ${note}`, `/miner/mineral-lots/${q.lotId}`), ...s.notices],
     };
   });
+}
+
+/* --------------------------------------------------------- conflict-risk validation */
+
+/**
+ * Records a joint validation mission's outcome at a site (MineSiteRegistry.validateSite): Green (conflict-free),
+ * Yellow (findings to fix by the deadline) or Red (no production or export). Red stops lot registration at once.
+ */
+export function validateSite(siteId: string, status: ValidationStatus, validUntil: string, report: string, findings: string) {
+  const s0 = getState();
+  if (!s0.sites.some((x) => x.id === siteId)) return { ok: false, error: "Unknown site." };
+  if (!report.trim()) return { ok: false, error: "Enter the mission report number." };
+  if (!(Date.parse(validUntil) > Date.now())) return { ok: false, error: "The term must end in the future." };
+  if (status !== "Green" && !findings.trim()) return { ok: false, error: "Record the mission's findings." };
+  const me = rmbMe(s0);
+  const at = Date.now();
+  update((s) => {
+    const name = siteName(s, siteId);
+    return {
+      sites: s.sites.map((x) => (x.id === siteId ? { ...x, validation: { status, validUntil, report: report.trim(), by: me.name, on: today(), findings: findings.trim() || undefined } } : x)),
+      rmbLog: [logRow(s, "Site validated", report.trim(), siteId, me.name, at, `${name} validated ${status} until ${validUntil}.`), ...s.rmbLog],
+      notices: [minerAlert(s, status === "Red" ? `${name} was validated Red: it cannot produce or export minerals.` : status === "Yellow" ? `${name} was validated Yellow: fix the findings by ${validUntil}.` : `${name} was validated Green (conflict-free) until ${validUntil}.`, `/miner/mining-sites/${siteId}`), ...s.notices],
+    };
+  });
+  return { ok: true };
 }
 
 /* --------------------------------------------------------------- reactivation */

@@ -108,6 +108,18 @@ library SiteOpsLib {
         Monthly
     }
 
+    /**
+     * @notice Outcome of a lot's internal QC at the site, before any independent inspection.
+     */
+    enum QcResult {
+        // Not checked yet.
+        None,
+        // Weight, grade and seals match: the owner may request an independent inspection.
+        Cleared,
+        // Something did not match: an internal quality hold for the company's auditor; can be re-checked.
+        Held
+    }
+
     /*//////////////////////////////////////////////////////////////
                                  STRUCTS
     //////////////////////////////////////////////////////////////*/
@@ -304,6 +316,24 @@ library SiteOpsLib {
         uint128 onboardingCosts;
     }
 
+    /**
+     * @notice A lot's internal QC at the site.
+     * @param result Latest outcome.
+     * @param inspector Site inspector who recorded it.
+     * @param at When.
+     * @param scaleQty Weight on the site scale, in grams.
+     * @param gradeBps Grade measured at the site, in basis points.
+     * @param reportHash Hash of the QC report (scale ticket, assay, seal check).
+     */
+    struct LotQc {
+        QcResult result;
+        address inspector;
+        uint64 at;
+        uint128 scaleQty;
+        uint16 gradeBps;
+        bytes32 reportHash;
+    }
+
     /*//////////////////////////////////////////////////////////////
                                 CONSTANTS
     //////////////////////////////////////////////////////////////*/
@@ -322,6 +352,11 @@ library SiteOpsLib {
      * @notice Standard working days in a month, for budgets and salaried day rates.
      */
     uint128 internal constant WORKDAYS_PER_MONTH = 26;
+
+    /**
+     * @notice Most bag seals (ITSCI / RMTS tags) one lot can be registered with.
+     */
+    uint256 internal constant MAX_SEALS = 200;
 
     /*//////////////////////////////////////////////////////////////
                                  EVENTS
@@ -494,6 +529,46 @@ library SiteOpsLib {
         uint128 onboardingCosts
     );
 
+    /**
+     * @notice Emitted once, when the admin links the lot contracts.
+     * @param passport The lot passport.
+     * @param supplyChain The supply chain (checkpoints).
+     * @param tags The lot tag registry.
+     */
+    event LotModulesSet(address passport, address supplyChain, address tags);
+
+    /**
+     * @notice Emitted when site staff register a lot for their company.
+     * @param tokenId The new lot.
+     * @param siteId Site of origin.
+     * @param company Company account that owns the lot.
+     * @param registrar Staff member who registered it.
+     * @param seals Number of bag seals bound to it.
+     */
+    event LotRegisteredAtSite(
+        uint256 indexed tokenId, uint256 indexed siteId, address indexed company, address registrar, uint256 seals
+    );
+
+    /**
+     * @notice Emitted when the site inspector records a lot's internal QC.
+     * @param tokenId The lot.
+     * @param siteId Its site.
+     * @param inspector Site inspector.
+     * @param result Cleared or held.
+     * @param scaleQty Weight on the site scale, in grams.
+     * @param gradeBps Grade measured at the site, in basis points.
+     * @param reportHash Hash of the QC report.
+     */
+    event LotQcRecorded(
+        uint256 indexed tokenId,
+        uint256 indexed siteId,
+        address indexed inspector,
+        QcResult result,
+        uint128 scaleQty,
+        uint16 gradeBps,
+        bytes32 reportHash
+    );
+
     /*//////////////////////////////////////////////////////////////
                                  ERRORS
     //////////////////////////////////////////////////////////////*/
@@ -596,6 +671,48 @@ library SiteOpsLib {
      * @param status Its current state.
      */
     error SiteOperations__InvalidHireStatus(uint256 hireId, HireStatus status);
+
+    /**
+     * @notice Only a {MineNetRegistry} admin.
+     * @param account The caller.
+     */
+    error SiteOperations__NotAdmin(address account);
+
+    /**
+     * @notice The lot contracts are not linked yet, or are already linked.
+     */
+    error SiteOperations__LotModules();
+
+    /**
+     * @notice The company account is not of the site's organisation.
+     * @param company The account.
+     * @param siteId The site.
+     */
+    error SiteOperations__WrongCompany(address company, uint256 siteId);
+
+    /**
+     * @notice A lot needs between one and {MAX_SEALS} bag seals.
+     * @param count Seals given.
+     */
+    error SiteOperations__InvalidSeals(uint256 count);
+
+    /**
+     * @notice The QC input is invalid: no weight, no report, or a grade above 100%.
+     */
+    error SiteOperations__InvalidQc();
+
+    /**
+     * @notice The lot can no longer be checked at the site (inspected, rejected, consumed or already cleared).
+     * @param tokenId The lot.
+     */
+    error SiteOperations__QcClosed(uint256 tokenId);
+
+    /**
+     * @notice Whoever registered a lot cannot clear it.
+     * @param tokenId The lot.
+     * @param account The caller.
+     */
+    error SiteOperations__RegistrarCannotClear(uint256 tokenId, address account);
 
     /*//////////////////////////////////////////////////////////////
                                 FUNCTIONS

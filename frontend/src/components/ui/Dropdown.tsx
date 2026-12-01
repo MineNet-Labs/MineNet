@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   IconCalendar,
   IconCheck,
@@ -201,22 +202,98 @@ export function RowMenu({
 }: {
   items: { label: string; icon?: TablerIcon; onClick: () => void; danger?: boolean }[];
 }) {
+  const [pos, setPos] = useState<{ top?: number; bottom?: number; right: number } | null>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const close = () => setPos(null);
+
+  // Floats above the page (portal + fixed position), so a table's scroll box
+  // can't clip it; opens upwards when there isn't room below the button.
+  const toggle = () => {
+    if (pos) return close();
+    const r = btn.current?.getBoundingClientRect();
+    if (!r) return;
+    const height = items.length * 42 + 16;
+    const up = window.innerHeight - r.bottom < height + 12 && r.top > window.innerHeight - r.bottom;
+    // The page is scaled with CSS zoom (--app-zoom): the button's box is in screen pixels, but a fixed
+    // element's offsets are zoomed again, so convert them back.
+    const z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+    setPos({ ...(up ? { bottom: (window.innerHeight - r.top + 6) / z } : { top: (r.bottom + 6) / z }), right: Math.max(8, window.innerWidth - r.right) / z });
+  };
+
+  useEffect(() => {
+    if (!pos) return;
+    const onDown = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (!panel.current?.contains(t) && !btn.current?.contains(t)) close();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      close();
+      btn.current?.focus();
+    };
+    // The menu is pinned to where the button was: any scroll or resize closes it.
+    const onMove = (e: Event) => !panel.current?.contains(e.target as Node) && close();
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", onMove, true);
+    window.addEventListener("resize", onMove);
+    panel.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", onMove, true);
+      window.removeEventListener("resize", onMove);
+    };
+  }, [pos]);
+
+  const safe = items.filter((i) => !i.danger);
+  const danger = items.filter((i) => i.danger);
+  const row = (it: (typeof items)[number]) => {
+    const Icon = it.icon;
+    return (
+      <button
+        key={it.label}
+        role="menuitem"
+        onClick={() => (close(), it.onClick())}
+        className={`group flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-sm font-medium outline-none transition-colors ${
+          it.danger ? "text-danger hover:bg-danger-soft focus-visible:bg-danger-soft" : "text-ink hover:bg-primary-soft/70 hover:text-[#1F5B3A] focus-visible:bg-primary-soft/70"
+        }`}
+      >
+        <span className={`grid size-7 shrink-0 place-items-center rounded-lg transition-colors ${it.danger ? "bg-danger-soft" : "bg-page group-hover:bg-white"}`}>
+          {Icon && <Icon className="size-4" stroke={1.9} />}
+        </span>
+        <span className="flex-1 whitespace-nowrap">{it.label}</span>
+      </button>
+    );
+  };
+
   return (
-    <Popover
-      align="right"
-      trigger={(_, toggle) => (
-        <button onClick={toggle} aria-label="Row actions" className="grid size-8 place-items-center rounded-full hover:bg-page">
-          <IconDotsVertical className="size-5" />
-        </button>
-      )}
-    >
-      {(close) =>
-        items.map((it) => (
-          <MenuItem key={it.label} icon={it.icon} danger={it.danger} onClick={() => (it.onClick(), close())}>
-            {it.label}
-          </MenuItem>
-        ))
-      }
-    </Popover>
+    <>
+      <button
+        ref={btn}
+        onClick={toggle}
+        aria-label="Row actions"
+        aria-haspopup="menu"
+        aria-expanded={!!pos}
+        className={`grid size-8 place-items-center rounded-full transition-colors ${pos ? "bg-primary-soft text-[#1F5B3A]" : "text-ink/70 hover:bg-page hover:text-ink"}`}
+      >
+        <IconDotsVertical className="size-5" />
+      </button>
+      {pos &&
+        createPortal(
+          <div
+            ref={panel}
+            role="menu"
+            style={{ top: pos.top, bottom: pos.bottom, right: pos.right }}
+            className="fixed z-[70] w-max max-w-[20rem] min-w-56 animate-[minenet-pop_0.12s_ease-out] rounded-2xl border border-gray-100 bg-white p-1.5 shadow-[0_16px_40px_rgba(17,24,39,0.16)]"
+          >
+            {safe.map(row)}
+            {danger.length > 0 && safe.length > 0 && <div className="my-1 border-t border-gray-100" />}
+            {danger.map(row)}
+          </div>,
+          document.body,
+        )}
+    </>
   );
 }

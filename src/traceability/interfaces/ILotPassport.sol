@@ -114,6 +114,25 @@ interface ILotPassport is IERC721 {
     function moduleFlag(uint256 tokenId, address reporter, bytes32 evidenceHash) external returns (uint256 flagId);
 
     /**
+     * @notice Registers a lot for `miner` on behalf of its site staff (module only).
+     * @param miner Company account that owns the new lot.
+     * @param lotId Internal lot id.
+     * @param mineralType Mineral identifier.
+     * @param quantity Quantity, in grams.
+     * @param siteId Mine site.
+     * @param docsHash Hash of the registration documents.
+     * @return tokenId New token id.
+     */
+    function moduleRegister(
+        address miner,
+        bytes32 lotId,
+        bytes32 mineralType,
+        uint128 quantity,
+        uint256 siteId,
+        bytes32 docsHash
+    ) external returns (uint256 tokenId);
+
+    /**
      * @notice Splits an inspected lot into inspected children of the same mineral, owner, custodian and site.
      * @dev Only a module.
      * @param tokenId Lot to split.

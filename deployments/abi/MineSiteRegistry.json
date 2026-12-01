@@ -1,0 +1,2228 @@
+[
+  {
+    "type": "constructor",
+    "inputs": [
+      {
+        "name": "registry_",
+        "type": "address",
+        "internalType": "contract IMineNetRegistry"
+      },
+      {
+        "name": "licences_",
+        "type": "address",
+        "internalType": "contract ILicenceRegistry"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "canProduce",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "account",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "closeSite",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "rehabilitationCertHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "consumeExtraction",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "mineralType",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "quantity",
+        "type": "uint128",
+        "internalType": "uint128"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "correctSiteLocation",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "location",
+        "type": "tuple",
+        "internalType": "struct SiteLib.SiteLocation",
+        "components": [
+          {
+            "name": "latitude",
+            "type": "int32",
+            "internalType": "int32"
+          },
+          {
+            "name": "longitude",
+            "type": "int32",
+            "internalType": "int32"
+          },
+          {
+            "name": "elevation",
+            "type": "int16",
+            "internalType": "int16"
+          },
+          {
+            "name": "province",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "district",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "sector",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "cell",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "village",
+            "type": "string",
+            "internalType": "string"
+          }
+        ]
+      },
+      {
+        "name": "surveyHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "declareDormant",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "safetyPlanHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "declareReserve",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "mineralType",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "estimatedQty",
+        "type": "uint128",
+        "internalType": "uint128"
+      },
+      {
+        "name": "reportHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "extractionCeiling",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "mineralType",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint128",
+        "internalType": "uint128"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "getConcession",
+    "inputs": [
+      {
+        "name": "concessionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "tuple",
+        "internalType": "struct SiteLib.Concession",
+        "components": [
+          {
+            "name": "orgId",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "licenceId",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "areaHash",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "docHash",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "grantedBy",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "grantedAt",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "revoked",
+            "type": "bool",
+            "internalType": "bool"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "getReserve",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "mineralType",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "tuple",
+        "internalType": "struct SiteLib.Reserve",
+        "components": [
+          {
+            "name": "estimatedQty",
+            "type": "uint128",
+            "internalType": "uint128"
+          },
+          {
+            "name": "reportHash",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "declaredBy",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "declaredAt",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "verifiedBy",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "verifiedAt",
+            "type": "uint64",
+            "internalType": "uint64"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "getSite",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "tuple",
+        "internalType": "struct SiteLib.Site",
+        "components": [
+          {
+            "name": "concessionId",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "siteRef",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "surveyHash",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "status",
+            "type": "uint8",
+            "internalType": "enum SiteLib.SiteStatus"
+          },
+          {
+            "name": "statusSince",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "safetyPlanHash",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "safetyMeasures",
+            "type": "uint32",
+            "internalType": "uint32"
+          },
+          {
+            "name": "safetyCheckedAt",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "safetyPassed",
+            "type": "bool",
+            "internalType": "bool"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "getSiteLocation",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "tuple",
+        "internalType": "struct SiteLib.SiteLocation",
+        "components": [
+          {
+            "name": "latitude",
+            "type": "int32",
+            "internalType": "int32"
+          },
+          {
+            "name": "longitude",
+            "type": "int32",
+            "internalType": "int32"
+          },
+          {
+            "name": "elevation",
+            "type": "int16",
+            "internalType": "int16"
+          },
+          {
+            "name": "province",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "district",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "sector",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "cell",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "village",
+            "type": "string",
+            "internalType": "string"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "grantConcession",
+    "inputs": [
+      {
+        "name": "orgId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "licenceId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "areaHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "docHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "concessionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "inspectSafety",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "passed",
+        "type": "bool",
+        "internalType": "bool"
+      },
+      {
+        "name": "reportHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "inspections",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract IInspectionRegistry"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "isSafetyOverdue",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "isValidated",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "licences",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract ILicenceRegistry"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "liftSuspension",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "clearanceHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "orgOfSite",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "overdueSafetySites",
+    "inputs": [
+      {
+        "name": "orgId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "ids",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "passport",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "productionOf",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "mineralType",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "tuple",
+        "internalType": "struct SiteLib.Production",
+        "components": [
+          {
+            "name": "extracted",
+            "type": "uint128",
+            "internalType": "uint128"
+          },
+          {
+            "name": "lotted",
+            "type": "uint128",
+            "internalType": "uint128"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "reactivateSite",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "evidenceHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "recordExtraction",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "mineralType",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "quantity",
+        "type": "uint128",
+        "internalType": "uint128"
+      },
+      {
+        "name": "evidenceHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "recordSafetyMeasure",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "measure",
+        "type": "uint8",
+        "internalType": "enum SiteLib.SafetyMeasure"
+      },
+      {
+        "name": "evidenceHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "recordVerifiedExtraction",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "mineralType",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "quantity",
+        "type": "uint128",
+        "internalType": "uint128"
+      },
+      {
+        "name": "evidenceHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "inspector",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "reduceExtraction",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "mineralType",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "quantity",
+        "type": "uint128",
+        "internalType": "uint128"
+      },
+      {
+        "name": "reasonHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "registerSite",
+    "inputs": [
+      {
+        "name": "concessionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "siteRef",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "location",
+        "type": "tuple",
+        "internalType": "struct SiteLib.SiteLocation",
+        "components": [
+          {
+            "name": "latitude",
+            "type": "int32",
+            "internalType": "int32"
+          },
+          {
+            "name": "longitude",
+            "type": "int32",
+            "internalType": "int32"
+          },
+          {
+            "name": "elevation",
+            "type": "int16",
+            "internalType": "int16"
+          },
+          {
+            "name": "province",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "district",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "sector",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "cell",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "village",
+            "type": "string",
+            "internalType": "string"
+          }
+        ]
+      },
+      {
+        "name": "surveyHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "registry",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract IMineNetRegistry"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "reserveMinerals",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes32[]",
+        "internalType": "bytes32[]"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "revokeConcession",
+    "inputs": [
+      {
+        "name": "concessionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "reasonHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "safetyGracePeriod",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint32",
+        "internalType": "uint32"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "safetyRecheckInterval",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint32",
+        "internalType": "uint32"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "setExtractionCeiling",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "mineralType",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "ceiling",
+        "type": "uint128",
+        "internalType": "uint128"
+      },
+      {
+        "name": "docHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "setInspectionRegistry",
+    "inputs": [
+      {
+        "name": "inspections_",
+        "type": "address",
+        "internalType": "contract IInspectionRegistry"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "setPassport",
+    "inputs": [
+      {
+        "name": "passport_",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "setSafetyPolicy",
+    "inputs": [
+      {
+        "name": "gracePeriod",
+        "type": "uint32",
+        "internalType": "uint32"
+      },
+      {
+        "name": "recheckInterval",
+        "type": "uint32",
+        "internalType": "uint32"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "setSiteOperations",
+    "inputs": [
+      {
+        "name": "siteOperations_",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "setStaffDirectory",
+    "inputs": [
+      {
+        "name": "staff_",
+        "type": "address",
+        "internalType": "contract IStaffDirectory"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "setValidationRequired",
+    "inputs": [
+      {
+        "name": "required",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "siteOfRef",
+    "inputs": [
+      {
+        "name": "siteRef",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "siteOperations",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "sitesOf",
+    "inputs": [
+      {
+        "name": "orgId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "sitesOfConcession",
+    "inputs": [
+      {
+        "name": "concessionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "staff",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract IStaffDirectory"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "suspendSite",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "orderHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "totalConcessions",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "totalSites",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "validateSite",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "status",
+        "type": "uint8",
+        "internalType": "enum SiteLib.Validation"
+      },
+      {
+        "name": "validUntil",
+        "type": "uint64",
+        "internalType": "uint64"
+      },
+      {
+        "name": "reportHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "validationOf",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "status",
+        "type": "uint8",
+        "internalType": "enum SiteLib.Validation"
+      },
+      {
+        "name": "validUntil",
+        "type": "uint64",
+        "internalType": "uint64"
+      },
+      {
+        "name": "reportHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "validationRequired",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "verifyReserve",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "mineralType",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "reportHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "event",
+    "name": "ConcessionGranted",
+    "inputs": [
+      {
+        "name": "concessionId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "orgId",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "licenceId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "areaHash",
+        "type": "bytes32",
+        "indexed": false,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "docHash",
+        "type": "bytes32",
+        "indexed": false,
+        "internalType": "bytes32"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "ConcessionRevoked",
+    "inputs": [
+      {
+        "name": "concessionId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "by",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "reasonHash",
+        "type": "bytes32",
+        "indexed": false,
+        "internalType": "bytes32"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "ExtractionCeilingSet",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "mineralType",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "ceiling",
+        "type": "uint128",
+        "indexed": false,
+        "internalType": "uint128"
+      },
+      {
+        "name": "docHash",
+        "type": "bytes32",
+        "indexed": false,
+        "internalType": "bytes32"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "ExtractionLotted",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "mineralType",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "quantity",
+        "type": "uint128",
+        "indexed": false,
+        "internalType": "uint128"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "ExtractionRecorded",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "mineralType",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "quantity",
+        "type": "uint128",
+        "indexed": false,
+        "internalType": "uint128"
+      },
+      {
+        "name": "evidenceHash",
+        "type": "bytes32",
+        "indexed": false,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "by",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "ExtractionReduced",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "mineralType",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "quantity",
+        "type": "uint128",
+        "indexed": false,
+        "internalType": "uint128"
+      },
+      {
+        "name": "reasonHash",
+        "type": "bytes32",
+        "indexed": false,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "by",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "InspectionRegistrySet",
+    "inputs": [
+      {
+        "name": "inspections",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "PassportSet",
+    "inputs": [
+      {
+        "name": "passport",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "ReserveDeclared",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "mineralType",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "estimatedQty",
+        "type": "uint128",
+        "indexed": false,
+        "internalType": "uint128"
+      },
+      {
+        "name": "reportHash",
+        "type": "bytes32",
+        "indexed": false,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "by",
+        "type": "address",
+        "indexed": false,
+        "internalType": "address"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "ReserveVerified",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "mineralType",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "by",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "reportHash",
+        "type": "bytes32",
+        "indexed": false,
+        "internalType": "bytes32"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "SafetyInspected",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "inspector",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "passed",
+        "type": "bool",
+        "indexed": false,
+        "internalType": "bool"
+      },
+      {
+        "name": "reportHash",
+        "type": "bytes32",
+        "indexed": false,
+        "internalType": "bytes32"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "SafetyMeasureRecorded",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "measure",
+        "type": "uint8",
+        "indexed": true,
+        "internalType": "enum SiteLib.SafetyMeasure"
+      },
+      {
+        "name": "by",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "evidenceHash",
+        "type": "bytes32",
+        "indexed": false,
+        "internalType": "bytes32"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "SafetyPolicySet",
+    "inputs": [
+      {
+        "name": "gracePeriod",
+        "type": "uint32",
+        "indexed": false,
+        "internalType": "uint32"
+      },
+      {
+        "name": "recheckInterval",
+        "type": "uint32",
+        "indexed": false,
+        "internalType": "uint32"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "SiteLocationCorrected",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "location",
+        "type": "tuple",
+        "indexed": false,
+        "internalType": "struct SiteLib.SiteLocation",
+        "components": [
+          {
+            "name": "latitude",
+            "type": "int32",
+            "internalType": "int32"
+          },
+          {
+            "name": "longitude",
+            "type": "int32",
+            "internalType": "int32"
+          },
+          {
+            "name": "elevation",
+            "type": "int16",
+            "internalType": "int16"
+          },
+          {
+            "name": "province",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "district",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "sector",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "cell",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "village",
+            "type": "string",
+            "internalType": "string"
+          }
+        ]
+      },
+      {
+        "name": "surveyHash",
+        "type": "bytes32",
+        "indexed": false,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "by",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "SiteOperationsSet",
+    "inputs": [
+      {
+        "name": "siteOperations",
+        "type": "address",
+        "indexed": false,
+        "internalType": "address"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "SiteRegistered",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "concessionId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "orgId",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "siteRef",
+        "type": "bytes32",
+        "indexed": false,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "location",
+        "type": "tuple",
+        "indexed": false,
+        "internalType": "struct SiteLib.SiteLocation",
+        "components": [
+          {
+            "name": "latitude",
+            "type": "int32",
+            "internalType": "int32"
+          },
+          {
+            "name": "longitude",
+            "type": "int32",
+            "internalType": "int32"
+          },
+          {
+            "name": "elevation",
+            "type": "int16",
+            "internalType": "int16"
+          },
+          {
+            "name": "province",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "district",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "sector",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "cell",
+            "type": "string",
+            "internalType": "string"
+          },
+          {
+            "name": "village",
+            "type": "string",
+            "internalType": "string"
+          }
+        ]
+      },
+      {
+        "name": "surveyHash",
+        "type": "bytes32",
+        "indexed": false,
+        "internalType": "bytes32"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "SiteStatusChanged",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "status",
+        "type": "uint8",
+        "indexed": false,
+        "internalType": "enum SiteLib.SiteStatus"
+      },
+      {
+        "name": "by",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "evidenceHash",
+        "type": "bytes32",
+        "indexed": false,
+        "internalType": "bytes32"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "SiteValidated",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "status",
+        "type": "uint8",
+        "indexed": false,
+        "internalType": "enum SiteLib.Validation"
+      },
+      {
+        "name": "validUntil",
+        "type": "uint64",
+        "indexed": false,
+        "internalType": "uint64"
+      },
+      {
+        "name": "reportHash",
+        "type": "bytes32",
+        "indexed": false,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "regulator",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "StaffDirectorySet",
+    "inputs": [
+      {
+        "name": "staff",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "ValidationRequiredSet",
+    "inputs": [
+      {
+        "name": "required",
+        "type": "bool",
+        "indexed": false,
+        "internalType": "bool"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "error",
+    "name": "MineSiteRegistry__CeilingExceeded",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "mineralType",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "ceiling",
+        "type": "uint128",
+        "internalType": "uint128"
+      },
+      {
+        "name": "extracted",
+        "type": "uint128",
+        "internalType": "uint128"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "MineSiteRegistry__ConcessionRevoked",
+    "inputs": [
+      {
+        "name": "concessionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "MineSiteRegistry__DuplicateSiteRef",
+    "inputs": [
+      {
+        "name": "siteRef",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "MineSiteRegistry__InsufficientExtraction",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "mineralType",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "available",
+        "type": "uint128",
+        "internalType": "uint128"
+      },
+      {
+        "name": "requested",
+        "type": "uint128",
+        "internalType": "uint128"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "MineSiteRegistry__InvalidAdministrativeArea",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "MineSiteRegistry__InvalidCoordinates",
+    "inputs": [
+      {
+        "name": "latitude",
+        "type": "int32",
+        "internalType": "int32"
+      },
+      {
+        "name": "longitude",
+        "type": "int32",
+        "internalType": "int32"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "MineSiteRegistry__InvalidLicence",
+    "inputs": [
+      {
+        "name": "licenceId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "MineSiteRegistry__InvalidPolicy",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "MineSiteRegistry__InvalidQuantity",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "MineSiteRegistry__InvalidSiteRef",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "MineSiteRegistry__InvalidStatus",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "status",
+        "type": "uint8",
+        "internalType": "enum SiteLib.SiteStatus"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "MineSiteRegistry__InvalidValidation",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "MineSiteRegistry__NotDeployedToSite",
+    "inputs": [
+      {
+        "name": "account",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "MineSiteRegistry__NotIndependent",
+    "inputs": [
+      {
+        "name": "account",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "MineSiteRegistry__NotInspectorOrRegulator",
+    "inputs": [
+      {
+        "name": "account",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "MineSiteRegistry__NotOrgMember",
+    "inputs": [
+      {
+        "name": "account",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "orgId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "MineSiteRegistry__NotPassport",
+    "inputs": [
+      {
+        "name": "account",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "MineSiteRegistry__NotRegistryAdmin",
+    "inputs": [
+      {
+        "name": "account",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "MineSiteRegistry__NotRegulator",
+    "inputs": [
+      {
+        "name": "account",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "MineSiteRegistry__NotSiteOperations",
+    "inputs": [
+      {
+        "name": "account",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "MineSiteRegistry__SafetyNotVerified",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "MineSiteRegistry__SiteNotProducing",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "MineSiteRegistry__UnknownConcession",
+    "inputs": [
+      {
+        "name": "concessionId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "MineSiteRegistry__UnknownReserve",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "mineralType",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "MineSiteRegistry__UnknownSite",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  }
+]

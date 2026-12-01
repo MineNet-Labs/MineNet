@@ -15,7 +15,7 @@ const STATUSES = ["Pending", "Cleared", "On hold", "Rejected"];
 
 export default function LotsQcPage() {
   const { state, sites, lotChecks } = useInspector();
-  const [status, setStatus] = useState("Pending");
+  const [status, setStatus] = useState("");
   const [mineral, setMineral] = useState("");
   const [q, setQ] = useState("");
   const router = useRouter();

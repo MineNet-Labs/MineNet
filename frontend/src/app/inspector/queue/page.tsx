@@ -12,18 +12,18 @@ import { fmtAgo, productionChecks, slaLeft, variance, type ProductionSub, type S
 import { useQueryParam } from "@/lib/useQueryParam";
 
 const TABS: { key: SubStatus | "all"; label: string }[] = [
+  { key: "all", label: "All" },
   { key: "Pending", label: "To inspect" },
   { key: "Flagged", label: "With auditor" },
   { key: "Approved", label: "Approved" },
   { key: "Rejected", label: "Returned" },
-  { key: "all", label: "All" },
 ];
 
 /** Shift extraction logs from supervisors, waiting for weight and quality verification. */
 export default function ProductionReportsPage() {
   const { state, sites, reports } = useInspector();
   const list = reports as ProductionSub[];
-  const [tab, setTab] = useState<string>("Pending");
+  const [tab, setTab] = useState<string>("all");
   const [site, setSite] = useState("");
   const [q, setQ] = useState("");
   const router = useRouter();

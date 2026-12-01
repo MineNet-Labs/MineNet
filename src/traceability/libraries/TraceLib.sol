@@ -119,6 +119,12 @@ library TraceLib {
      */
     error LotTagRegistry__Unauthorized(address account);
 
+    /**
+     * @notice Emitted when the admin sets the contract allowed to bind seals for site staff ({SiteOperations}).
+     * @param binder The binder (zero to disable).
+     */
+    event SealBinderSet(address indexed binder);
+
     /*//////////////////////////////////////////////////////////////
                                GPS TRACKERS
     //////////////////////////////////////////////////////////////*/

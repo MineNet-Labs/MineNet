@@ -1,18 +1,19 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { IconCertificate, IconGavel, IconRefresh } from "@tabler/icons-react";
-import { Card, CardTitle, Empty, Field, PageHeader, StatusBadge, inputClass, toast } from "@/components/ui";
+import { IconCertificate, IconGavel, IconRefresh, IconShieldCheck } from "@tabler/icons-react";
+import { CancelButton, Card, CardTitle, Empty, Field, Modal, PageHeader, StatusBadge, SubmitButton, inputClass, toast } from "@/components/ui";
 import { TH } from "@/components/widgets";
 import { CRUMB, RegBadge, siteNameOf, useRegulator } from "@/components/regulator/common";
 import { EnforcementModal } from "@/components/regulator/EnforcementModal";
 import { CheckList } from "@/components/inspector/common";
 import { DocPage, Photo, ReviewDrawer } from "@/components/inspector/ReviewDrawer";
-import { fmtKg } from "@/lib/data";
+import { fmtKg, isValidated, type ValidationStatus } from "@/lib/data";
+import { fmtInputDate } from "@/lib/domain";
 import { licenceState } from "@/lib/domain";
 import { PHOTOS } from "@/lib/images";
 import { capUse, type Check } from "@/lib/inspector";
-import { decideReactivation, fmtWhen, reactivationBlockers, recordSafety, type Reactivation } from "@/lib/regulator";
+import { decideReactivation, fmtWhen, reactivationBlockers, recordSafety, validateSite, type Reactivation } from "@/lib/regulator";
 import { useQueryParam } from "@/lib/useQueryParam";
 
 const expState = (d: string) => (d === "—" ? "neutral" : Date.parse(d) < Date.now() ? "danger" : Date.parse(d) - Date.now() < 90 * 86_400_000 ? "pending" : "success") as "neutral" | "danger" | "pending" | "success";
@@ -21,6 +22,7 @@ export default function ConcessionsPage() {
   const { state, sites, reactivations, caps, status } = useRegulator();
   const [q, setQ] = useState("");
   const [enforce, setEnforce] = useState<string | null>(null);
+  const [validating, setValidating] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   useQueryParam("q", useCallback((v: string) => setQ(v.toLowerCase()), []));
 
@@ -30,7 +32,7 @@ export default function ConcessionsPage() {
 
   return (
     <>
-      <PageHeader crumb={CRUMB} title="Mining Concessions & Licences" subtitle="Legal validity of every licensed site in your districts: licence, mine development plan, REMA environmental certificate and extraction against the licensed cap." />
+      <PageHeader crumb={CRUMB} title="Mining Concessions & Licences" subtitle="Legal validity of every licensed site in your districts: conflict-risk validation, licence, mine development plan, REMA environmental certificate and extraction against the licensed cap." />
 
       <Card className="p-5">
         <CardTitle icon={IconRefresh} iconClass="text-accent">Site reactivation requests</CardTitle>
@@ -61,8 +63,8 @@ export default function ConcessionsPage() {
           <input value={q} onChange={(e) => setQ(e.target.value.toLowerCase())} placeholder="Filter by name, district, licence" aria-label="Filter sites" className="h-10 w-64 rounded-full border border-gray-200 px-4 text-sm outline-none" />
         </div>
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[1100px] text-left text-[15px]">
-            <TH cols={["Site", "Status", "Mining licence", "Mine development plan", "EIA (REMA)", "Extraction vs cap", ""]} />
+          <table className="w-full min-w-[1260px] text-left text-[15px]">
+            <TH cols={["Site", "Status", "Conflict-risk validation", "Mining licence", "Mine development plan", "EIA (REMA)", "Extraction vs cap", ""]} />
             <tbody>
               {rows.map((s) => {
                 const permit = state.permits.find((p) => p.siteId === s.id);
@@ -72,6 +74,16 @@ export default function ConcessionsPage() {
                   <tr key={s.id} className="border-t border-gray-100 align-top">
                     <td className="px-3 py-3.5"><b className="font-medium">{s.name}</b><span className="block text-xs text-ink/60">{s.district} · {s.areaHa} ha · {s.minerals.join(", ")}</span></td>
                     <td className="px-3 py-3.5"><RegBadge status={status(s.id)} /></td>
+                    <td className="px-3 py-3.5">
+                      {s.validation ? (
+                        <>
+                          <StatusBadge tone={!isValidated(s) ? "danger" : s.validation.status === "Yellow" ? "pending" : "success"}>{isValidated(s) || s.validation.status === "Red" ? s.validation.status : `${s.validation.status} · lapsed`}</StatusBadge>
+                          <span className="mt-1 block text-xs text-ink/60">{s.validation.report} · until {s.validation.validUntil}</span>
+                        </>
+                      ) : (
+                        <StatusBadge tone="danger">Not validated</StatusBadge>
+                      )}
+                    </td>
                     <td className="px-3 py-3.5">{s.licence}<span className={`block text-xs ${lic === "Expired" ? "text-danger" : lic === "Expiring" ? "text-accent" : "text-ink/60"}`}>{lic === "Expired" ? "expired" : "until"} {s.licenceExpiry}</span></td>
                     <td className="px-3 py-3.5">{permit?.mdp.number ?? "—"}<span className="block text-xs text-ink/60">{permit ? `approved ${permit.mdp.approved}` : "none on file"}</span></td>
                     <td className="px-3 py-3.5">{permit?.eia.number ?? "—"}{permit && <span className="mt-1 block"><StatusBadge tone={expState(permit.eia.expires)}>{expState(permit.eia.expires) === "danger" ? "Expired" : "Until"} {permit.eia.expires}</StatusBadge></span>}</td>
@@ -81,7 +93,10 @@ export default function ConcessionsPage() {
                       ))}
                     </td>
                     <td className="px-3 py-3.5 text-right">
+                      <span className="inline-flex flex-wrap justify-end gap-2">
+                      <button onClick={() => setValidating(s.id)} className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 px-4 py-2 text-sm font-medium hover:bg-page"><IconShieldCheck className="size-4" /> Validate</button>
                       <button onClick={() => setEnforce(s.id)} className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 px-4 py-2 text-sm font-medium hover:bg-page"><IconGavel className="size-4" /> Enforce</button>
+                      </span>
                     </td>
                   </tr>
                 );
@@ -94,6 +109,7 @@ export default function ConcessionsPage() {
 
       {enforce && <EnforcementModal siteId={enforce} siteName={siteNameOf(state.sites, enforce)} onClose={() => setEnforce(null)} />}
       {open && <ReactivationReview r={open} onClose={() => setOpenId(null)} />}
+      {validating && <ValidationModal siteId={validating} onClose={() => setValidating(null)} />}
     </>
   );
 }
@@ -156,5 +172,52 @@ function SafetyForm({ id }: { id: string }) {
         <button disabled={!note.trim()} onClick={() => (recordSafety(id, true, note), toast("Re-inspection recorded: passed"))} className="rounded-full bg-[#1F5B3A] px-4 py-2 text-sm font-medium text-white disabled:opacity-40">Passed</button>
       </div>
     </div>
+  );
+}
+
+/** Joint validation mission outcome (MineSiteRegistry.validateSite). */
+function ValidationModal({ siteId, onClose }: { siteId: string; onClose: () => void }) {
+  const { state } = useRegulator();
+  const site = state.sites.find((x) => x.id === siteId)!;
+  const [status, setStatus] = useState<ValidationStatus>(site.validation?.status ?? "Green");
+  const [now] = useState(() => Date.now());
+  return (
+    <Modal
+      title={`Conflict-risk validation · ${site.name}`}
+      subtitle="Record the outcome of the joint validation mission (ICGLR Regional Certification Mechanism / OECD Annex II). Only Green or Yellow sites within their term can register lots; Red stops production and export at once."
+      width={600}
+      onClose={onClose}
+      footer={<><CancelButton onClick={onClose} /><SubmitButton form="val-form">Record validation</SubmitButton></>}
+    >
+      <form
+        id="val-form"
+        className="grid grid-cols-2 gap-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const v = Object.fromEntries(new FormData(e.currentTarget).entries()) as Record<string, string>;
+          const res = validateSite(siteId, status, fmtInputDate(v.until), v.report ?? "", v.findings ?? "");
+          if (!res.ok) return toast(res.error ?? "Could not record", "error");
+          toast(`${site.name} validated ${status}`, status === "Red" ? "info" : "success");
+          onClose();
+        }}
+      >
+        <div className="col-span-2 grid grid-cols-3 gap-2">
+          {(["Green", "Yellow", "Red"] as const).map((k) => (
+            <button
+              type="button"
+              key={k}
+              onClick={() => setStatus(k)}
+              className={`rounded-2xl border px-3 py-3 text-left text-sm ${status === k ? "border-[#1F5B3A] bg-primary-soft" : "border-gray-200 hover:bg-page"}`}
+            >
+              <b className="font-semibold">{k}</b>
+              <span className="mt-0.5 block text-xs text-ink/60">{k === "Green" ? "Conflict-free; may export" : k === "Yellow" ? "May export; fix findings by the deadline" : "Armed groups, abuses or child labour; no export"}</span>
+            </button>
+          ))}
+        </div>
+        <Field label="Mission report number"><input name="report" required className={inputClass} placeholder="e.g. JVM-2026-051" /></Field>
+        <Field label={status === "Yellow" ? "Fix findings by" : "Valid until"}><input name="until" type="date" required defaultValue={new Date(now + (status === "Yellow" ? 182 : 730) * 86_400_000).toISOString().slice(0, 10)} key={status} className={inputClass} /></Field>
+        <Field label={status === "Green" ? "Findings (optional)" : "Findings"} className="col-span-2"><textarea name="findings" rows={3} required={status !== "Green"} className={`${inputClass} h-auto py-3`} placeholder="Security, child labour, working conditions, traceability, grievance mechanism…" /></Field>
+      </form>
+    </Modal>
   );
 }

@@ -5,7 +5,7 @@ import { MONTHS, fmtNum, today, type AppData, type PayLine } from "./data";
 import { makeNotice } from "./domain";
 import { DEDUCTION_PCT, rateFor } from "./people";
 import { getState, nextId, update } from "./store";
-import { short, workerWallet, type PortalRole } from "./walletData";
+import { short, workerWallet, type PortalRole, type RegistrationDetails } from "./walletData";
 
 export * from "./walletData";
 
@@ -28,7 +28,7 @@ export function homeFor(s: AppData) {
   return r ? PORTAL[r.role] : "/register";
 }
 
-export function requestRole(v: { role: PortalRole; org: string; email: string; docs: string[]; files?: { doc: string; name: string; size: number }[] }) {
+export function requestRole(v: { role: PortalRole; org: string; email: string; docs: string[]; files?: { doc: string; name: string; size: number }[]; details?: RegistrationDetails }) {
   const s = getState();
   update((x) => ({ roleRequests: [{ address: s.walletAddress, ...v, status: v.docs.length ? "Pending" : "Approved", requested: today(), welcomed: !v.docs.length }, ...x.roleRequests.filter((r) => r.address !== s.walletAddress)] }));
 }

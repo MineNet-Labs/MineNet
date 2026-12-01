@@ -96,8 +96,8 @@ contract StaffRolesTest is MineNetFixture {
         workforce.assignRole(LAB, "SHIFT_LEAD", false); // not defined yet
         workforce.defineRole("SHIFT_LEAD", StaffLib.RECORD_ATTENDANCE | StaffLib.SITE_SAFETY);
         workforce.assignRole(LAB, "SHIFT_LEAD", false);
-        vm.expectRevert(abi.encodeWithSelector(StaffLib.WorkforceManager__InvalidPermissions.selector, uint32(1 << 13)));
-        workforce.defineRole("BAD", 1 << 13);
+        vm.expectRevert(abi.encodeWithSelector(StaffLib.WorkforceManager__InvalidPermissions.selector, uint32(1 << 15)));
+        workforce.defineRole("BAD", 1 << 15);
         vm.stopPrank();
 
         vm.prank(labW);

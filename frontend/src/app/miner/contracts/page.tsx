@@ -2,8 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { IconFileCertificate, IconLock, IconPackageExport, IconShieldCheck, IconSignature, IconTruckDelivery, IconUsers } from "@tabler/icons-react";
+import { IconFileCertificate, IconLock, IconPackageExport, IconPencil, IconPlus, IconShieldCheck, IconSignature, IconTrash, IconTruckDelivery, IconUsers } from "@tabler/icons-react";
 import { PageHeader, StatusBadge, toast, type BadgeTone } from "@/components/ui";
+import { confirmAction } from "@/components/ui/Confirm";
+import { agreementText, termsSummary } from "@/lib/agreements";
+import { deleteOfftakeDraft } from "@/lib/proposals";
 import { SigningModal, useMinerSigning } from "@/components/signature/Signature";
 import { Tabs } from "@/components/ui/Tabs";
 import { KpiRow, KpiTile, Panel, PanelEmpty } from "@/components/ui/RoleCards";
@@ -21,16 +24,6 @@ function signOfftake(id: string, party: "hq" | "buyer") {
     }),
   }));
 }
-
-/** The canonical agreement text that is hashed and signed. */
-const offtakeText = (o: Offtake, seller: string) =>
-  [
-    `OFF-TAKE AGREEMENT ${o.id}`, "",
-    `Seller: ${seller}`, `Buyer: ${o.buyer}`, "",
-    `Mineral: ${o.mineral}`, `Volume: ${o.volumeKg} kg per month`, `Price formula: ${o.priceFormula}`,
-    `Delivery: ${o.incoterm}`, `Payment: ${o.payment}`, `Term: ${o.from} to ${o.to}`, "",
-    "Governed by the laws of the Republic of Rwanda. Signed electronically; any change requires a written amendment signed by both parties.",
-  ].join("\n");
 
 const offtakeTone: Record<OfftakeStatus, BadgeTone> = { Active: "success", "Awaiting counterparty signature": "pending", Draft: "neutral", Expired: "neutral" };
 const kycTone: Record<KycStatus, BadgeTone> = { Verified: "success", "Documents pending": "pending", Expired: "danger" };
@@ -55,10 +48,18 @@ export default function ContractsBuyersPage() {
 
   return (
     <>
-      <PageHeader title="Contracts & Buyers" subtitle="Off-take agreements, buyer KYC and licences, export declarations and release orders. Only HQ negotiates, signs and releases." />
+      <PageHeader
+        title="Contracts & Buyers"
+        subtitle="Agreements with buyers, refineries, transporters, warehouses, insurers and financiers; buyer KYC, export declarations and release orders. Only HQ negotiates, signs and releases."
+        actions={
+          <Link href="/miner/contracts/new" className="inline-flex items-center gap-2 rounded-full bg-[#1F5B3A] px-5 py-2.5 text-sm font-semibold whitespace-nowrap text-white hover:bg-primary">
+            <IconPlus className="size-[18px]" /> Propose contract
+          </Link>
+        }
+      />
 
       <KpiRow>
-        <KpiTile icon={IconFileCertificate} label="Active off-takes" value={active.length} hint={`${fmtKg(active.reduce((n, o) => n + o.volumeKg, 0))} committed a month`} />
+        <KpiTile icon={IconFileCertificate} label="Active agreements" value={active.length} hint={`${fmtKg(active.filter((o) => (o.counterpartyRole ?? "Buyer") === "Buyer").reduce((n, o) => n + o.volumeKg, 0))} sold forward a month`} />
         <KpiTile icon={IconLock} label="Awaiting signature" value={awaiting.length} hint="Release orders stay locked" alert={awaiting.length > 0} />
         <KpiTile icon={IconUsers} label="Buyer KYC issues" value={kycIssues.length} hint={kycIssues.length ? "Expired or documents pending" : "All buyers verified"} alert={kycIssues.length > 0} />
         <KpiTile icon={IconTruckDelivery} label="Release orders open" value={releases.length} hint="Waiting for site dispatch" />
@@ -69,7 +70,7 @@ export default function ContractsBuyersPage() {
           value={tab}
           onChange={setTab}
           items={[
-            { key: "offtakes", label: "Off-take agreements", count: s.offtakes.length },
+            { key: "offtakes", label: "Agreements", count: s.offtakes.length },
             { key: "buyers", label: "Buyers & KYC", count: s.buyerKyc.length },
             { key: "exports", label: "Export declarations", count: exports.length },
             { key: "releases", label: "Release orders", count: releases.length },
@@ -78,27 +79,32 @@ export default function ContractsBuyersPage() {
       </div>
 
       {tab === "offtakes" && (
-        <Panel icon={IconFileCertificate} title="Off-take agreements" count={awaiting.length}>
+        <Panel icon={IconFileCertificate} title="Agreements" count={awaiting.length}>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[1080px] text-left text-sm">
               <thead className="bg-head">
-                <tr>{["Agreement", "Buyer", "Volume / month", "Price formula", "Delivery · payment", "Term", "Signatures", "Status", ""].map((h) => <th key={h} className="px-4 py-3 text-[13px] font-medium">{h}</th>)}</tr>
+                <tr>{["Agreement", "Counterparty", "Key terms", "Term", "Documents", "Signatures", "Status", ""].map((h) => <th key={h} className="px-4 py-3 text-[13px] font-medium">{h}</th>)}</tr>
               </thead>
               <tbody>
                 {s.offtakes.map((o) => {
                   const both = o.signed.hq && o.signed.buyer;
                   return (
                     <tr key={o.id} className="border-t border-gray-100 align-top">
-                      <td className="px-4 py-3.5 font-medium">{o.id}<span className="block text-xs font-normal text-ink/55">{o.mineral}</span></td>
-                      <td className="px-4 py-3.5">{o.buyer}</td>
-                      <td className="px-4 py-3.5 tabular-nums">{fmtKg(o.volumeKg)}</td>
-                      <td className="max-w-[220px] px-4 py-3.5">{o.priceFormula}</td>
-                      <td className="px-4 py-3.5">{o.incoterm}<span className="block text-xs text-ink/55">{o.payment}</span></td>
-                      <td className="px-4 py-3.5">{o.from} – {o.to}</td>
+                      <td className="px-4 py-3.5 font-medium">{o.id}<span className="block text-xs font-normal text-ink/55">{o.kind ?? "Off-take agreement"}</span></td>
+                      <td className="px-4 py-3.5">{o.buyer}<span className="block text-xs text-ink/55">{o.counterpartyRole ?? "Buyer"}{o.sentOn ? ` · sent ${o.sentOn}` : ""}</span></td>
+                      <td className="max-w-[260px] px-4 py-3.5">
+                        {termsSummary(o) || <span className="text-ink/40">Not set</span>}
+                        {(!o.counterpartyRole || o.counterpartyRole === "Buyer") && o.incoterm && <span className="block text-xs text-ink/55">{o.incoterm} · {o.payment}</span>}
+                        {o.notes && <span className="mt-1 block text-xs text-ink/55">{o.notes}</span>}
+                      </td>
+                      <td className="px-4 py-3.5">{o.from || "—"} – {o.to || "—"}</td>
+                      <td className="px-4 py-3.5 text-xs">
+                        {o.docs?.length ? o.docs.map((d) => <span key={d.sha256} className="block max-w-[160px] truncate" title={`sha256 ${d.sha256}`}>{d.name}</span>) : <span className="text-ink/40">None</span>}
+                      </td>
                       <td className="px-4 py-3.5 text-xs">
                         <span className={`block ${o.signed.hq ? "text-[#1F6B3A]" : "text-ink/50"}`}>{o.signed.hq ? "✓" : "○"} HQ (Managing Director)</span>
                         <span className={`block ${o.signed.buyer ? "text-[#1F6B3A]" : "text-ink/50"}`}>{o.signed.buyer ? "✓" : "○"} {o.buyer}</span>
-                        {!both && o.status !== "Expired" && <span className="mt-1 block text-accent-deep">Release orders and escrow unlock once both sign</span>}
+                        {!both && o.status !== "Expired" && <span className="mt-1 block text-accent-deep">{(o.counterpartyRole ?? "Buyer") === "Buyer" ? "Release orders and escrow unlock once both sign" : "In force once both sign"}</span>}
                         {s.signatureRecords
                           .filter((r) => r.docId === o.id)
                           .map((r) => (
@@ -109,7 +115,26 @@ export default function ContractsBuyersPage() {
                       </td>
                       <td className="px-4 py-3.5"><StatusBadge tone={offtakeTone[o.status]}>{o.status}</StatusBadge></td>
                       <td className="px-4 py-3.5 text-right">
-                        {o.status !== "Expired" && !o.signed.hq && (
+                        {o.status === "Draft" && (
+                          <span className="inline-flex gap-2">
+                            <Link href={`/miner/contracts/new?draft=${o.id}`} className="inline-flex items-center gap-1.5 rounded-full border border-[#1F5B3A]/40 px-4 py-2 text-sm font-medium whitespace-nowrap text-[#1F5B3A] hover:bg-primary-soft">
+                              <IconPencil className="size-4" /> Edit & sign
+                            </Link>
+                            <button
+                              onClick={async () => {
+                                if (await confirmAction({ title: `Delete draft ${o.id}?`, message: `The draft off-take with ${o.buyer} is removed. Nothing was sent to the buyer.`, confirmLabel: "Delete draft", tone: "danger" })) {
+                                  deleteOfftakeDraft(o.id);
+                                  toast(`Draft ${o.id} deleted`);
+                                }
+                              }}
+                              aria-label={`Delete draft ${o.id}`}
+                              className="grid size-9 place-items-center rounded-full border border-gray-200 text-ink/60 hover:border-danger/40 hover:text-danger"
+                            >
+                              <IconTrash className="size-4" />
+                            </button>
+                          </span>
+                        )}
+                        {o.status === "Awaiting counterparty signature" && !o.signed.hq && (
                           authority.canSign ? (
                             <button onClick={() => setSigning(o)} className="inline-flex items-center gap-1.5 rounded-full bg-[#1F5B3A] px-4 py-2 text-sm font-medium whitespace-nowrap text-white hover:bg-primary">
                               <IconSignature className="size-4" /> Sign
@@ -119,8 +144,8 @@ export default function ContractsBuyersPage() {
                           )
                         )}
                         {o.status !== "Expired" && o.signed.hq && !o.signed.buyer && (
-                          <button onClick={() => (signOfftake(o.id, "buyer"), toast(`${o.buyer}'s signature recorded; ${o.id} is active`))} className="rounded-full border border-gray-200 px-4 py-2 text-sm font-medium whitespace-nowrap hover:bg-page">
-                            Record buyer signature
+                          <button onClick={() => (signOfftake(o.id, "buyer"), toast(`${o.buyer}'s signature recorded; ${o.id} is in force`))} className="rounded-full border border-gray-200 px-4 py-2 text-sm font-medium whitespace-nowrap hover:bg-page">
+                            Record counterparty signature
                           </button>
                         )}
                       </td>
@@ -133,12 +158,13 @@ export default function ContractsBuyersPage() {
         </Panel>
       )}
 
+
       {signing && (
         <SigningModal
-          docType="Off-take agreement"
+          docType={signing.kind ?? "Off-take agreement"}
           docId={signing.id}
           docTitle={`${signing.id} · ${signing.buyer}`}
-          docText={offtakeText(signing, authority.org.name)}
+          docText={agreementText(signing, authority.org.name)}
           signer={authority.signer}
           org={authority.org}
           canStamp={authority.canStamp}

@@ -3,16 +3,11 @@
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import {
-  IconBrandWhatsapp,
-  IconMail,
-  IconMenu2,
-  IconX,
-} from "@tabler/icons-react";
+import { useEffect } from "react";
+import { IconBrandWhatsapp, IconMail } from "@tabler/icons-react";
 import { Toaster } from "@/components/ui/Toast";
 import { ConfirmHost } from "@/components/ui/Confirm";
-import { WalletButton } from "@/components/wallet/ConnectWallet";
+import { LandingNav } from "@/components/landing/LandingNav";
 import { getState, useStore } from "@/lib/store";
 import { toast } from "@/components/ui";
 import { PORTAL, freshlyApproved, homeFor, markWelcomed } from "@/lib/wallet";
@@ -23,6 +18,7 @@ const NAV = [
   { label: "About", href: "/#about" },
   { label: "Marketplace", href: "/market" },
   { label: "How It Works", href: "/#how-it-works" },
+  { label: "Jobs", href: "/jobs" },
   { label: "Contact", href: "/#contact" },
 ];
 
@@ -54,6 +50,7 @@ const FOOTER: [string, [string, string][]][] = [
       ["About MineNet", "/#about"],
       ["Choose role & register", "/register"],
       ["Mineral prices", "/market"],
+      ["Jobs at mine sites", "/jobs"],
     ],
   ],
 ];
@@ -69,17 +66,15 @@ function Logo() {
 export function PublicShell({
   children,
   footer = true,
+  nav = true,
 }: {
   children: React.ReactNode;
   footer?: boolean;
+  /** The section links in the header; off on the registration pages (logo and wallet only). */
+  nav?: boolean;
 }) {
   const router = useRouter();
   const path = usePathname();
-  const [open, setOpen] = useState(false);
-  const active = (href: string) =>
-    href === "/market"
-      ? path.startsWith("/market")
-      : path === "/" && href === "/#home";
   // After connecting: straight to the wallet's portal, or to the role page.
   const onConnected = () => router.push(homeFor(getState()));
   // Coming back after the authority approved the role: straight into the portal.
@@ -96,54 +91,13 @@ export function PublicShell({
     const el = document.getElementById(href.slice(2));
     if (!el) return;
     e.preventDefault();
-    setOpen(false);
     el.scrollIntoView({ behavior: "smooth", block: "start" });
     history.replaceState(null, "", href === "/#home" ? "/" : href);
   };
 
   return (
     <div className="min-h-screen bg-[#f4f7f6] text-ink">
-      <header className="sticky top-0 z-40 border-b border-white/60 bg-[#f4f7f6]/85 backdrop-blur">
-        <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-6 px-6 py-3 lg:px-12">
-          <Logo />
-          <nav className="hidden items-center gap-8 md:flex">
-            {NAV.map((n) => (
-              <Link
-                key={n.href}
-                href={n.href}
-                onClick={(e) => jump(e, n.href)}
-                className={`relative py-1 text-[15px] ${active(n.href) ? "font-medium text-[#1F5B3A] after:absolute after:inset-x-0 after:-bottom-1 after:h-0.5 after:rounded-full after:bg-[#1F5B3A]" : "text-ink/80 hover:text-ink"}`}
-              >
-                {n.label}
-              </Link>
-            ))}
-          </nav>
-          <div className="flex items-center gap-2">
-            <WalletButton onConnected={onConnected} />
-            <button
-              onClick={() => setOpen((o) => !o)}
-              aria-label="Menu"
-              className="grid size-10 place-items-center rounded-full md:hidden"
-            >
-              {open ? <IconX /> : <IconMenu2 />}
-            </button>
-          </div>
-        </div>
-        {open && (
-          <nav className="border-t border-gray-100 px-5 py-3 md:hidden">
-            {NAV.map((n) => (
-              <Link
-                key={n.href}
-                href={n.href}
-                onClick={(e) => (jump(e, n.href), setOpen(false))}
-                className="block py-2 text-[15px]"
-              >
-                {n.label}
-              </Link>
-            ))}
-          </nav>
-        )}
-      </header>
+      <LandingNav nav={nav ? NAV : []} onJump={jump} onConnected={onConnected} />
 
       <main>{children}</main>
 

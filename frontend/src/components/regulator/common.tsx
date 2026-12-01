@@ -14,10 +14,10 @@ import {
   IconScale,
   IconTool,
 } from "@tabler/icons-react";
-import { MenuItem, StatusBadge, toast, type BadgeTone } from "@/components/ui";
+import { StatusBadge, type BadgeTone } from "@/components/ui";
 import { Sidebar, type NavItem } from "@/components/layout/Sidebar";
 import { PortalTopbar } from "@/components/layout/PortalTopbar";
-import { update, useStore } from "@/lib/store";
+import { useStore } from "@/lib/store";
 import { RMB_AUDIENCE, nowMs, regStatus, rmbMe, type DirectiveStatus, type FieldStatus, type RegStatus } from "@/lib/regulator";
 
 export const regulatorNav: NavItem[] = [
@@ -86,7 +86,7 @@ export function RegulatorSidebar() {
 }
 
 export function RegulatorTopbar() {
-  const { state, me } = useRegulator();
+  const { me } = useRegulator();
   const badges = useBadges();
   return (
     <PortalTopbar
@@ -105,16 +105,6 @@ export function RegulatorTopbar() {
         if (v.startsWith("0X") || v.startsWith("ANC")) return `/regulator/ledger?q=${encodeURIComponent(q)}`;
         return `/regulator/concessions?q=${encodeURIComponent(q)}`;
       }}
-      menu={(close) => (
-        <>
-          <p className="px-3 pt-1 pb-1 text-[11px] font-medium tracking-wide text-ink/50 uppercase">Demo: RMB inspector</p>
-          {state.rmbInspectors.map((i) => (
-            <MenuItem key={i.id} active={i.id === me.id} onClick={() => (close(), update(() => ({ rmbSessionId: i.id })), toast(`Now signed in as ${i.name}`, "info"))}>
-              {i.name} <span className="text-xs text-ink/50">· {i.districts.length} districts</span>
-            </MenuItem>
-          ))}
-        </>
-      )}
     />
   );
 }

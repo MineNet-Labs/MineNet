@@ -39,6 +39,10 @@ export function PageSpinner() {
   );
 }
 
+/** Signed-in workspaces. The public pages (landing, register, jobs, market, verify) navigate without the spinner. */
+const PORTALS = ["/miner", "/admin", "/compliance", "/customs", "/inspector", "/insurer", "/regulator", "/supply", "/trade", "/transporter", "/warehouse"];
+const inPortal = (path: string) => PORTALS.some((p) => path === p || path.startsWith(`${p}/`));
+
 function RouteProgressInner() {
   const pathname = usePathname();
   const search = useSearchParams().toString();
@@ -54,6 +58,7 @@ function RouteProgressInner() {
       const url = new URL(a.href, location.href);
       if (url.origin !== location.origin) return;
       if (url.pathname === location.pathname && url.search === location.search) return; // same page or a #hash
+      if (!inPortal(location.pathname) || !inPortal(url.pathname)) return; // public pages: no spinner
       setPending(true);
     };
     document.addEventListener("click", onClick, true);

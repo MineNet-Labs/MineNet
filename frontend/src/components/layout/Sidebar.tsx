@@ -2,7 +2,8 @@
 
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { hitsFor, usePortalSearch } from "./portalSearch";
 import { useEffect, useState } from "react";
 import {
   IconChartBar,
@@ -17,6 +18,7 @@ import {
   IconCertificate,
   IconUmbrella,
   IconBuildingStore,
+  IconChevronDown,
   IconClipboardList,
   IconFileCertificate,
   IconFileText,
@@ -28,6 +30,7 @@ import {
   IconPick,
   IconSearch,
   IconSettings,
+  IconSpeakerphone,
   IconShieldCheck,
   IconUsers,
   IconUsersGroup,
@@ -36,7 +39,15 @@ import {
 } from "@tabler/icons-react";
 
 /** `badge` shows a live count next to the label (e.g. items waiting in a queue). */
-export type NavItem = { label: string; href: string; icon: TablerIcon; badge?: number };
+/**
+ * `children` turns an entry into a collapsible group (e.g. Participants → Miners, Transporters…).
+ * A group has no page of its own: its row opens and closes the list, and `href` only marks the
+ * group's URL prefix.
+ */
+export type NavItem = { label: string; href: string; icon: TablerIcon; badge?: number; children?: NavItem[] };
+
+/** Every entry, groups opened up: for breadcrumbs and the mobile menu. */
+export const flatNav = (nav: NavItem[]): NavItem[] => nav.flatMap((n) => [n, ...(n.children ?? [])]);
 
 /**
  * The HQ (owner) sidebar: 12 areas in the order HQ works. Mine shafts, site
@@ -68,6 +79,7 @@ export const minerNav: NavItem[] = [
   { label: "Marketplace", href: "/miner/marketplace", icon: IconBuildingStore },
   { label: "Inspections", href: "/miner/inspections", icon: IconShieldCheck },
   { label: "Workers", href: "/miner/workers", icon: IconUsers },
+  { label: "Job Adverts", href: "/miner/jobs", icon: IconSpeakerphone },
   { label: "Licence & Validation", href: "/miner/licence", icon: IconCertificate },
   { label: "Documents", href: "/miner/documents", icon: IconFileText },
   { label: "Payments & Escrow", href: "/miner/payments", icon: IconWallet },
@@ -137,6 +149,7 @@ export const PORTALS: Record<string, { workspace: string; portal: string }> = {
   "/transporter": { workspace: "Transporter workspace", portal: "Transporter" },
   "/trade": { workspace: "Trade workspace", portal: "Trade & Commerce" },
   "/warehouse": { workspace: "Warehouse workspace", portal: "Warehouse" },
+  "/admin": { workspace: "Admin workspace", portal: "Admin" },
 };
 
 /** "Miner portal / Mineral Lots": the portal name and the nav entry the path sits under. */
@@ -144,7 +157,7 @@ export function crumbFor(nav: NavItem[], home: string, pathname: string): [strin
   const portal = PORTALS[home]?.portal ?? "MineNet";
   if (pathname.startsWith(`${home}/settings`)) return [portal, "Settings"];
   if (pathname.startsWith(`${home}/support`)) return [portal, "Support"];
-  const hit = nav
+  const hit = flatNav(nav)
     .filter((n) => (n.href === home ? pathname === home : pathname.startsWith(n.href)))
     .sort((a, b) => b.href.length - a.href.length)[0];
   const parent = !hit && home === "/miner" ? parentOf(pathname) : undefined;
@@ -217,6 +230,16 @@ export function Sidebar({ items, home = "/miner" }: { items?: NavItem[]; home?: 
   const fresh = useNewBadges(nav, home, pathname);
   const [collapsed, setCollapsed] = useState(false);
   const [filter, setFilter] = useState("");
+  const router = useRouter();
+  // The portal's only search box: filters this menu and finds records (registered by the topbar).
+  const search = usePortalSearch(home);
+  const hits = hitsFor(search, filter);
+  const [seenPath, setSeenPath] = useState(pathname);
+  if (seenPath !== pathname) {
+    // Moving to another page clears the search.
+    setSeenPath(pathname);
+    setFilter("");
+  }
   // Width animation only after the saved state is applied, so a reload
   // doesn't visibly slide the sidebar closed.
   const [animate, setAnimate] = useState(false);
@@ -241,7 +264,12 @@ export function Sidebar({ items, home = "/miner" }: { items?: NavItem[]; home?: 
 
   const toggle = () => window.dispatchEvent(new Event(SIDEBAR_TOGGLE));
   const t = filter.trim().toLowerCase();
-  const shown = t ? nav.filter((n) => n.label.toLowerCase().includes(t)) : nav;
+  const match = (n: NavItem) => n.label.toLowerCase().includes(t);
+  const shown = t ? nav.filter((n) => match(n) || n.children?.some(match)) : nav;
+  // Pages Enter can open: a group stands for its pages, never for itself.
+  const shownHrefs = shown.flatMap((n) => (n.children ? (t && !match(n) ? n.children.filter(match) : n.children) : [n]).map((x) => x.href));
+  // Groups the person opened or closed by hand; otherwise a group is open while one of its pages is.
+  const [groupOpen, setGroupOpen] = useState<Record<string, boolean>>({});
   const workspace = PORTALS[home]?.workspace ?? "Workspace";
 
   const footLink = (href: string, label: string, Icon: TablerIcon) => {
@@ -292,8 +320,14 @@ export function Sidebar({ items, home = "/miner" }: { items?: NavItem[]; home?: 
           <input
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            onKeyDown={(e) => e.key === "Escape" && setFilter("")}
-            placeholder="Search here…"
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setFilter("");
+              if (e.key === "Enter") {
+                const first = hits[0]?.href ?? shownHrefs[0];
+                if (first) router.push(first);
+              }
+            }}
+            placeholder={search?.hint ?? "Search here…"}
             aria-label="Search the menu"
             className="w-full min-w-0 bg-transparent text-ink outline-none placeholder:text-ink/40"
           />
@@ -302,30 +336,88 @@ export function Sidebar({ items, home = "/miner" }: { items?: NavItem[]; home?: 
 
       <nav className="-mx-1 mt-4 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {shown.map((item) => {
-          const { label, href, icon: Icon } = item;
+          const { label, href, icon: Icon, children } = item;
           const badge = fresh(item);
-          const active = href === home ? pathname === href : pathname.startsWith(href) || (!items && me.role === "Owner" && parentOf(pathname) === href);
+          const childActive = !!children?.some((c) => pathname.startsWith(c.href));
+          const active = children ? false : href === home ? pathname === href : pathname.startsWith(href) || (!items && me.role === "Owner" && parentOf(pathname) === href);
+          const expanded = !collapsed && !!children && (groupOpen[href] ?? (childActive || (!!t && children.some(match))));
+          const kids = t && children && !match(item) ? children.filter(match) : children;
           return (
-            <Link
-              key={href}
-              href={href}
-              title={collapsed ? label : undefined}
-              aria-label={collapsed ? (badge ? `${label} (${badge})` : label) : undefined}
-              className={`relative flex items-center gap-3 rounded-xl py-2.5 text-sm leading-tight transition-colors ${collapsed ? "justify-center px-0" : "px-3"} ${
-                active ? "bg-primary-soft font-semibold text-[#1F5B3A]" : "text-ink/65 hover:bg-[#f4f7f5] hover:text-ink"
-              }`}
-            >
-              <Icon className={collapsed ? "size-[22px] shrink-0" : "size-[18px] shrink-0"} stroke={1.8} />
-              {!collapsed && <span className="flex-1 truncate">{label}</span>}
-              {!!badge && (
-                <span className={`grid h-5 min-w-5 place-items-center rounded-full bg-[#1F5B3A] px-1.5 text-[11px] leading-none font-semibold text-white ${collapsed ? "absolute top-0.5 right-1" : ""}`}>
-                  {badge > 99 ? "99+" : badge}
-                </span>
+            <div key={href}>
+              <div className="relative flex items-center">
+                {children && !collapsed ? (
+                  <button
+                    onClick={() => setGroupOpen((g) => ({ ...g, [href]: !expanded }))}
+                    aria-expanded={expanded}
+                    className={`flex flex-1 items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm leading-tight transition-colors ${
+                      childActive ? "font-semibold text-[#1F5B3A] hover:bg-[#f4f7f5]" : "text-ink/65 hover:bg-[#f4f7f5] hover:text-ink"
+                    }`}
+                  >
+                    <Icon className="size-[18px] shrink-0" stroke={1.8} />
+                    <span className="flex-1 truncate">{label}</span>
+                    <IconChevronDown className={`size-4 shrink-0 text-ink/50 transition-transform duration-200 ${expanded ? "rotate-180" : ""}`} />
+                  </button>
+                ) : (
+                  <Link
+                    href={children ? children[0].href : href}
+                    title={collapsed ? label : undefined}
+                    aria-label={collapsed ? (badge ? `${label} (${badge})` : label) : undefined}
+                    className={`relative flex flex-1 items-center gap-3 rounded-xl py-2.5 text-sm leading-tight transition-colors ${collapsed ? "justify-center px-0" : "px-3"} ${
+                      active || childActive ? "bg-primary-soft font-semibold text-[#1F5B3A]" : "text-ink/65 hover:bg-[#f4f7f5] hover:text-ink"
+                    }`}
+                  >
+                    <Icon className={collapsed ? "size-[22px] shrink-0" : "size-[18px] shrink-0"} stroke={1.8} />
+                    {!collapsed && <span className="flex-1 truncate">{label}</span>}
+                    {!!badge && (
+                      <span className={`grid h-5 min-w-5 place-items-center rounded-full bg-[#1F5B3A] px-1.5 text-[11px] leading-none font-semibold text-white ${collapsed ? "absolute top-0.5 right-1" : ""}`}>
+                        {badge > 99 ? "99+" : badge}
+                      </span>
+                    )}
+                  </Link>
+                )}
+              </div>
+              {expanded && kids && (
+                <ul className="my-1 ml-[22px] space-y-0.5 border-l border-gray-200 pl-2.5">
+                  {kids.map((c) => {
+                    const on = pathname.startsWith(c.href);
+                    const CIcon = c.icon;
+                    const cBadge = fresh(c);
+                    return (
+                      <li key={c.href}>
+                        <Link
+                          href={c.href}
+                          className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] leading-tight transition-colors ${on ? "bg-primary-soft font-semibold text-[#1F5B3A]" : "text-ink/60 hover:bg-[#f4f7f5] hover:text-ink"}`}
+                        >
+                          <CIcon className="size-4 shrink-0" stroke={1.8} />
+                          <span className="flex-1 truncate">{c.label}</span>
+                          {!!cBadge && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#1F5B3A] px-1.5 text-[11px] font-semibold text-white">{cBadge}</span>}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
               )}
-            </Link>
+            </div>
           );
         })}
-        {shown.length === 0 && <p className="px-3 py-2 text-sm text-ink/50">No menu item matches “{filter}”.</p>}
+        {t && hits.length > 0 && !collapsed && (
+          <div className="mt-3 border-t border-gray-100 pt-3">
+            <p className="px-3 pb-1.5 text-[11px] font-semibold tracking-wide text-ink/45 uppercase">Records</p>
+            {hits.map((h) => {
+              const HIcon = h.icon ?? IconSearch;
+              return (
+                <Link key={h.href + h.label} href={h.href} className="flex items-start gap-2.5 rounded-xl px-3 py-2 text-sm hover:bg-[#f4f7f5]">
+                  <HIcon className="mt-0.5 size-4 shrink-0 text-[#1F5B3A]" stroke={1.8} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium text-ink">{h.label}</span>
+                    {h.sub && <span className="block truncate text-xs text-ink/50">{h.sub}</span>}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+        {shown.length === 0 && hits.length === 0 && <p className="px-3 py-2 text-sm text-ink/50">Nothing matches “{filter}”.</p>}
       </nav>
 
       <div className="space-y-0.5 border-t border-gray-100 pt-3">

@@ -22,7 +22,7 @@ function workdays(from: string, to: string) {
 export default function LeavePage() {
   const state = useStore((s) => s);
   const { leaves, workers } = state;
-  const [tab, setTab] = useState("Pending");
+  const [tab, setTab] = useState("All");
   const [adding, setAdding] = useState(false);
   const rows = leaves.filter((l) => tab === "All" || l.status === tab);
   const worker = (id: string) => workers.find((w) => w.id === id);
@@ -60,7 +60,7 @@ export default function LeavePage() {
 
       <Card className="pt-5">
         <div className="border-b border-gray-100 px-5">
-          <Tabs value={tab} onChange={setTab} items={["Pending", "Approved", "Rejected", "All"].map((k) => ({ key: k, label: k, count: k === "All" ? leaves.length : leaves.filter((l) => l.status === k).length }))} />
+          <Tabs value={tab} onChange={setTab} items={["All", "Pending", "Approved", "Rejected"].map((k) => ({ key: k, label: k, count: k === "All" ? leaves.length : leaves.filter((l) => l.status === k).length }))} />
         </div>
         <div className="overflow-x-auto px-2 py-4">
           {rows.length === 0 ? (

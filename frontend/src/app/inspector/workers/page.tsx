@@ -15,7 +15,7 @@ import { useQueryParam } from "@/lib/useQueryParam";
 export default function WorkerOnboardingPage() {
   const { state, sites, hires } = useInspector();
   const workers = hires as WorkerSub[];
-  const [tab, setTab] = useState("Pending");
+  const [tab, setTab] = useState("all");
   const [site, setSite] = useState("");
   const router = useRouter();
   const openReview = (id: string) => router.push(`/inspector/workers/${id}`);
@@ -39,7 +39,7 @@ export default function WorkerOnboardingPage() {
 
       <Card className="pt-5">
         <div className="flex flex-col gap-3 border-b border-gray-200 px-5 sm:flex-row sm:items-end sm:justify-between">
-          <Tabs items={[{ key: "Pending", label: `To verify (${pending.length})` }, { key: "Approved", label: "Verified" }, { key: "Rejected", label: "Returned" }, { key: "all", label: "All" }]} value={tab} onChange={setTab} />
+          <Tabs items={[{ key: "all", label: "All" }, { key: "Pending", label: `To verify (${pending.length})` }, { key: "Approved", label: "Verified" }, { key: "Rejected", label: "Returned" }]} value={tab} onChange={setTab} />
           <div className="pb-3"><FilterSelect label="All sites" options={sites.map((s) => s.name)} value={site} onChange={setSite} /></div>
         </div>
         <div className="overflow-x-auto">

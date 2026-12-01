@@ -24,7 +24,8 @@ import {
   type BuyerRequest,
   type Doc,
 } from "@/lib/data";
-import { getState, nextId, siteName, update, useStore } from "@/lib/store";
+import { getState, nextId, siteName, update, useMe, useStore } from "@/lib/store";
+import { can } from "@/lib/roles";
 import { addOrRequest, needsApproval } from "@/lib/approvals";
 import {
   fmtInputDate,
@@ -53,6 +54,7 @@ export function CreateLotModal({
   siteId,
 }: Close & { siteId?: string }) {
   const state = useStore((s) => s);
+  const me = useMe();
   if (!orgCanAct(state)) {
     return (
       <Modal
@@ -71,6 +73,16 @@ export function CreateLotModal({
           >
             See Licence & Validation
           </Link>
+        </p>
+      </Modal>
+    );
+  }
+  if (!can.registerLot(me.role)) {
+    return (
+      <Modal title="Lots are registered at the mine site" subtitle="ITSCI / RMTS: every lot is weighed, bagged, sealed and tagged at its site of origin." onClose={onClose} footer={<CancelButton onClick={onClose} />}>
+        <p className="text-sm text-ink/80">
+          The site team registers new lots, and the company inspector clears them. HQ receives verified lots in Mineral Lots, then lists them or allocates them to a contract.
+          A new lot ID at HQ is only created when blending or re-bagging already registered lots.
         </p>
       </Modal>
     );

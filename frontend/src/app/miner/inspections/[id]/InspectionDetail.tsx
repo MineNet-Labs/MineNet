@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { IconCircleCheck, IconCircleDashed, IconDownload, IconFlask, IconShieldCheck } from "@tabler/icons-react";
 import { Card, CardTitle, StatusBadge, statusTone, toast } from "@/components/ui";
 import { DetailHeader, Facts, NotFound } from "@/components/DetailShell";
-import { simHash, type InspectionStatus } from "@/lib/data";
+import { simHash, type InspectionStatus, clearedAtSite } from "@/lib/data";
 import { makeEvent, makeNotice } from "@/lib/domain";
 import { siteName, update, useStore } from "@/lib/store";
 import { downloadFile } from "@/lib/csv";
@@ -42,9 +42,9 @@ export function InspectionDetail() {
     toast(`Report ${ins.id} downloaded`);
   };
 
-  // Demo: stands in for the external inspector moving the inspection forward.
-  // An external inspection is an attestation only: a lot is verified for the
-  // marketplace solely by the company's own site inspector (Lots, Weighing & QC).
+  // Demo: stands in for the independent inspector moving the inspection forward.
+  // Completing it is LotPassport.submitInspection: the lot becomes Inspected (official), which the
+  // marketplace requires. It needs the company inspector's clearance at site first.
   const advance = () => {
     update((s) => {
       const next: InspectionStatus = ins.status === "Pending" ? "Scheduled" : ins.status === "Scheduled" ? "In Progress" : "Completed";
@@ -53,6 +53,7 @@ export function InspectionDetail() {
       const result = done ? { grade: l?.grade ?? 0, sampleId: `SMP-${ins.id.slice(-4)}`, method: "XRF + wet assay", findings: "Grade matches declaration.", date: new Date().toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }) } : undefined;
       return {
         inspections: s.inspections.map((x) => (x.id === ins.id ? { ...x, status: next, inspector: x.inspector ?? "Diane Uwamahoro", result: result ?? x.result } : x)),
+        lots: done && clearedAtSite(s, ins.lotId) ? s.lots.map((x) => (x.id === ins.lotId && x.status === "Pending" ? { ...x, status: "Verified" as const } : x)) : s.lots,
         events: done ? [...s.events, makeEvent(s, ins.lotId, "Inspected", "Diane Uwamahoro", "Inspector", `${ins.type} · grade ${result!.grade}% attested`)] : s.events,
         notices: [makeNotice(s, "inspection", `Inspection ${ins.id} is now ${next.toLowerCase()}`, `/miner/inspections/${ins.id}`), ...s.notices],
       };

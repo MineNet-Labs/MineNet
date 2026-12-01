@@ -6,6 +6,7 @@ import { IconCloudUpload, IconFileText, IconX } from "@tabler/icons-react";
 import { CancelButton, Field, Modal, SubmitButton, inputClass, toast } from "@/components/ui";
 import { getState, nextId, update, useStore } from "@/lib/store";
 import { makeEvent } from "@/lib/domain";
+import { clearedAtSite, lotStageLabel } from "@/lib/data";
 
 const types = [
   { key: "Grade Verification", desc: "Confirms the declared grade of the lot" },
@@ -16,6 +17,8 @@ const types = [
 
 export function RequestInspectionModal({ onClose, initialLot = "" }: { onClose: () => void; initialLot?: string }) {
   const lots = useStore((s) => s.lots);
+  const lotChecks = useStore((s) => s.lotChecks);
+  const checksState = { lotChecks };
   const shafts = useStore((s) => s.shafts);
   const [type, setType] = useState(types[0].key);
   const [lotId, setLotId] = useState(initialLot);
@@ -37,6 +40,7 @@ export function RequestInspectionModal({ onClose, initialLot = "" }: { onClose: 
           e.preventDefault();
           const fd = new FormData(e.currentTarget);
           if (!lot) return;
+          if (lot.status === "Pending" && !clearedAtSite(checksState, lot.id)) return toast(`${lot.id} must be cleared at site by the company inspector first`, "error");
           const id = nextId(getState().inspections.map((i) => i.id), "INS-2025-", 4);
           const shaft = shafts.find((s) => s.siteId === lot.siteId);
           update((s) => ({
@@ -77,7 +81,11 @@ export function RequestInspectionModal({ onClose, initialLot = "" }: { onClose: 
         <Field label="Mineral lot">
           <Select required value={lotId} onChange={(e) => setLotId(e.target.value)} className={inputClass}>
             <option value="" disabled>Select a lot to inspect</option>
-            {lots.map((l) => <option key={l.id} value={l.id}>{l.id} · {l.mineral} · {l.status}</option>)}
+            {/* InspectionRegistry: a lot still Registered needs the company inspector's clearance at site first. */}
+            {lots.map((l) => {
+              const blocked = l.status === "Pending" && !clearedAtSite(checksState, l.id);
+              return <option key={l.id} value={l.id} disabled={blocked}>{l.id} · {l.mineral} · {lotStageLabel(checksState, l)}{blocked ? " (not cleared at site yet)" : ""}</option>;
+            })}
           </Select>
         </Field>
 

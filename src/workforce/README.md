@@ -8,7 +8,7 @@ payees) are paid, and what company staff may do at their sites.
 | Contract | Purpose |
 |---|---|
 | [`WorkforceManager`](WorkforceManager.sol) | Worker registry, site assignments, attendance, payment records (mobile money, e-banking, cash, stablecoin), cash-risk monitoring, management reports, company staff roles and site seats (manager, HR). Also serves as the protocol's `IStaffDirectory`. |
-| [`SiteOperations`](SiteOperations.sol) | Shift and period reports behind an internal inspection gate (verified output feeds the extraction cap), tunnels, staffing requests, job adverts, hires and the site budget. |
+| [`SiteOperations`](SiteOperations.sol) | Shift and period reports behind an internal inspection gate (verified output feeds the extraction cap), tunnels, staffing requests, job adverts, hires and the site budget. Also registers lots at the site with their bag seals and records the site's QC clearance. |
 | [`PayrollEngine`](PayrollEngine.sol) | Day types (rest days, holidays, paid and excused leave, no-shows), the check-in gate and 1-in-7 fatigue lock, overtime, daily-rate and salaried pay, automatic settlement with a primary / secondary payment method. |
 
 ## Workers and attendance
@@ -81,6 +81,19 @@ by redefining a role with `MANAGE_WORKERS`).
 - **Accountability**: each sign-off stores the inspector's wallet, employee (worker) id and time as the
   internal quality sign-off (`Verified_Internal`). It is kept separate from external regulatory audits and from
   ITSCI / RMTS tag checks.
+
+### Lots: registered and cleared at the site
+
+In practice lots are weighed, bagged and sealed at the mine, so the site team registers them, not head office:
+
+1. Site staff with `REGISTER_LOTS` (the site manager by default) call `registerLotAtSite` with the company, lot id,
+   mineral, quantity, site, documents hash and **1 to `MAX_SEALS` bag seal hashes**. The passport is minted to the
+   company and every seal is bound to the lot. The registrar is stored (`registrarOf`).
+2. The site inspector (`CLEAR_LOTS`) weighs and checks the lot and calls `clearLotAtSite(tokenId, cleared,
+   scaleQty, gradeBps, reportHash, locationHash)`. `Cleared` records a `Weighing` checkpoint in `SupplyChain`;
+   `Held` keeps the lot back until it is cleared later. The person who registered a lot can never clear it, even if
+   a custom role holds both permissions.
+3. Only a cleared lot (`isClearedAtSite`) can be sent by its owner for an independent inspection.
 
 ### Hiring
 

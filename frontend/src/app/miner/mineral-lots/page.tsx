@@ -49,7 +49,7 @@ import {
 import { Donut } from "@/components/ui/charts";
 import { RwandaMap, type MapSite } from "@/components/ui/RwandaMap";
 import { CreateLotModal } from "@/components/forms";
-import { fmtKg, type Lot } from "@/lib/data";
+import { clearedAtSite, fmtKg, lotStageLabel, type Lot } from "@/lib/data";
 import { siteName, useStore, useMe } from "@/lib/store";
 import { openLotCheck, requestLotInspection } from "@/lib/inspector";
 import { downloadCSV } from "@/lib/csv";
@@ -75,9 +75,13 @@ export default function MineralLotsPage() {
   const [modal, setModal] = useState<"create" | "history" | null>(null);
   useQueryParam("q", useCallback((v: string) => setSearch(v), []));
 
+  // HQ (owner) only receives lots the company inspector has cleared; lots still at the site stay with the site team.
+  const hq = me.role === "Owner";
+  // HQ sees lots once the company inspector has cleared them at site (to request the independent inspection) and inspected lots.
+  const atSite = lots.filter((l) => l.status === "Pending" && !clearedAtSite(state, l.id)).length;
   const rows = useMemo(
-    () => lots.filter((l) => (!status || l.status === status) && (!search || `${l.id} ${l.mineral}`.toLowerCase().includes(search.toLowerCase()))),
-    [lots, status, search],
+    () => lots.filter((l) => (!hq || l.status === "Verified" || (l.status === "Pending" && clearedAtSite(state, l.id))) && (!status || l.status === status) && (!search || `${l.id} ${l.mineral}`.toLowerCase().includes(search.toLowerCase()))),
+    [lots, status, search, hq, state],
   );
   const { rows: page, pager } = usePaged(rows, 6);
 
@@ -115,16 +119,25 @@ export default function MineralLotsPage() {
     <>
       <PageHeader
         title="Mineral Lots"
-        subtitle="Create, track and manage mineral lots across your mining operations."
+        subtitle={hq ? "Lots cleared at your mine sites by the company inspector: request their independent inspection, then list or allocate the inspected ones." : "Register lots at your site and track them through the company inspector."}
         actions={
           <div className="flex flex-col items-end gap-4">
             <DateRange />
-            <PrimaryButton onClick={() => setModal("create")}>
-              + Create Lot <IconArrowRight className="size-4" />
-            </PrimaryButton>
+            {can.registerLot(me.role) && (
+              <PrimaryButton onClick={() => setModal("create")}>
+                + Register Lot at Site <IconArrowRight className="size-4" />
+              </PrimaryButton>
+            )}
           </div>
         }
       />
+
+      {hq && atSite > 0 && (
+        <p className="flex items-center gap-3 rounded-2xl border border-[#f6d6bd] bg-accent-soft/60 px-5 py-3.5 text-sm text-ink/75">
+          <IconShieldCheck className="size-5 shrink-0 text-accent" />
+          <span><b className="font-semibold">{atSite} lot{atSite === 1 ? "" : "s"}</b> registered at your sites {atSite === 1 ? "is" : "are"} waiting for the company inspector&apos;s QC. {atSite === 1 ? "It appears" : "They appear"} here once cleared at site, ready for the independent inspection.</span>
+        </p>
+      )}
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard icon={IconBox} tone="green" label="Total Lots" value={lots.length} delta="+10%" note="from last period" spark={[3, 4, 3.5, 5, 3, 6, 8]} />
@@ -183,7 +196,7 @@ export default function MineralLotsPage() {
                         <td className="px-3">{fmtKg(l.quantityKg)}</td>
                         <td className="px-3">{l.grade}%</td>
                         <td className="px-3"><Link href={`/miner/mining-sites/${l.siteId}`} className="hover:text-[#1F5B3A] hover:underline">{siteName(state, l.siteId)}</Link></td>
-                        <td className="px-3"><StatusBadge tone={statusTone(l.status)}>{l.status}</StatusBadge></td>
+                        <td className="px-3"><StatusBadge tone={statusTone(l.status)}>{lotStageLabel(state, l)}</StatusBadge></td>
                         <td className="px-3 text-ink/70">{l.created}</td>
                         <td className="px-3">
                           <span className="flex items-center gap-1">
@@ -194,7 +207,8 @@ export default function MineralLotsPage() {
                               items={[
                                 { label: "Open passport", icon: IconEye, onClick: () => router.push(`/miner/mineral-lots/${l.id}`) },
                                 ...(l.status === "Verified" && can.sell(me.role) ? [{ label: "Sell on marketplace", icon: IconBuildingStore, onClick: () => openForm("sell", l.id) }] : []),
-                                ...(l.status === "Pending" && !openLotCheck(state, l.id)
+                                ...(l.status === "Pending" && hq && clearedAtSite(state, l.id) ? [{ label: "Request independent inspection", icon: IconShieldCheck, onClick: () => openForm("inspection", l.id) }] : []),
+                                ...(l.status === "Pending" && can.registerLot(me.role) && !openLotCheck(state, l.id) && !clearedAtSite(state, l.id)
                                   ? [{ label: "Send to company inspector", icon: IconShieldCheck, onClick: () => { const res = requestLotInspection(l.id, me.name); toast(res.ok ? `${l.id} sent to the company inspector` : res.error ?? "Could not send", res.ok ? "success" : "error"); } }]
                                   : []),
                               ]}

@@ -13,7 +13,6 @@ import {
   IconBell,
   IconBuildingBank,
   IconCheck,
-  IconChevronDown,
   IconCopy,
   IconDeviceMobile,
   IconExternalLink,
@@ -722,22 +721,24 @@ function GroupSelect({ value, onChange, onBlur, options, placeholder, label, bef
   return (
     <div className="relative flex items-center">
       {before && <span className="pointer-events-none absolute left-3.5 flex items-center">{before}</span>}
-      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} onBlur={onBlur} className={`${CELL} cursor-pointer appearance-none pr-10 ${before ? "pl-12" : ""} ${value ? "" : "text-ink/40"}`}>
-        {placeholder && (
-          <option value="" disabled>
-            {placeholder}
-          </option>
-        )}
-        {options.map((o) => {
-          const opt = typeof o === "string" ? { value: o, label: o } : o;
-          return (
-            <option key={opt.value} value={opt.value} className="text-ink">
-              {opt.label}
+      <div className="w-full">
+        {/* Choosing a value counts as leaving the field, so validation runs as before. */}
+        <Select size="bare" aria-label={label} value={value} onChange={(e) => (onChange(e.target.value), onBlur?.())} className={before ? "pl-12" : ""}>
+          {placeholder && (
+            <option value="" disabled>
+              {placeholder}
             </option>
-          );
-        })}
-      </select>
-      <IconChevronDown className="pointer-events-none absolute right-3.5 size-4 text-ink/45" />
+          )}
+          {options.map((o) => {
+            const opt = typeof o === "string" ? { value: o, label: o } : o;
+            return (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            );
+          })}
+        </Select>
+      </div>
     </div>
   );
 }

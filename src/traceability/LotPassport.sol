@@ -523,16 +523,35 @@ contract LotPassport is ERC721, Pausable, ILotPassport {
         onlyAuthorized(Actions.REGISTER_LOT)
         returns (uint256 tokenId)
     {
-        address miner = _msgSender();
-        ISiteRegistry sites = siteRegistry;
-        if (address(sites) == address(0)) revert PassportLib.LotPassport__SitesNotConfigured();
-        if (!sites.canProduce(siteId, miner)) revert PassportLib.LotPassport__SiteNotProducing(siteId, miner);
-        sites.consumeExtraction(siteId, mineralType, quantity); // reverts above the site's recorded extraction
-        tokenId = _createLot(lotId, mineralType, quantity, miner, miner);
-        siteOf[tokenId] = siteId;
-        _record(tokenId, PassportLib.EventType.Registration, address(0), docsHash, 0);
-        emit PassportLib.LotRegistered(tokenId, lotId, miner, quantity);
-        emit PassportLib.LotSiteRecorded(tokenId, siteId);
+        tokenId = _register(_msgSender(), lotId, mineralType, quantity, siteId, docsHash);
+    }
+
+    /**
+     * @notice Registers a lot for `miner` on behalf of its site staff, minting the passport to `miner`.
+     * @dev Only a module ({SiteOperations}), after it has checked that the caller is staff of `miner`'s company
+     * holding `REGISTER_LOTS` at `siteId`. `miner` itself needs `REGISTER_LOT`; every other rule of {registerLot}
+     * applies.
+     * @param miner Company account that owns the new lot.
+     * @param lotId Internal, immutable lot id from the backend; non-zero.
+     * @param mineralType Mineral identifier.
+     * @param quantity Quantity, in grams; non-zero.
+     * @param siteId Mine site the lot was extracted at.
+     * @param docsHash Hash of the registration documents.
+     * @return tokenId New token id.
+     * @custom:emits LotRegistered
+     * @custom:emits LotSiteRecorded
+     */
+    function moduleRegister(
+        address miner,
+        bytes32 lotId,
+        bytes32 mineralType,
+        uint128 quantity,
+        uint256 siteId,
+        bytes32 docsHash
+    ) external whenNotPaused returns (uint256 tokenId) {
+        _onlyModule();
+        _requireAuthorized(miner, Actions.REGISTER_LOT);
+        tokenId = _register(miner, lotId, mineralType, quantity, siteId, docsHash);
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -1132,6 +1151,35 @@ contract LotPassport is ERC721, Pausable, ILotPassport {
      */
     function _requireLot(uint256 tokenId) private view {
         if (_lots[tokenId].status == PassportLib.LotStatus.None) revert PassportLib.LotPassport__UnknownLot(tokenId);
+    }
+
+    /**
+     * @dev Mints a lot for `miner` at `siteId`: licence-gated, drawn from the site's recorded extraction.
+     * @param miner Company account that owns the lot and is its first custodian.
+     * @param lotId Internal lot id.
+     * @param mineralType Mineral identifier.
+     * @param quantity Quantity, in grams.
+     * @param siteId Mine site.
+     * @param docsHash Hash of the registration documents.
+     * @return tokenId New token id.
+     */
+    function _register(
+        address miner,
+        bytes32 lotId,
+        bytes32 mineralType,
+        uint128 quantity,
+        uint256 siteId,
+        bytes32 docsHash
+    ) private returns (uint256 tokenId) {
+        ISiteRegistry sites = siteRegistry;
+        if (address(sites) == address(0)) revert PassportLib.LotPassport__SitesNotConfigured();
+        if (!sites.canProduce(siteId, miner)) revert PassportLib.LotPassport__SiteNotProducing(siteId, miner);
+        sites.consumeExtraction(siteId, mineralType, quantity); // reverts above the site's recorded extraction
+        tokenId = _createLot(lotId, mineralType, quantity, miner, miner);
+        siteOf[tokenId] = siteId;
+        _record(tokenId, PassportLib.EventType.Registration, address(0), docsHash, 0);
+        emit PassportLib.LotRegistered(tokenId, lotId, miner, quantity);
+        emit PassportLib.LotSiteRecorded(tokenId, siteId);
     }
 
     /**

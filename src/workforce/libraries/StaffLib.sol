@@ -100,9 +100,21 @@ library StaffLib {
     uint32 internal constant AUTHORIZE_OVERTIME = 1 << 12;
 
     /**
+     * @notice Register the company's mineral lots at the site of origin, weighed, bagged, sealed and tagged there
+     * ({SiteOperations-registerLotAtSite}). HQ never creates raw lots.
+     */
+    uint32 internal constant REGISTER_LOTS = 1 << 13;
+
+    /**
+     * @notice Clear a lot registered at the site through internal QC (weight, grade, seals) before it can go to an
+     * independent inspector ({SiteOperations-clearLotAtSite}). Never a lot the same person registered.
+     */
+    uint32 internal constant CLEAR_LOTS = 1 << 14;
+
+    /**
      * @notice Every permission.
      */
-    uint32 internal constant ALL = (1 << 13) - 1;
+    uint32 internal constant ALL = (1 << 15) - 1;
 
     /*//////////////////////////////////////////////////////////////
                               BUILT-IN ROLES
@@ -110,7 +122,7 @@ library StaffLib {
 
     /**
      * @notice Built-in role: attendance, payment records, site status, safety, reserves, reports, report inspection
-     * (not of their own reports), dispatch and overtime. Not `MANAGE_WORKERS` (workers join through approved hires),
+     * (not of their own reports), dispatch, overtime and lot registration at the site. Not `MANAGE_WORKERS` (workers join through approved hires),
      * `RECORD_PRODUCTION` (official output comes from inspected shift reports), `PAY_WAGES` or `MANAGE_HIRING`.
      */
     bytes32 internal constant SITE_MANAGER = "SITE_MANAGER";
@@ -148,7 +160,7 @@ library StaffLib {
     bytes32 internal constant SITE_HR = "SITE_HR";
 
     /**
-     * @notice Built-in role of an appointed site inspector: `INSPECT_REPORTS`.
+     * @notice Built-in role of an appointed site inspector: `INSPECT_REPORTS` and `CLEAR_LOTS` (internal lot QC).
      */
     bytes32 internal constant SITE_INSPECTOR = "SITE_INSPECTOR";
 
@@ -294,14 +306,14 @@ library StaffLib {
     function builtIn(bytes32 roleId) internal pure returns (uint32) {
         if (roleId == SITE_MANAGER) {
             return RECORD_ATTENDANCE | RECORD_PAYMENTS | SITE_SAFETY | DECLARE_RESERVES | MANAGE_SITE | SUBMIT_REPORTS
-                | DISPATCH_LOTS | INSPECT_REPORTS | AUTHORIZE_OVERTIME;
+                | DISPATCH_LOTS | INSPECT_REPORTS | AUTHORIZE_OVERTIME | REGISTER_LOTS;
         }
         if (roleId == SUPERVISOR) return RECORD_ATTENDANCE | SUBMIT_REPORTS | AUTHORIZE_OVERTIME;
         if (roleId == PAYROLL_OFFICER) return RECORD_PAYMENTS | PAY_WAGES;
         if (roleId == SAFETY_OFFICER) return SITE_SAFETY;
         if (roleId == GEOLOGIST) return DECLARE_RESERVES;
         if (roleId == SITE_HR) return RECORD_ATTENDANCE | RECORD_PAYMENTS | PAY_WAGES | MANAGE_HIRING;
-        if (roleId == SITE_INSPECTOR) return INSPECT_REPORTS;
+        if (roleId == SITE_INSPECTOR) return INSPECT_REPORTS | CLEAR_LOTS;
         return 0;
     }
 

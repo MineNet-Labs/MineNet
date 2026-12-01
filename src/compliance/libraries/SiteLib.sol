@@ -64,6 +64,19 @@ library SiteLib {
     /**
      * @notice Kind of measure taken to make the open ground of a dormant site safe.
      */
+    /**
+     * @notice Conflict-risk classification of a site after a joint validation mission (ICGLR Regional
+     * Certification Mechanism / OECD Annex II): Green may export certified minerals; Yellow may export while it
+     * fixes the findings within the validation's term; Red (armed groups, public or private security abuses,
+     * child labour, the worst forms of forced labour) may not.
+     */
+    enum Validation {
+        Unvalidated,
+        Green,
+        Yellow,
+        Red
+    }
+
     enum SafetyMeasure {
         Fencing,
         Backfilling,
@@ -128,6 +141,18 @@ library SiteLib {
         string sector;
         string cell;
         string village;
+    }
+
+    /**
+     * @notice A site's latest conflict-risk validation.
+     * @param status Green, Yellow or Red.
+     * @param validUntil End of its term.
+     * @param reportHash Hash of the joint validation mission's report.
+     */
+    struct SiteValidation {
+        Validation status;
+        uint64 validUntil;
+        bytes32 reportHash;
     }
 
     /**
@@ -300,6 +325,25 @@ library SiteLib {
     event SafetyPolicySet(uint32 gracePeriod, uint32 recheckInterval);
 
     /**
+     * @notice Emitted when a regulator records a site's conflict-risk validation.
+     * @param siteId The site.
+     * @param status Green, Yellow or Red.
+     * @param validUntil End of the validation's term (Yellow: the deadline to fix the findings).
+     * @param reportHash Hash of the joint validation mission's report.
+     * @param regulator The regulator that recorded it.
+     */
+    event SiteValidated(
+        uint256 indexed siteId, Validation status, uint64 validUntil, bytes32 reportHash, address indexed regulator
+    );
+
+    /**
+     * @notice Emitted when the admin turns the rule that only validated (Green or Yellow, in term) sites produce
+     * on or off.
+     * @param required Whether validation is required.
+     */
+    event ValidationRequiredSet(bool required);
+
+    /**
      * @notice Emitted when the registry admin sets the staff directory.
      * @param staff New staff directory (zero disables staff permissions).
      */
@@ -458,6 +502,11 @@ library SiteLib {
      * @notice The quantity is zero.
      */
     error MineSiteRegistry__InvalidQuantity();
+
+    /**
+     * @notice The validation is Unvalidated, its term is not in the future, or its report hash is zero.
+     */
+    error MineSiteRegistry__InvalidValidation();
 
     /**
      * @notice No reserve of `mineralType` has been declared at site `siteId`.

@@ -19,7 +19,7 @@ const sevTone = { High: "danger", Medium: "pending", Low: "neutral" } as const;
  */
 export default function InspectorIncidentsPage() {
   const { state, incidents } = useInspector();
-  const [tab, setTab] = useState("open");
+  const [tab, setTab] = useState("all");
   const [q, setQ] = useState("");
   const [review, setReview] = useState<Incident | null>(null);
   useQueryParam("q", useCallback((v: string) => (setQ(v.toUpperCase()), setTab("all")), []));
@@ -39,7 +39,7 @@ export default function InspectorIncidentsPage() {
       </KpiRow>
 
       <Card className="pt-5">
-        <div className="border-b border-gray-200 px-5"><Tabs items={[{ key: "open", label: `Open (${open.length})` }, { key: "closed", label: "Signed off" }, { key: "all", label: "All" }]} value={tab} onChange={setTab} /></div>
+        <div className="border-b border-gray-200 px-5"><Tabs items={[{ key: "all", label: "All" }, { key: "open", label: `Open (${open.length})` }, { key: "closed", label: "Signed off" }]} value={tab} onChange={setTab} /></div>
         {rows.length === 0 ? <Empty>No incidents here.</Empty> : (
           <ul className="divide-y divide-gray-100">
             {rows.map((i) => {

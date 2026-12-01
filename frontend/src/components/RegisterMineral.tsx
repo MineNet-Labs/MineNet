@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { IconAlertCircle, IconCircleCheckFilled, IconDroplet, IconMapPin, IconMinus, IconPlus, IconPointFilled, IconSelector, IconTemperature } from "@tabler/icons-react";
+import { IconAlertCircle, IconCircleCheckFilled, IconDroplet, IconMinus, IconPlus, IconPointFilled, IconScan, IconSelector, IconTemperature, IconX } from "@tabler/icons-react";
 import { Modal, inputClass, toast } from "@/components/ui";
-import { MINERALS, today, type LotStorage } from "@/lib/data";
-import { getState, nextId, update, useStore } from "@/lib/store";
+import { Select } from "@/components/ui/Select";
+import { MINERALS, today, type LotStorage, isValidated } from "@/lib/data";
+import { getState, nextId, update, useMe, useStore } from "@/lib/store";
+import { requestLotInspection } from "@/lib/inspector";
 import { makeNotice, siteCanRegister } from "@/lib/domain";
 
 export const STORAGE_TYPES = ["Dry Storage", "Climate Controlled", "Refrigerated", "Airtight Container"] as const;
@@ -19,18 +21,14 @@ export const MIN_PURITY: Record<string, number> = { Gold: 80, Coltan: 20, Tantal
 const minPurity = (mineral: string) => MIN_PURITY[mineral] ?? 80;
 
 const label = "mb-2 block text-sm font-medium text-ink/80";
-const select = `${inputClass} appearance-none pr-10`;
 
-/** Native select styled as a field, with the chevrons icon on the right. */
+/** MineNet-styled dropdown field with a placeholder. */
 function Choice({ value, onChange, placeholder, options, ariaLabel }: { value: string; onChange: (v: string) => void; placeholder: string; options: readonly string[]; ariaLabel: string }) {
   return (
-    <div className="relative">
-      <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={ariaLabel} className={`${select} ${value ? "" : "text-ink/45"}`}>
-        <option value="">{placeholder}</option>
-        {options.map((o) => <option key={o} value={o} className="text-ink">{o}</option>)}
-      </select>
-      <IconSelector className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-ink/40" />
-    </div>
+    <Select value={value} onChange={(e) => onChange(e.target.value)} aria-label={ariaLabel}>
+      <option value="" disabled>{placeholder}</option>
+      {options.map((o) => <option key={o} value={o}>{o}</option>)}
+    </Select>
   );
 }
 
@@ -93,7 +91,8 @@ function StorageModal({ initial, onClose, onConfirm }: { initial?: LotStorage; o
  */
 export function RegisterMineralModal({ onClose, siteId }: { onClose: () => void; siteId?: string }) {
   const state = useStore((s) => s);
-  const sites = state.sites.filter((s) => s.status === "Active");
+  // MineSiteRegistry.canProduce: an Active site with a current Green or Yellow conflict-risk validation.
+  const sites = state.sites.filter((s) => s.status === "Active" && isValidated(s));
   const [name, setName] = useState("");
   const [mineral, setMineral] = useState("");
   const [site, setSite] = useState(siteId ?? "");
@@ -101,13 +100,36 @@ export function RegisterMineralModal({ onClose, siteId }: { onClose: () => void;
   const [purity, setPurity] = useState(0);
   const [storage, setStorage] = useState<LotStorage | undefined>();
   const [storageOpen, setStorageOpen] = useState(false);
+  const [shaft, setShaft] = useState("");
+  const [tags, setTags] = useState<string[]>([]);
+  const [tagInput, setTagInput] = useState("");
+  const me = useMe();
 
   const min = minPurity(mineral);
   const siteRow = state.sites.find((s) => s.id === site);
+  const shafts = state.shafts.filter((x) => x.siteId === site);
+  // A bag tag is used once: on this lot, and never on another lot or QC check.
+  const usedTags = new Set([...state.lots.flatMap((l) => l.tags ?? []), ...state.lotChecks.flatMap((c) => c.tags)]);
+  const addTags = (raw: string) => {
+    const fresh = raw.split(/[\s,;]+/).map((x) => x.trim().toUpperCase()).filter(Boolean);
+    const bad = fresh.filter((x) => usedTags.has(x));
+    if (bad.length) toast(`Already used on another lot: ${bad.join(", ")}`, "error");
+    setTags((t) => [...new Set([...t, ...fresh.filter((x) => !usedTags.has(x))])]);
+    setTagInput("");
+  };
+  // Demo stand-in for the handheld tag scanner: the next serial in the site's ITSCI range.
+  const scanTag = () => {
+    const prefix = `ITSCI-${(site || "XX").slice(0, 2).toUpperCase()}`;
+    let n = 60000 + tags.length;
+    while (usedTags.has(`${prefix}-${n}`) || tags.includes(`${prefix}-${n}`)) n++;
+    setTags((t) => [...t, `${prefix}-${n}`]);
+  };
   const checks: [string, boolean][] = [
     ["Valid mineral name", /^[A-Za-z0-9][A-Za-z0-9 _-]{2,}$/.test(name.trim())],
     ["Mineral type specified", !!mineral],
     ["Origin provided", !!siteRow && siteCanRegister(state, siteRow)],
+    ["Shaft / tunnel of origin", !!shaft && shafts.some((x) => x.id === shaft)],
+    ["Bag tags scanned (ITSCI / RMTS)", tags.length > 0],
     ["Valid quantity", qty > 0],
     [`Purity ≥ ${min}%`, !!mineral && purity >= min],
     ["Storage conditions set", !!storage],
@@ -118,16 +140,18 @@ export function RegisterMineralModal({ onClose, siteId }: { onClose: () => void;
     if (!ready || !storage) return;
     const id = nextId(getState().lots.map((l) => l.id), "LOT-");
     update((s) => ({
-      lots: [{ id, name: name.trim().toUpperCase(), mineral, quantityKg: qty, grade: purity, siteId: site, status: "Pending", created: today(), storage }, ...s.lots],
-      notices: [makeNotice(s, "inspection", `Lot ${id} registered: request an inspection to verify it`, `/miner/mineral-lots/${id}`), ...s.notices],
+      lots: [{ id, name: name.trim().toUpperCase(), mineral, quantityKg: qty, grade: purity, siteId: site, shaftId: shaft, tags, status: "Pending", created: today(), storage }, ...s.lots],
+      notices: [makeNotice(s, "inspection", `Lot ${id} registered at ${siteRow?.name}: with the company inspector for weighing and QC`, `/miner/mineral-lots/${id}`), ...s.notices],
     }));
-    toast(`${name.trim().toUpperCase()} registered as ${id}, pending verification`);
+    // Straight to the company's own inspector: only their clearance makes the lot official for HQ.
+    requestLotInspection(id, me.name, "HQ warehouse", tags);
+    toast(`${name.trim().toUpperCase()} registered at site as ${id} and sent to the company inspector`);
     onClose();
   };
 
   return (
     <>
-      <Modal title="Register Mineral" subtitle="Register a new mineral lot in the system. All fields are required." width={920} onClose={onClose}>
+      <Modal title="Register Mineral Lot at Site" subtitle="Weighed, bagged, sealed and tagged at the mine site of origin (ITSCI / RMTS). It goes to the company inspector, then to HQ once cleared. All fields are required." width={920} onClose={onClose}>
         <div className="grid gap-5 md:grid-cols-[1fr_280px]">
           {/* Form */}
           <div className="space-y-5">
@@ -142,27 +166,63 @@ export function RegisterMineralModal({ onClose, siteId }: { onClose: () => void;
               </div>
               <div>
                 <span className={label}>Origin</span>
-                <div className="relative">
-                  <select value={site} onChange={(e) => setSite(e.target.value)} disabled={!!siteId} aria-label="Origin site" className={`${select} ${site ? "" : "text-ink/45"} disabled:bg-page`}>
-                    <option value="">Select mining site</option>
-                    {sites.map((s) => (
-                      <option key={s.id} value={s.id} disabled={!siteCanRegister(state, s)} className="text-ink">
-                        {s.name} · {s.district}{siteCanRegister(state, s) ? "" : " (licence expired)"}
-                      </option>
-                    ))}
-                  </select>
-                  <IconMapPin className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-ink/40" />
-                </div>
+                <Select value={site} onChange={(e) => (setSite(e.target.value), setShaft(""))} disabled={!!siteId} aria-label="Origin site">
+                  <option value="" disabled>Select mining site</option>
+                  {sites.map((s) => (
+                    <option key={s.id} value={s.id} disabled={!siteCanRegister(state, s)}>
+                      {s.name} · {s.district}{siteCanRegister(state, s) ? "" : " (licence expired)"}
+                    </option>
+                  ))}
+                </Select>
               </div>
               <div>
-                <span className={label}>Quantity (kg)</span>
+                <span className={label}>Net weight (kg)</span>
                 <div className="flex items-center gap-2">
                   <input type="number" min={0} step="any" value={qty || ""} onChange={(e) => setQty(Math.max(0, Number(e.target.value)))} placeholder="0" aria-label="Quantity in kg" className={inputClass} />
                   <Stepper icon={IconMinus} label="Decrease quantity" disabled={qty <= 0} onClick={() => setQty((q) => Math.max(0, +(q - 1).toFixed(3)))} />
                   <Stepper icon={IconPlus} label="Increase quantity" onClick={() => setQty((q) => +(q + 1).toFixed(3))} />
                 </div>
               </div>
+              <div>
+                <span className={label}>Shaft / tunnel of origin</span>
+                <Select value={shaft} onChange={(e) => setShaft(e.target.value)} disabled={!site} aria-label="Shaft or tunnel of origin">
+                  <option value="" disabled>{site ? (shafts.length ? "Select shaft" : "No shafts at this site") : "Choose the site first"}</option>
+                  {shafts.map((x) => <option key={x.id} value={x.id} disabled={x.status === "Closed"}>{x.name} · {x.mineral}{x.status === "Operational" ? "" : ` (${x.status.toLowerCase()})`}</option>)}
+                </Select>
+              </div>
+              <div>
+                <span className={label}>Bag tags <span className="font-normal text-ink/45">· {tags.length} bag{tags.length === 1 ? "" : "s"}</span></span>
+                <div className="flex items-center gap-2">
+                  <input
+                    value={tagInput}
+                    onChange={(e) => setTagInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === ",") {
+                        e.preventDefault();
+                        if (tagInput.trim()) addTags(tagInput);
+                      }
+                    }}
+                    onBlur={() => tagInput.trim() && addTags(tagInput)}
+                    placeholder="Type a tag ID, Enter"
+                    aria-label="Bag tag ID"
+                    className={`${inputClass} uppercase placeholder:normal-case`}
+                  />
+                  <button type="button" onClick={scanTag} disabled={!site} title="Scan the next bag tag" className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-[#1F5B3A]/30 bg-primary-soft px-3 text-sm font-medium text-[#1F5B3A] hover:bg-primary-soft/70 disabled:opacity-40">
+                    <IconScan className="size-4" /> Scan
+                  </button>
+                </div>
+              </div>
             </div>
+            {tags.length > 0 && (
+              <div className="-mt-2 flex flex-wrap gap-1.5">
+                {tags.map((t) => (
+                  <span key={t} className="inline-flex items-center gap-1 rounded-full bg-page py-1 pr-1 pl-2.5 font-mono text-[11px] text-ink/75">
+                    {t}
+                    <button type="button" onClick={() => setTags((x) => x.filter((y) => y !== t))} aria-label={`Remove ${t}`} className="grid size-4 place-items-center rounded-full hover:bg-gray-200"><IconX className="size-3" /></button>
+                  </span>
+                ))}
+              </div>
+            )}
 
             <div>
               <div className="mb-2 flex items-center justify-between gap-3">

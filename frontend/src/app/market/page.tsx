@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/Select";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -183,9 +184,11 @@ export default function MarketPage() {
               <IconSearch className="size-4 text-ink/50" />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search minerals, sellers or origin" className="w-64 bg-transparent text-sm outline-none" />
             </label>
-            <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort listings" className="h-11 rounded-full bg-white px-4 text-sm shadow-sm outline-none">
-              {SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </select>
+            <div className="w-52">
+              <Select size="sm" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort listings">
+                {SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </Select>
+            </div>
           </div>
         </div>
         <div className="mt-5 flex flex-wrap gap-2">

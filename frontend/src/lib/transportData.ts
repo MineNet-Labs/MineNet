@@ -35,6 +35,9 @@ export type HaulContract = {
   validFrom: string;
   validTo: string;
   routes: string[];
+  /** Agreements the dispatcher proposes start as a draft, then wait for the client. Unset = signed and in force. */
+  status?: "Draft" | "Proposed";
+  notes?: string;
 };
 
 /** Settlement state of a delivered trip's freight invoice (the invoice itself is derived from the trip). */

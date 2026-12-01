@@ -15,7 +15,7 @@ export default function ApprovalsPage() {
   const state = useStore((s) => s);
   const me = useMe();
   const owner = me.role === "Owner";
-  const [tab, setTab] = useState("Pending");
+  const [tab, setTab] = useState("All");
   const rows = state.approvals.filter((a) => tab === "All" || a.status === tab);
 
   return (
@@ -30,7 +30,7 @@ export default function ApprovalsPage() {
       />
       <Card className="pt-5">
         <div className="border-b border-gray-100 px-5">
-          <Tabs value={tab} onChange={setTab} items={["Pending", "Approved", "Rejected", "All"].map((k) => ({ key: k, label: k }))} />
+          <Tabs value={tab} onChange={setTab} items={["All", "Pending", "Approved", "Rejected"].map((k) => ({ key: k, label: k }))} />
         </div>
         <div className="px-2 py-4">
           {rows.length === 0 ? (

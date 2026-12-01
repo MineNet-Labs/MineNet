@@ -25,7 +25,7 @@ function dueLabel(a: AttAnomaly) {
 /** Gate (QR) and shift exceptions to settle before payroll runs. */
 export default function AttendanceAnomaliesPage() {
   const { state, sites, attendance } = useInspector();
-  const [tab, setTab] = useState("Open");
+  const [tab, setTab] = useState("all");
   const [kind, setKind] = useState("");
   const [q, setQ] = useState("");
   const [acting, setActing] = useState<{ a: AttAnomaly; action: Action } | null>(null);
@@ -59,7 +59,7 @@ export default function AttendanceAnomaliesPage() {
 
       <Card className="pt-5">
         <div className="flex flex-col gap-3 border-b border-gray-200 px-5 sm:flex-row sm:items-end sm:justify-between">
-          <Tabs items={[{ key: "Open", label: `Open (${open.length})` }, { key: "done", label: "Settled" }, { key: "all", label: "All" }]} value={tab} onChange={setTab} />
+          <Tabs items={[{ key: "all", label: "All" }, { key: "Open", label: `Open (${open.length})` }, { key: "done", label: "Settled" }]} value={tab} onChange={setTab} />
           <div className="pb-3"><FilterSelect label="All types" options={Object.keys(ICON)} value={kind} onChange={setKind} /></div>
         </div>
         {rows.length === 0 ? (

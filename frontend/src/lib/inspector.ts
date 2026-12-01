@@ -310,7 +310,7 @@ export const openLotCheck = (s: AppData, lotId: string) => s.lotChecks.find((c) 
  * on the marketplace. Scale and assay readings stand in for the weighbridge and
  * site lab (demo): declared weight less a little handling loss, grade a shade under.
  */
-export function requestLotInspection(lotId: string, by: string, destination: LotCheck["destination"] = "Marketplace listing"): Result {
+export function requestLotInspection(lotId: string, by: string, destination: LotCheck["destination"] = "Marketplace listing", scannedTags?: string[]): Result {
   const s0 = getState();
   const lot = s0.lots.find((l) => l.id === lotId);
   if (!lot) return fail("Lot not found.");
@@ -318,7 +318,7 @@ export function requestLotInspection(lotId: string, by: string, destination: Lot
   if (openLotCheck(s0, lotId)) return fail("This lot is already with the inspector.");
   update((s) => {
     const id = nextId(s.lotChecks.map((c) => c.id), "QC-", 4);
-    const bags = Math.max(1, Math.ceil(lot.quantityKg / 50));
+    const bags = scannedTags?.length || Math.max(1, Math.ceil(lot.quantityKg / 50));
     const prefix = `ITSCI-${lot.siteId.slice(0, 2).toUpperCase()}`;
     const check: LotCheck = {
       id,
@@ -326,7 +326,7 @@ export function requestLotInspection(lotId: string, by: string, destination: Lot
       siteId: lot.siteId,
       mineral: lot.mineral,
       bags,
-      tags: tags(prefix, 50000 + Number(lotId.replace(/\D/g, "")) * 40, bags),
+      tags: scannedTags?.length ? scannedTags : tags(prefix, 50000 + Number(lotId.replace(/\D/g, "")) * 40, bags),
       tagMismatch: [],
       declaredKg: lot.quantityKg,
       scaleKg: +(lot.quantityKg * 0.998).toFixed(1),
@@ -364,11 +364,12 @@ export function decideLot(id: string, clear: boolean, reason?: string): Result {
     logId = entry.id;
     return {
       lotChecks: s.lotChecks.map((y) => (y.id === x.id ? { ...y, status: clear ? ("Cleared" as const) : ("On hold" as const), decision: { by: me.name, at, reason, signature: entry.signature, txHash: entry.txHash, chain: "pending" as const } } : y)),
-      lots: clear ? s.lots.map((l) => (l.id === x.lotId ? { ...l, status: "Verified" as const, grade: x.assayGrade } : l)) : s.lots,
-      events: clear ? [...s.events, makeEvent(s, x.lotId, "Inspected", me.name, "Inspector", `Site QC: ${fmtNum(x.scaleKg, 1)} kg, ${x.assayGrade}% grade, ${x.tags.length} seals verified`)] : s.events,
+      // SiteOperations.clearLotAtSite: internal QC only. The lot stays Registered until an independent inspector
+      // passes it (LotPassport.submitInspection); clearing lets the owner request that inspection.
+      events: clear ? [...s.events, makeEvent(s, x.lotId, "Cleared at site", me.name, "Inspector", `Site QC: ${fmtNum(x.scaleKg, 1)} kg, ${x.assayGrade}% grade, ${x.tags.length} seals verified`)] : s.events,
       escalations: clear ? s.escalations : [escalation(s, "Mineral lot", x.id, `${x.lotId} · ${fmtNum(x.scaleKg, 1)} kg ${x.mineral}, ${site}`, x.siteId, reason!, me.name, at), ...s.escalations],
       inspLog: [entry, ...s.inspLog],
-      notices: [minerNotice(s, clear ? `${x.lotId} passed site QC and is cleared for ${x.destination.toLowerCase()}.` : `${x.lotId} is on an internal quality hold at ${site}; it cannot be dispatched or listed until the auditor decides.`, `/miner/mineral-lots/${x.lotId}`, clear ? "inspection" : "alert"), ...s.notices],
+      notices: [minerNotice(s, clear ? `${x.lotId} passed site QC: request its independent inspection to make it official.` : `${x.lotId} is on an internal quality hold at ${site}; it cannot be dispatched or listed until the auditor decides.`, `/miner/mineral-lots/${x.lotId}`, clear ? "inspection" : "alert"), ...s.notices],
     };
   });
   confirmLater(logId, x.id);
