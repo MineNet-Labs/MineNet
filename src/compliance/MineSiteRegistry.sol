@@ -175,6 +175,16 @@ contract MineSiteRegistry is ISiteRegistry {
      */
     address public siteOperations;
 
+    /**
+     * @notice Whether a site must hold a current Green or Yellow conflict-risk validation to produce.
+     */
+    bool public validationRequired;
+
+    /**
+     * @notice Each site's latest conflict-risk validation (ICGLR / OECD joint validation mission).
+     */
+    mapping(uint256 siteId => SiteLib.SiteValidation) public validationOf;
+
     /*//////////////////////////////////////////////////////////////
                                CONSTRUCTOR
     //////////////////////////////////////////////////////////////*/
@@ -472,6 +482,42 @@ contract MineSiteRegistry is ISiteRegistry {
     }
 
     /*//////////////////////////////////////////////////////////////
+                     REGULATOR: CONFLICT-RISK VALIDATION
+    //////////////////////////////////////////////////////////////*/
+
+    /**
+     * @notice Records the outcome of a joint validation mission at a site: Green (conflict-free), Yellow
+     * (findings to fix by `validUntil`) or Red (no production or export).
+     * @dev Only a regulator. Replaces the site's previous validation.
+     * @param siteId The site.
+     * @param status Green, Yellow or Red.
+     * @param validUntil End of the validation's term; must be in the future.
+     * @param reportHash Hash of the mission's report; non-zero.
+     * @custom:emits SiteValidated
+     */
+    function validateSite(uint256 siteId, SiteLib.Validation status, uint64 validUntil, bytes32 reportHash) external {
+        _onlyRegulator();
+        _requireSite(siteId);
+        if (status == SiteLib.Validation.Unvalidated || validUntil <= block.timestamp || reportHash == bytes32(0)) {
+            revert SiteLib.MineSiteRegistry__InvalidValidation();
+        }
+        validationOf[siteId] = SiteLib.SiteValidation(status, validUntil, reportHash);
+        emit SiteLib.SiteValidated(siteId, status, validUntil, reportHash, msg.sender);
+    }
+
+    /**
+     * @notice Turns on or off the rule that only sites with a current Green or Yellow validation can produce.
+     * @dev Only a {MineNetRegistry} admin.
+     * @param required Whether validation is required.
+     * @custom:emits ValidationRequiredSet
+     */
+    function setValidationRequired(bool required) external {
+        _onlyRegistryAdmin();
+        validationRequired = required;
+        emit SiteLib.ValidationRequiredSet(required);
+    }
+
+    /*//////////////////////////////////////////////////////////////
                          REGULATOR: SUSPENSIONS
     //////////////////////////////////////////////////////////////*/
 
@@ -694,7 +740,7 @@ contract MineSiteRegistry is ISiteRegistry {
      */
     function canProduce(uint256 siteId, address account) external view returns (bool) {
         SiteLib.Site storage s = _sites[siteId];
-        if (s.status != SiteLib.SiteStatus.Active) return false;
+        if (s.status != SiteLib.SiteStatus.Active || (validationRequired && !isValidated(siteId))) return false;
         SiteLib.Concession storage c = _concessions[s.concessionId];
         return !c.revoked && licences.isValid(c.licenceId) && registry.participant(account).orgId == c.orgId;
     }
@@ -704,6 +750,17 @@ contract MineSiteRegistry is ISiteRegistry {
      */
     function orgOfSite(uint256 siteId) public view returns (bytes32) {
         return _concessions[_sites[siteId].concessionId].orgId;
+    }
+
+    /**
+     * @notice Whether a site holds a current Green or Yellow conflict-risk validation.
+     * @param siteId Site id.
+     * @return True if validated and within its term.
+     */
+    function isValidated(uint256 siteId) public view returns (bool) {
+        SiteLib.SiteValidation storage v = validationOf[siteId];
+        return (v.status == SiteLib.Validation.Green || v.status == SiteLib.Validation.Yellow)
+            && block.timestamp < v.validUntil;
     }
 
     /**

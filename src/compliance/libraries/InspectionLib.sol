@@ -206,6 +206,12 @@ library InspectionLib {
      */
     event InspectionWindowSet(uint32 inspectionWindow);
 
+    /**
+     * @notice Emitted when the admin sets the internal site QC source.
+     * @param qc The source ({SiteOperations}); zero turns the gate off.
+     */
+    event SiteQcSet(address indexed qc);
+
     /*//////////////////////////////////////////////////////////////
                                  ERRORS
     //////////////////////////////////////////////////////////////*/
@@ -277,6 +283,12 @@ library InspectionLib {
      * @param tokenId The lot.
      */
     error InspectionRegistry__ReinspectionNeedsRegulator(uint256 tokenId);
+
+    /**
+     * @notice The lot has not passed internal QC at its site, so its owner cannot request an inspection yet.
+     * @param tokenId The lot.
+     */
+    error InspectionRegistry__NotClearedAtSite(uint256 tokenId);
 
     /**
      * @notice A random draw for lot `tokenId` is still awaiting Chainlink VRF.

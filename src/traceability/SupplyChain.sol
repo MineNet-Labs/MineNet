@@ -524,6 +524,7 @@ contract SupplyChain is Pausable, ISupplyChain {
         if (
             input.cpType != SupplyChainLib.CheckpointType.Pickup
                 && input.cpType != SupplyChainLib.CheckpointType.Arrival
+                && input.cpType != SupplyChainLib.CheckpointType.Weighing
         ) {
             revert SupplyChainLib.SupplyChain__ModuleOnlyType(input.cpType);
         }

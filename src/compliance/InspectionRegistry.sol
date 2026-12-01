@@ -13,6 +13,7 @@ import {ISupplyChain} from "src/traceability/interfaces/ISupplyChain.sol";
 import {Actions} from "src/access/libraries/Actions.sol";
 import {Roles} from "src/access/libraries/Roles.sol";
 import {InspectionLib} from "src/compliance/libraries/InspectionLib.sol";
+import {ISiteOperations} from "src/workforce/interfaces/ISiteOperations.sol";
 
 /**
  * @title InspectionRegistry
@@ -112,6 +113,12 @@ contract InspectionRegistry is IInspectionRegistry {
      * @notice Time an assigned inspector has to inspect before the lot can be reassigned.
      */
     uint32 public inspectionWindow = 7 days;
+
+    /**
+     * @notice Source of internal site QC ({SiteOperations}). Once set, an owner or custodian can only request the
+     * first inspection of a lot that was cleared at its site; regulators can still inspect unannounced.
+     */
+    ISiteOperations public siteQc;
 
     /**
      * @notice Approved inspectorate bodies and their kind.
@@ -266,6 +273,18 @@ contract InspectionRegistry is IInspectionRegistry {
     }
 
     /**
+     * @notice Sets the source of internal site QC that gates owner-requested first inspections.
+     * @dev Only a registry admin. Zero turns the gate off.
+     * @param qc The site QC source ({SiteOperations}).
+     * @custom:emits SiteQcSet
+     */
+    function setSiteQc(ISiteOperations qc) external {
+        if (!registry.isAdmin(msg.sender)) revert InspectionLib.InspectionRegistry__NotRegistryAdmin(msg.sender);
+        siteQc = qc;
+        emit InspectionLib.SiteQcSet(address(qc));
+    }
+
+    /**
      * @notice Sets the Chainlink VRF v2.5 settings used to draw inspectors.
      * @dev Only a registry admin. A zero coordinator switches back to the `block.prevrandao` fallback. The registry
      * must be added as a consumer of the subscription.
@@ -299,9 +318,15 @@ contract InspectionRegistry is IInspectionRegistry {
         if (msg.sender != owner && msg.sender != custodian && !regulator) {
             revert InspectionLib.InspectionRegistry__NotAllowedToRequest(tokenId, msg.sender);
         }
-        if (!regulator && passport.getLot(tokenId).status == PassportLib.LotStatus.Rejected) {
+        PassportLib.LotStatus status = passport.getLot(tokenId).status;
+        if (!regulator && status == PassportLib.LotStatus.Rejected) {
             revert InspectionLib.InspectionRegistry__ReinspectionNeedsRegulator(tokenId);
         }
+        ISiteOperations qc = siteQc;
+        if (
+            !regulator && status == PassportLib.LotStatus.Registered && address(qc) != address(0)
+                && !qc.isClearedAtSite(tokenId)
+        ) revert InspectionLib.InspectionRegistry__NotClearedAtSite(tokenId);
         InspectionLib.Assignment storage current = _assignments[tokenId];
         if (!current.closed && current.inspector != address(0) && block.timestamp <= current.dueBy) {
             revert InspectionLib.InspectionRegistry__AssignmentOpen(tokenId, current.dueBy);

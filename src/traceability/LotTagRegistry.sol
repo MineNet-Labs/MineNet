@@ -50,6 +50,16 @@ contract LotTagRegistry is ILotTagRegistry {
     mapping(uint256 tokenId => bytes32 tagHash) public tagOf;
 
     /**
+     * @notice Contract allowed to bind seals for site staff ({SiteOperations}), set by the admin.
+     */
+    address public sealBinder;
+
+    /**
+     * @notice Number of bag seals bound to a lot.
+     */
+    mapping(uint256 tokenId => uint256) public sealCount;
+
+    /**
      * @param registry_ Participant, role and permission registry.
      * @param passport_ Lot passport.
      */
@@ -72,6 +82,43 @@ contract LotTagRegistry is ILotTagRegistry {
         bytes32 current = tagOf[tokenId];
         if (current != bytes32(0)) revert TraceLib.LotTagRegistry__LotHasTag(tokenId, current);
         _bind(tokenId, tagHash);
+    }
+
+    /**
+     * @notice Binds a lot's bag seals (ITSCI / RMTS tags, one per sealed bag). Each seal becomes an active tag of
+     * the lot, so scanning any bag resolves to it; the first seal becomes the lot's primary tag if it has none.
+     * @dev The lot's owner or custodian, or the {sealBinder} acting for site staff it has checked. Every seal must
+     * be new.
+     * @param tokenId Lot.
+     * @param sealHashes Hashes of the seals' payloads; at least one.
+     * @custom:emits TagBound
+     */
+    function bindSeals(uint256 tokenId, bytes32[] calldata sealHashes) external {
+        if (
+            msg.sender != sealBinder && msg.sender != passport.ownerOf(tokenId)
+                && msg.sender != passport.custodianOf(tokenId)
+        ) revert TraceLib.LotTagRegistry__NotOwnerOrCustodian(tokenId, msg.sender);
+        uint256 n = sealHashes.length;
+        if (n == 0) revert TraceLib.LotTagRegistry__InvalidTag();
+        bytes32 primary = tagOf[tokenId];
+        for (uint256 i; i < n; ++i) {
+            _bind(tokenId, sealHashes[i]);
+        }
+        if (primary != bytes32(0)) tagOf[tokenId] = primary; // keep an existing primary tag
+        else tagOf[tokenId] = sealHashes[0];
+        sealCount[tokenId] += n;
+    }
+
+    /**
+     * @notice Sets the contract allowed to bind seals for site staff.
+     * @dev Only a {MineNetRegistry} admin.
+     * @param binder The binder ({SiteOperations}); zero disables it.
+     * @custom:emits SealBinderSet
+     */
+    function setSealBinder(address binder) external {
+        if (!registry.isAdmin(msg.sender)) revert TraceLib.LotTagRegistry__Unauthorized(msg.sender);
+        sealBinder = binder;
+        emit TraceLib.SealBinderSet(binder);
     }
 
     /**

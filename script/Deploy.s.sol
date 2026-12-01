@@ -27,6 +27,7 @@ import {B2BServices} from "src/b2b/B2BServices.sol";
 import {InspectionRegistry} from "src/compliance/InspectionRegistry.sol";
 import {AuditRegistry} from "src/compliance/AuditRegistry.sol";
 import {LotFinance} from "src/finance/LotFinance.sol";
+import {Roles} from "src/access/libraries/Roles.sol";
 
 /**
  * @notice Deploys the full MINENET suite.
@@ -45,6 +46,26 @@ import {LotFinance} from "src/finance/LotFinance.sol";
  *   forge script script/Deploy.s.sol --rpc-url base_sepolia --account <keystore> --broadcast --verify
  */
 contract Deploy is Script {
+    /**
+     * @notice ICGLR Regional Certificate of origin, issued by RMB for each export shipment.
+     */
+    bytes32 internal constant ICGLR_CERTIFICATE = keccak256("ICGLR_CERTIFICATE");
+
+    /**
+     * @notice Mineral export permit issued by RMB.
+     */
+    bytes32 internal constant EXPORT_PERMIT = keccak256("EXPORT_PERMIT");
+
+    /**
+     * @notice Proof the mining royalty on the lot was paid, verified by RMB before export.
+     */
+    bytes32 internal constant ROYALTY_RECEIPT = keccak256("ROYALTY_RECEIPT");
+
+    /**
+     * @notice Assay of the export sample (grade and radioactivity) by an independent, accredited laboratory.
+     */
+    bytes32 internal constant ASSAY_CERTIFICATE = keccak256("ASSAY_CERTIFICATE");
+
     function run() external {
         address admin = vm.envAddress("ADMIN_ADDRESS");
         address treasury = vm.envAddress("TREASURY_ADDRESS");
@@ -103,6 +124,25 @@ contract Deploy is Script {
             supplyChain.setInspectionAssigner(address(inspections));
             passport.setInspectionRegistry(inspections);
             sites.setInspectionRegistry(inspections);
+            // lots are registered and QC-cleared at the mine site by its staff, before an independent inspection
+            passport.setModule(address(siteOps), true);
+            supplyChain.setModule(address(siteOps), true);
+            tags.setSealBinder(address(siteOps));
+            siteOps.setLotModules(passport, supplyChain, tags);
+            inspections.setSiteQc(siteOps);
+            // only sites with a current Green or Yellow conflict-risk validation (ICGLR / OECD) can produce
+            sites.setValidationRequired(true);
+            // export documents RMB issues (and an accredited lab's assay); customs requires all of them
+            bytes32[] memory exportDocs = new bytes32[](4);
+            exportDocs[0] = ICGLR_CERTIFICATE;
+            exportDocs[1] = EXPORT_PERMIT;
+            exportDocs[2] = ROYALTY_RECEIPT;
+            exportDocs[3] = ASSAY_CERTIFICATE;
+            certs.configureCertType(ICGLR_CERTIFICATE, Roles.REGULATOR);
+            certs.configureCertType(EXPORT_PERMIT, Roles.REGULATOR);
+            certs.configureCertType(ROYALTY_RECEIPT, Roles.REGULATOR);
+            certs.configureCertType(ASSAY_CERTIFICATE, Roles.INSPECTOR);
+            supplyChain.setCustomsRequiredCerts(exportDocs);
             escrow.setMarketplace(address(market));
             currencies.setCurrency(bytes32(bytes(localCode)), 0, localFeed, 1 days, true);
             if (paymentToken != address(0)) {
@@ -152,7 +192,12 @@ contract Deploy is Script {
             console.log("  escrow.setMarketplace(market)");
             console.log("  currencies.setCurrency(<LOCAL>, 0, localFeed, 1 days, true)");
             console.log("  currencies.setSettlementToken(<USDC>, 'USD', true)");
-            console.log("  certs.configureCertType(<type>, <issuer role>)  // e.g. EXPORT_PERMIT -> REGULATOR");
+            console.log("  certs.configureCertType(ICGLR_CERTIFICATE | EXPORT_PERMIT | ROYALTY_RECEIPT, REGULATOR)");
+            console.log("  certs.configureCertType(ASSAY_CERTIFICATE, INSPECTOR)");
+            console.log("  supplyChain.setCustomsRequiredCerts([those four]); sites.setValidationRequired(true)");
+            console.log("  passport.setModule(siteOps, true); supplyChain.setModule(siteOps, true)");
+            console.log("  tags.setSealBinder(siteOps); siteOps.setLotModules(passport, supplyChain, tags)");
+            console.log("  inspections.setSiteQc(siteOps)");
             console.log("  registry.setRoleAuthority(<role>, <regulator org>)  // e.g. MINER -> RMB, CUSTOMS -> RRA");
         }
         console.log("\nProduction hardening:");

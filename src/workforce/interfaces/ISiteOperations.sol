@@ -29,4 +29,11 @@ interface ISiteOperations {
      * @return The position.
      */
     function getPosition(uint256 positionId) external view returns (SiteOpsLib.Position memory);
+
+    /**
+     * @notice Whether a lot passed internal QC at its site.
+     * @param tokenId The lot.
+     * @return True if cleared.
+     */
+    function isClearedAtSite(uint256 tokenId) external view returns (bool);
 }
