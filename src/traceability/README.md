@@ -9,7 +9,7 @@ The digital passport of every mineral lot and everything that happens to it, fro
 | [`LotPassport`](LotPassport.sol) | One ERC-721 token per lot, with an append-only event history. Tracks ownership (ERC-721 owner) and physical custody separately; handles registration, inspection, two-party custody handovers, processing into derived lots, flags, regulatory freezes and corrections. |
 | [`SupplyChain`](SupplyChain.sol) | Signed stage checkpoints and the **mass-balance ledger**: every weighing is compared with the last trusted weight and the baseline. Out-of-tolerance weights, damage or broken seals raise a flag that freezes the lot. Also tracks grades and customs progress. |
 | [`DeliveryManager`](DeliveryManager.sol) | Shipments: custody in motion. Pickup and delivery each need both sides; weights and seals are checked at every handover, and mismatches put the shipment on hold for the parties to resolve. |
-| [`LotTagRegistry`](LotTagRegistry.sol) | Physical QR tags bound to lots, and the scans made along the chain with OCR comparison. Voided or mismatched tags flag the lot. |
+| [`LotTagRegistry`](LotTagRegistry.sol) | Physical QR tags and bag seals bound to lots (one lot can carry several sealed bags, `bindSeals` / `sealCount`), and the scans made along the chain with OCR comparison. Voided or mismatched tags flag the lot. |
 | [`CargoTracker`](CargoTracker.sol) | GPS trackers that sign their own position reports. Tamper alerts and oracle-reported route deviations flag the shipment's lots. |
 | [`SupplyChainExplorer`](SupplyChainExplorer.sol) | Read-only: merges passport events and checkpoints into one timeline and walks a product's provenance back to its original mine lots (`fullJourney`). |
 
@@ -25,6 +25,10 @@ registerLot (Active site) ─▶ Registered ─▶ inspection ─▶ Inspected �
 - **Ownership vs custody.** Ownership moves by ERC-721 transfer (inspected, unfrozen lots, to accounts allowed to
   own lots). Custody moves only when the sender initiates and the receiver confirms, directly on the passport or
   through a `DeliveryManager` shipment.
+- **Registered at the mine site.** Lots are normally registered by the site's staff through
+  `SiteOperations.registerLotAtSite`: the passport is minted to the company (`moduleRegister`), every bag seal is
+  bound in `LotTagRegistry`, and the site inspector's QC clearance is recorded as a `Weighing` checkpoint. Only a
+  cleared lot can be sent for independent inspection by its owner.
 - **Production cap.** `registerLot` draws the lot's quantity from the site's recorded extraction
   (`MineSiteRegistry.recordExtraction`), so a site can never lot more than it reported producing.
 - **Declared vs attested grade.** The owner can declare a new lot's grade once, before inspection
@@ -47,7 +51,7 @@ registerLot (Active site) ─▶ Registered ─▶ inspection ─▶ Inspected �
 
 ## Modules
 
-`SupplyChain`, `DeliveryManager`, `LotTagRegistry` and `CargoTracker` are passport **modules**
+`SupplyChain`, `DeliveryManager`, `LotTagRegistry`, `CargoTracker` and `SiteOperations` are passport **modules**
 (`LotPassport.setModule`). They can hand over custody after their own two-party checks and raise flags. The admin
 enables them at deployment, and disabling a module revokes these powers at once.
 

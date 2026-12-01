@@ -26,6 +26,11 @@ CertificateRegistry ──(required certificates)──▶ EscrowManager (sale) 
   organisation, inside a concession whose mining licence is valid (`ISiteRegistry.canProduce`). Suspending the
   licence or revoking the concession stops production at once.
 - **No sale or export without certificates.** The escrow and customs checkpoints call `hasValidCertificates`.
+  At deployment customs requires four documents per lot: the ICGLR regional certificate, the export permit and
+  the royalty receipt (issued by a regulator, RMB) and the assay certificate (issued by an accredited laboratory,
+  `INSPECTOR` role).
+- **No production without a validated site.** With `validationRequired` on (it is, at deployment), a site can
+  only produce while it holds a current Green or Yellow conflict-risk validation (see below).
 
 ## Key flows
 
@@ -54,6 +59,13 @@ shift log in `SiteOperations`, the weighed quantity is recorded here (`recordVer
 only) and becomes official inventory to register lots from. A regulator can set a **licensed extraction ceiling** per
 site and mineral (`setExtractionCeiling`); recorded extraction can never exceed it.
 
+**Site validation (ICGLR / OECD).** Joint validation missions rate each site: **Green** (conflict-free),
+**Yellow** (issues to fix within a deadline) or **Red** (no production). A regulator records the result with
+`validateSite(siteId, status, validUntil, reportHash)`: the status, the end of its term and the hash of the mission
+report. `isValidated` is true for Green or Yellow before `validUntil`. While the registry admin keeps
+`validationRequired` on, `canProduce` is false for an unvalidated, Red or lapsed site, so no extraction or lot can be
+recorded there.
+
 **Reserves.** Holders declare estimated deposits per mineral; independent inspectors or regulators verify them.
 
 **Certificates.** The admin chooses which role issues each type (`configureCertType`). Certificates expire and can be
@@ -75,12 +87,16 @@ How the contract enforces this:
 | Approve an inspectorate body (state inspectorate or traceability operator) | Regulator of the INSPECTOR licensing authority (RMB) | `setInspectorate` |
 | Enrol a vetted inspector and deploy it to districts and/or the national pool | Same | `deployInspector` / `removeInspector` |
 | Set own availability (leave, workload) | The inspector | `setAvailability` |
-| Request an inspection of a lot | Owner, custodian, or a regulator (unannounced) | `requestInspection` |
+| Request an inspection of a lot | Owner or custodian once the lot is cleared by site QC; a regulator at any time (unannounced) | `requestInspection` |
 | Decline an assignment (e.g. conflict of interest): reassigned at once | The assigned inspector | `declineInspection` |
 
 - **The draw.** The platform draws at random among inspectors deployed to the district of the lot's mine site who are
   available, authorised and outside both the owner's and the custodian's organisation. If none is eligible, it falls
   back to the national pool.
+- **Site QC first.** A newly registered lot must pass the company's own QC at the mine site
+  (`SiteOperations.clearLotAtSite`, see the workforce README) before its owner can request an independent
+  inspection; otherwise `requestInspection` reverts with `InspectionRegistry__NotClearedAtSite`. Regulators are
+  exempt, so unannounced inspections still work.
 - **Deadline.** An assignment lasts `inspectionWindow` (7 days by default). After that, the lot can be reassigned to a
   different inspector.
 - **Enforcement points.**
