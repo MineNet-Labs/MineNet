@@ -13,8 +13,15 @@ async function bootstrap() {
   app.setGlobalPrefix('api/v1');
   app.useGlobalFilters(new PrismaExceptionFilter());
 
+  const origins = (
+    process.env.CORS_ORIGIN ?? 'http://localhost:8000,http://localhost:3000'
+  )
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+
   app.enableCors({
-    origin: process.env.CORS_ORIGIN ?? 'http://localhost:8000',
+    origin: origins,
     credentials: true,
   });
 

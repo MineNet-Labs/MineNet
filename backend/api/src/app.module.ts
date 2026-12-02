@@ -6,6 +6,7 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { HealthModule } from './health/health.module.js';
 import { AccessModule } from './modules/access/access.module.js';
+import { AiModule } from './modules/ai/ai.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from './modules/auth/guards/roles.guard.js';
@@ -48,6 +49,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     ReportsModule,
     SupportModule,
     SupplyModule,
+    AiModule,
   ],
   controllers: [AppController],
   providers: [
