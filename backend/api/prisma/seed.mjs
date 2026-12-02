@@ -555,6 +555,81 @@ async function main() {
     },
   });
 
+  const fac1 = await prisma.facility.upsert({
+    where: { code: 'FAC-001' },
+    update: {},
+    create: {
+      code: 'FAC-001',
+      name: 'Nyabihu Mining Site',
+      facilityType: 'Mining Site',
+      location: 'Nyabihu, RW',
+      lat: -1.65,
+      lng: 29.51,
+      status: 'OPERATIONAL',
+      compliance: 'COMPLIANT',
+      operator: 'Uwimana Mining Cooperative',
+      licence: 'ML-2025-083',
+      lastAuditAt: new Date('2026-10-20T00:00:00.000Z'),
+    },
+  });
+
+  await prisma.complianceAudit.upsert({
+    where: { code: 'AUD-2026-0001' },
+    update: {},
+    create: {
+      code: 'AUD-2026-0001',
+      auditType: 'Site Audit',
+      facilityId: fac1.id,
+      dueAt: new Date('2026-12-15T09:00:00.000Z'),
+      priority: 'HIGH',
+      status: 'COMPLETED',
+      auditor: 'Aline Niyonzima',
+      result: 'PASS',
+      findings: 'Registers up to date. Workers PPE compliant.',
+      completedAt: new Date('2026-10-20T00:00:00.000Z'),
+    },
+  });
+
+  await prisma.documentVerification.upsert({
+    where: { code: 'VER-2026-0001' },
+    update: {},
+    create: {
+      code: 'VER-2026-0001',
+      verifyType: 'Origin Certificate',
+      ref: 'LOT-00117',
+      submittedBy: 'R. Mugenzi',
+      priority: 'HIGH',
+      status: 'PENDING',
+      checks: [
+        { label: 'Issuer and signature match the register' },
+        { label: 'Lot ID, weight and grade match the passport' },
+        { label: 'Dates are valid and not expired' },
+        { label: 'No duplicate submission for this lot' },
+      ],
+    },
+  });
+
+  await prisma.complianceCase.upsert({
+    where: { code: 'CC-2026-0001' },
+    update: {},
+    create: {
+      code: 'CC-2026-0001',
+      ref: 'LOT-00117',
+      issue: 'Missing receiving weight confirmation',
+      responsible: 'Logistics Officer',
+      severity: 'MEDIUM',
+      stage: 'Receiving',
+      status: 'PENDING_REVIEW',
+      notes: [
+        {
+          by: 'System',
+          date: '2026-11-28T00:00:00.000Z',
+          text: 'Receiving record has no signed weight slip.',
+        },
+      ],
+    },
+  });
+
   console.log(
     `Seeded full MineNet dataset for "${org.name}" (${org.id}).`,
   );

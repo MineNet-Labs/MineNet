@@ -20,6 +20,9 @@ describe('MineNet Core Workflows (e2e)', () => {
   let docId = '';
   let procBatchId = '';
   let exportDeclId = '';
+  let facilityId = '';
+  let verificationId = '';
+  let caseId = '';
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -50,6 +53,15 @@ describe('MineNet Core Workflows (e2e)', () => {
     }
     if (exportDeclId) {
       await prisma.exportDeclaration.deleteMany({ where: { id: exportDeclId } });
+    }
+    if (facilityId) {
+      await prisma.facility.deleteMany({ where: { id: facilityId } });
+    }
+    if (verificationId) {
+      await prisma.documentVerification.deleteMany({ where: { id: verificationId } });
+    }
+    if (caseId) {
+      await prisma.complianceCase.deleteMany({ where: { id: caseId } });
     }
     if (childLot1Id || childLot2Id) {
       await prisma.mineralLot.deleteMany({
@@ -395,5 +407,104 @@ describe('MineNet Core Workflows (e2e)', () => {
     expect(updated.body.staffRoles).toEqual(['SITE_MANAGER', 'HR']);
 
     await prisma.user.delete({ where: { id: reg.body.user.id } });
+  });
+
+  it('runs compliance oversight workflow (facilities, audits, verifications & cases)', async () => {
+    const facRes = await request(app.getHttpServer())
+      .post('/api/v1/compliance/facilities')
+      .send({
+        name: `E2E Refinery ${suffix}`,
+        facilityType: 'Refinery',
+        location: 'Kigali, RW',
+        lat: -1.93,
+        lng: 30.12,
+        operator: 'E2E Refining Ltd',
+        licence: `RF-E2E-${suffix}`,
+      })
+      .expect(201);
+    facilityId = facRes.body.id;
+
+    const auditRes = await request(app.getHttpServer())
+      .post('/api/v1/compliance/audits')
+      .send({
+        auditType: 'Process Audit',
+        facilityId,
+        dueAt: '2026-12-20T09:00:00.000Z',
+        priority: 'HIGH',
+        auditor: 'Leah Ndayisaba',
+      })
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .patch(`/api/v1/compliance/audits/${auditRes.body.id}/complete`)
+      .send({ result: 'FAIL', findings: 'Missing assay records' })
+      .expect(200);
+
+    const facCheck = await prisma.facility.findUnique({ where: { id: facilityId } });
+    expect(facCheck?.compliance).toBe('NON_COMPLIANT');
+
+    const verRes = await request(app.getHttpServer())
+      .post('/api/v1/compliance/verifications')
+      .send({
+        verifyType: 'Origin Certificate',
+        ref: `LOT-E2E-${suffix}`,
+        submittedBy: 'E2E Submitter',
+      })
+      .expect(201);
+    verificationId = verRes.body.id;
+
+    await request(app.getHttpServer())
+      .patch(`/api/v1/compliance/verifications/${verificationId}/decide`)
+      .send({ status: 'APPROVED', note: 'Verified against register' })
+      .expect(200);
+
+    const caseRes = await request(app.getHttpServer())
+      .post('/api/v1/compliance/cases')
+      .send({
+        ref: `LOT-E2E-${suffix}`,
+        issue: 'Missing weight slip',
+        responsible: 'Logistics Officer',
+        stage: 'Receiving',
+      })
+      .expect(201);
+    caseId = caseRes.body.id;
+
+    const noteRes = await request(app.getHttpServer())
+      .post(`/api/v1/compliance/cases/${caseId}/notes`)
+      .send({ by: 'Auditor', text: 'Weight slip received' })
+      .expect(201);
+    expect(noteRes.body.notes).toHaveLength(1);
+
+    await request(app.getHttpServer())
+      .patch(`/api/v1/compliance/cases/${caseId}/status`)
+      .send({ status: 'CLOSED' })
+      .expect(200);
+  });
+
+  it('runs advisory AI endpoints (NL search, lot journey summary, compliance assistant & risk ranking)', async () => {
+    const searchRes = await request(app.getHttpServer())
+      .post('/api/v1/ai/search')
+      .send({ query: '300 kg coltan verified 30%' })
+      .expect(201);
+    expect(searchRes.body.advisory).toBe(true);
+    expect(searchRes.body.parsedFilters.mineralType).toBe('Coltan');
+    expect(searchRes.body.parsedFilters.minQuantityKg).toBe(300);
+    expect(searchRes.body.parsedFilters.verifiedOnly).toBe(true);
+
+    const summaryRes = await request(app.getHttpServer())
+      .get(`/api/v1/ai/lots/${childLot2Id}/summary`)
+      .expect(200);
+    expect(summaryRes.body.advisory).toBe(true);
+    expect(typeof summaryRes.body.summary).toBe('string');
+
+    const assistantRes = await request(app.getHttpServer())
+      .get(`/api/v1/ai/lots/${childLot2Id}/compliance-assistant`)
+      .expect(200);
+    expect(Array.isArray(assistantRes.body.checks)).toBe(true);
+
+    const riskRes = await request(app.getHttpServer())
+      .get('/api/v1/ai/auditor/risk-ranking?limit=10')
+      .expect(200);
+    expect(Array.isArray(riskRes.body.ranked)).toBe(true);
   });
 });

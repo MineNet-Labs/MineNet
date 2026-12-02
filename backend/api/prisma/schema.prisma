@@ -237,6 +237,78 @@ enum ScheduleStatus {
   PAUSED
 }
 
+enum PriorityLevel {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum FacilityStatus {
+  OPERATIONAL
+  UNDER_REVIEW
+  SUSPENDED
+}
+
+enum ComplianceRating {
+  COMPLIANT
+  REQUIRES_ATTENTION
+  NON_COMPLIANT
+}
+
+enum AuditStatus {
+  PENDING
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  OVERDUE
+}
+
+enum VerifyStatus {
+  PENDING
+  IN_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum CaseStatus {
+  PENDING_REVIEW
+  ACTION_REQUIRED
+  ESCALATED
+  DUE_TODAY
+  RESOLVED
+  CLOSED
+}
+
+enum TradeContractStatus {
+  DRAFT
+  IN_REVIEW
+  AWAITING_SIGNATURES
+  ACTIVE
+  PARTIALLY_FULFILLED
+  FULFILLED
+  DISPUTED
+}
+
+enum TradeOrderStatus {
+  AWAITING_CONFIRMATION
+  CONFIRMED
+  PROCESSING
+  PARTIALLY_FULFILLED
+  DISPATCHED
+  DELIVERED
+  COMPLETED
+  DISPUTED
+}
+
+enum PaymentObligationState {
+  PENDING
+  OVERDUE
+  MANUAL_RECORD
+  PARTIALLY_PAID
+  RECONCILED
+  ADJUSTMENT
+}
+
 model Organization {
   id              String     @id @default(cuid())
   orgIdBytes32    String?    @unique
@@ -974,4 +1046,193 @@ model StaffingRequest {
 
   @@index([siteId])
   @@index([status])
+}
+
+model Facility {
+  id           String           @id @default(cuid())
+  code         String           @unique
+  name         String
+  facilityType String           // Mining Site | Processing Plant | Refinery | Storage | Export Facility
+  location     String
+  lat          Float
+  lng          Float
+  status       FacilityStatus   @default(OPERATIONAL)
+  compliance   ComplianceRating @default(COMPLIANT)
+  operator     String
+  licence      String
+  lastAuditAt  DateTime?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  audits ComplianceAudit[]
+
+  @@index([status])
+  @@index([compliance])
+}
+
+model ComplianceAudit {
+  id          String        @id @default(cuid())
+  code        String        @unique
+  auditType   String        // Site Audit | Document Review | Environmental | etc.
+  facilityId  String
+  facility    Facility      @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  dueAt       DateTime
+  priority    PriorityLevel @default(MEDIUM)
+  status      AuditStatus   @default(PENDING)
+  auditor     String
+  result      String?       // PASS | FAIL
+  findings    String?
+  completedAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([facilityId])
+  @@index([status])
+}
+
+model DocumentVerification {
+  id          String        @id @default(cuid())
+  code        String        @unique
+  verifyType  String        // Certificate | Quality Report | Origin Certificate | Lab Certificate
+  ref         String        // e.g. LOT-00117, EXP-2026-00001
+  submittedBy String
+  priority    PriorityLevel @default(MEDIUM)
+  status      VerifyStatus  @default(PENDING)
+  checks      Json          @default("[]")
+  note        String?
+  decidedAt   DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([ref])
+  @@index([status])
+}
+
+model ComplianceCase {
+  id          String        @id @default(cuid())
+  code        String        @unique
+  ref         String        // LOT / SHP / BATCH / FAC code
+  issue       String
+  responsible String
+  severity    PriorityLevel @default(MEDIUM)
+  stage       String        // Mining Origin | Transport | Receiving | Processing | Export
+  status      CaseStatus    @default(PENDING_REVIEW)
+  notes       Json          @default("[]")
+  openedAt    DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([ref])
+  @@index([status])
+}
+
+model RoleRequest {
+  id            String         @id @default(cuid())
+  walletAddress String
+  role          String         // PortalRole e.g. Miner, Trader, Insurer, Compliance
+  orgName       String
+  email         String
+  status        ApprovalStatus @default(PENDING)
+  docs          String[]       @default([])
+  details       Json?
+  welcomed      Boolean        @default(false)
+  decidedBy     String?
+  decidedAt     DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([walletAddress])
+  @@index([status])
+}
+
+model PayrollWallet {
+  id             String          @id @default(cuid())
+  organizationId String          @unique
+  balanceRwf     Float           @default(0)
+  autoPay        Boolean         @default(false)
+  payDay         Int             @default(28)
+  updatedAt      DateTime        @updatedAt
+
+  fundings WalletFunding[]
+}
+
+model WalletFunding {
+  id        String        @id @default(cuid())
+  code      String        @unique
+  walletId  String
+  wallet    PayrollWallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  amountRwf Float
+  source    String        // "Wallet" | "Mobile banking"
+  txHash    String?
+  fundedAt  DateTime      @default(now())
+
+  @@index([walletId])
+}
+
+model TradeContract {
+  id               String              @id @default(cuid())
+  code             String              @unique
+  contractType     String              // Spot purchase | Mineral supply | Offtake | Framework
+  counterparty     String
+  mineralType      String
+  qtyKg            Float
+  totalUsd         Float
+  termEnds         DateTime
+  status           TradeContractStatus @default(DRAFT)
+  offerId          String?
+  sellerSigned     Boolean             @default(false)
+  buyerSigned      Boolean             @default(false)
+  paymentTerms     String
+  incoterm         String
+  dispute          String?
+  events           Json                @default("[]")
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  orders TradeOrder[]
+
+  @@index([status])
+}
+
+model TradeOrder {
+  id          String           @id @default(cuid())
+  code        String           @unique
+  contractId  String
+  contract    TradeContract    @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  buyer       String
+  mineralType String
+  qtyKg       Float
+  fulfilledKg Float            @default(0)
+  totalUsd    Float
+  status      TradeOrderStatus @default(AWAITING_CONFIRMATION)
+  dueAt       DateTime
+  milestone   String           @default("Confirmation")
+  deliveries  Json             @default("[]")
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  payments PaymentObligation[]
+
+  @@index([contractId])
+  @@index([status])
+}
+
+model PaymentObligation {
+  id        String                 @id @default(cuid())
+  code      String                 @unique
+  orderId   String
+  order     TradeOrder             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  milestone String                 // Deposit | Delivery | Final
+  payer     String
+  payee     String
+  amountUsd Float
+  paidUsd   Float                  @default(0)
+  dueAt     DateTime
+  state     PaymentObligationState @default(PENDING)
+  method    String?
+  reference String?
+  createdAt DateTime               @default(now())
+  updatedAt DateTime               @updatedAt
+
+  @@index([orderId])
+  @@index([state])
 }

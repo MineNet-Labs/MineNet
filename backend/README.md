@@ -35,6 +35,7 @@ Base prefix: `/api/v1` | Interactive Swagger UI: `http://localhost:4000/docs`
 | `PATCH` | `/api/v1/organizations/:id/status` | Regulator validate/suspend (`REGULATOR`, `ADMIN`) |
 | `POST` | `/api/v1/organizations/:id/renewal-request` | Submit a licence renewal request |
 | `DELETE` | `/api/v1/organizations/:id` | Delete organization |
+| `POST` / `GET` / `PATCH :id/decide` | `/api/v1/access/role-requests` | Public wallet/org onboarding role requests (`/register`; approval grants role to wallet user) |
 
 ### 3. Mining Sites, Shafts, Inspections & Site Reports (`compliance`)
 | Method | Endpoint | Description |
@@ -48,6 +49,10 @@ Base prefix: `/api/v1` | Interactive Swagger UI: `http://localhost:4000/docs`
 | `PATCH` | `/api/v1/inspections/:id/assign` | Assign inspector (`REGULATOR`, `ADMIN`) |
 | `PATCH` | `/api/v1/inspections/:id/result` | Submit assay result — updates lot status & grade + appends `INSPECTED` event (`INSPECTOR`, `ADMIN`) |
 | `POST` / `GET` / `GET :id` / `PATCH :id/status` | `/api/v1/site-reports` | Periodic mine site compliance & production reports |
+| `POST` / `GET` / `PATCH :id` | `/api/v1/compliance/facilities` | Monitored facilities & compliance ratings (`?page=&limit=&search=`) |
+| `POST` / `GET` / `PATCH :id/complete` | `/api/v1/compliance/audits` | Schedule & complete facility audits (PASS/FAIL auto-updates facility rating) |
+| `POST` / `GET` / `PATCH :id/decide` | `/api/v1/compliance/verifications` | Certificate & compliance document verification queue (`AUDITOR`, `REGULATOR`) |
+| `POST` / `GET` / `POST :id/notes` / `PATCH :id/status` | `/api/v1/compliance/cases` | Compliance cases, audit notes & escalation/closure workflow |
 
 ### 4. Mineral Lots, Passport Events & Custody Transfers (`traceability`)
 | Method | Endpoint | Description |
@@ -82,6 +87,9 @@ Base prefix: `/api/v1` | Interactive Swagger UI: `http://localhost:4000/docs`
 | `PATCH` | `/api/v1/marketplace/offers/:id/accept` / `reject` | Accepting marks listing `SOLD`, auto-creates `LOCKED` `Escrow`, and appends `SOLD` + `ESCROW_LOCKED` events |
 | `POST` / `GET` / `GET :id` | `/api/v1/escrows` | Record / list (`?page=&limit=`) / view escrow payments |
 | `PATCH` | `/api/v1/escrows/:id/release` / `refund` | Release (with optional `lienRepaid`) or refund escrow |
+| `POST` / `GET` / `PATCH :id/sign` / `dispute` | `/api/v1/trade/contracts` | Commercial mineral contracts with dual seller/buyer signature & dispute workflow |
+| `POST` / `GET` / `POST :id/deliveries` | `/api/v1/trade/orders` | Trade fulfillment orders & partial/full delivery tracking |
+| `POST` / `GET` / `PATCH :id/record` | `/api/v1/trade/payments` | Milestone payment obligations (Deposit / Delivery / Final) & reconciliation |
 
 ### 7. Insurance, Financing & Reference Rates (`finance`)
 | Method | Endpoint | Description |
@@ -111,6 +119,7 @@ Base prefix: `/api/v1` | Interactive Swagger UI: `http://localhost:4000/docs`
 |---|---|---|
 | **Workforce** | `/api/v1/workforce/workers`, `/attendance`, `/leave`, `/payroll`, `/extractions`, `/incidents` | Full HR & mine ops CRUD + pagination on `workers` & `extractions` |
 | **HR Staffing** | `/api/v1/workforce/staffing-requests` | Auto-calculates 26-day `monthlyBudgetRwf` (mirrors `SiteOperations.sol`) |
+| **Payroll Wallet** | `/api/v1/workforce/payroll-wallet/:orgId` | RWF payroll wallet balance, auto-pay/payDay settings, and funding deposits (`/fund`) |
 | **Approvals** | `GET /api/v1/workforce/approvals` | Unified pending approvals queue (leave + extractions + staffing requests) |
 | **Notifications** | `/api/v1/notifications`, `PATCH /:id/read`, `PATCH /read-all` | Audience-scoped (`miner`, `insurer:isange`, etc.) |
 | **Reports** | `GET /api/v1/reports/summary`, `/lots.csv`, `/anomalies` | Dashboard KPIs, CSV lot export, real-time compliance/operational anomaly flags |
@@ -125,6 +134,14 @@ Base prefix: `/api/v1` | Interactive Swagger UI: `http://localhost:4000/docs`
 | `GET` | `/api/v1/auth/me` | Current user profile |
 | `GET` / `PATCH` | `/api/v1/auth/users`, `/users/:id/roles` | List users & update multi-roles (`ParticipantRole[]`) + company `staffRoles` (`ADMIN`, `REGULATOR`) |
 | `POST` / `GET` / `POST :token/accept` | `/api/v1/auth/invites` | Team invite workflow matching `/invite/[token]` |
+
+### 11. Advisory AI Layer (`ai`)
+| Method | Endpoint | Description |
+|---|---|---|
+| `POST` | `/api/v1/ai/search` | Natural-language lot search (parses mineral, kg/t, grade %, verified) |
+| `GET` | `/api/v1/ai/lots/:id/summary` | Plain-language buyer summary of a lot's full passport history |
+| `GET` | `/api/v1/ai/lots/:id/compliance-assistant` | Actionable checklist of what a lot still needs before listing |
+| `GET` | `/api/v1/ai/auditor/risk-ranking` | Explainable 0–100 risk ranking across all lots for auditors |
 
 ---
 
