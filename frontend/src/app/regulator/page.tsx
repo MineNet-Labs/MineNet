@@ -1,5 +1,7 @@
 "use client";
 
+import { FirstTimeGate } from "@/components/FirstTimeGate";
+
 import Link from "next/link";
 import { IconAlertOctagon, IconBan, IconCalendarEvent, IconCertificate, IconClockExclamation, IconGauge, IconLock, IconMapPin } from "@tabler/icons-react";
 import { firstName, Card, CardTitle, Empty, PageHeader, StatCard, StatusBadge, ViewAll } from "@/components/ui";
@@ -9,7 +11,7 @@ import { Split } from "@/components/Split";
 import { capUse, type CapUse } from "@/lib/inspector";
 import { fmtWhen, nowMs } from "@/lib/regulator";
 
-export default function RegulatoryDashboard() {
+function RegulatoryDashboard() {
   const { state, me, sites, inspections, directives, quarantines, incidents, caps, status } = useRegulator();
   const now = nowMs();
   const active = sites.filter((s) => status(s.id) === "Active").length;
@@ -107,5 +109,13 @@ export default function RegulatoryDashboard() {
         </Card>
       </Split>
     </>
+  );
+}
+
+export default function Page() {
+  return (
+    <FirstTimeGate portal="regulator">
+      <RegulatoryDashboard />
+    </FirstTimeGate>
   );
 }

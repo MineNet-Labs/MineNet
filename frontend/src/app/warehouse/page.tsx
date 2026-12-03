@@ -1,5 +1,7 @@
 "use client";
 
+import { FirstTimeGate } from "@/components/FirstTimeGate";
+
 import Link from "next/link";
 import { IconAlertTriangle, IconBox, IconCertificate, IconClock, IconLayoutGrid, IconTruckDelivery, IconTruckLoading } from "@tabler/icons-react";
 import { Card, CardTitle, PageHeader, PrimaryButton, StatCard, ViewAll } from "@/components/ui";
@@ -11,7 +13,7 @@ import {
   WH_NAME, bayRoom, daysUntil, depositorName, docState, inStore, kgFmt, lateInbound, longStay, openCases, receivingBlocked, releaseChecks, usedKg,
 } from "@/lib/warehouse";
 
-export default function WarehouseOverview() {
+function WarehouseOverview() {
   const s = useStore((x) => x);
   const lots = inStore(s);
   const totalKg = lots.reduce((n, l) => n + l.kg, 0);
@@ -140,5 +142,13 @@ export default function WarehouseOverview() {
         </div>
       </Split>
     </>
+  );
+}
+
+export default function Page() {
+  return (
+    <FirstTimeGate portal="warehouse">
+      <WarehouseOverview />
+    </FirstTimeGate>
   );
 }

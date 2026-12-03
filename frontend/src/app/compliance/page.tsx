@@ -1,5 +1,7 @@
 "use client";
 
+import { FirstTimeGate } from "@/components/FirstTimeGate";
+
 import Link from "next/link";
 import { useState } from "react";
 import { IconAlertTriangle, IconBuildingFactory2, IconBuildingWarehouse, IconCalendarEvent, IconChartBar, IconHistory, IconPick, IconPlus, IconSettings, IconShip, IconTruck } from "@tabler/icons-react";
@@ -19,7 +21,7 @@ const STAGES: { key: CoCase["stage"]; icon: typeof IconPick; label: string }[] =
   { key: "Export", icon: IconShip, label: "Export" },
 ];
 
-export default function ComplianceOverview() {
+function ComplianceOverview() {
   const s = useStore((x) => x);
   const [open, setOpen] = useState(false);
   const openCases = s.cases.filter((c) => c.status !== "Closed" && c.status !== "Resolved");
@@ -142,5 +144,13 @@ export default function ComplianceOverview() {
 
       {open && <ScheduleInspectionModal onClose={() => setOpen(false)} />}
     </>
+  );
+}
+
+export default function Page() {
+  return (
+    <FirstTimeGate portal="compliance">
+      <ComplianceOverview />
+    </FirstTimeGate>
   );
 }

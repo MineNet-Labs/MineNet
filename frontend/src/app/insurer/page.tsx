@@ -1,5 +1,7 @@
 "use client";
 
+import { FirstTimeGate } from "@/components/FirstTimeGate";
+
 import Link from "next/link";
 import { IconAlertTriangle, IconCash, IconChartPie, IconInbox, IconUmbrella } from "@tabler/icons-react";
 import { Card, CardTitle, PageHeader, StatCard, ViewAll } from "@/components/ui";
@@ -8,7 +10,7 @@ import { PolicyBadge, useInsurer } from "@/components/insurer/common";
 import { fmtNum } from "@/lib/data";
 import { Split } from "@/components/Split";
 
-export default function InsurerOverview() {
+function InsurerOverview() {
   const { me, policies, claims } = useInsurer();
   const active = policies.filter((p) => p.status === "Active");
   const requests = policies.filter((p) => p.status === "Requested");
@@ -92,5 +94,13 @@ export default function InsurerOverview() {
         </div>
       </Split>
     </>
+  );
+}
+
+export default function Page() {
+  return (
+    <FirstTimeGate portal="insurer">
+      <InsurerOverview />
+    </FirstTimeGate>
   );
 }
