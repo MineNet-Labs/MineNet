@@ -1,5 +1,7 @@
 "use client";
 
+import { FirstTimeGate } from "@/components/FirstTimeGate";
+
 import Link from "next/link";
 import { useState } from "react";
 import { IconArrowRight, IconPlus } from "@tabler/icons-react";
@@ -17,7 +19,7 @@ const greet = () => {
   return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
 };
 
-export default function TradeOverview() {
+function TradeOverview() {
   const ws = useStore((s) => s.tradeWorkspace);
   return ws === "buyer" ? <BuyerOverview /> : <SellerOverview />;
 }
@@ -206,5 +208,13 @@ function BuyerOverview() {
       {FOOTNOTE}
       {open && <RequestModal onClose={() => setOpen(false)} />}
     </>
+  );
+}
+
+export default function Page() {
+  return (
+    <FirstTimeGate portal="trade">
+      <TradeOverview />
+    </FirstTimeGate>
   );
 }

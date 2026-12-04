@@ -1,5 +1,7 @@
 "use client";
 
+import { FirstTimeGate } from "@/components/FirstTimeGate";
+
 import { IconAlertTriangle, IconCircleCheck, IconEyeOff, IconInbox, IconPackage, IconQrcode, IconRoute, IconTruck } from "@tabler/icons-react";
 import { firstName, PageHeader, StatusBadge } from "@/components/ui";
 import { KpiRow, KpiTile, LinkRows, Panel, PanelEmpty, type AttentionItem } from "@/components/ui/RoleCards";
@@ -8,7 +10,7 @@ import { fmtKg } from "@/lib/data";
 import { fmtRel, isSilent, nowMs, silentMinutes, stageOf } from "@/lib/transport";
 
 /** Home: the trips dispatched to this driver, waiting for pickup or on the road. */
-export default function ActiveTripsPage() {
+function ActiveTripsPage() {
   const { me, company, vehicle, trips, active, incidents, cached } = useTransport();
   const count = (st: string) => trips.filter((t) => stageOf(t) === st).length;
   const monthAgo = nowMs() - 30 * 86_400_000;
@@ -79,5 +81,13 @@ export default function ActiveTripsPage() {
         </div>
       </div>
     </>
+  );
+}
+
+export default function Page() {
+  return (
+    <FirstTimeGate portal="transporter">
+      <ActiveTripsPage />
+    </FirstTimeGate>
   );
 }

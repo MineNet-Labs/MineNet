@@ -1,5 +1,7 @@
 "use client";
 
+import { FirstTimeGate } from "@/components/FirstTimeGate";
+
 import { IconBox, IconCalendarExclamation, IconClipboardCheck, IconClock, IconCube, IconGauge, IconLock, IconShieldHalf } from "@tabler/icons-react";
 import { firstName, PageHeader, StatusBadge } from "@/components/ui";
 import { KpiRow, KpiTile, LinkRows, MoreLink, Panel, PanelEmpty, Timeline, type TimelineRow } from "@/components/ui/RoleCards";
@@ -26,7 +28,7 @@ const LOG_TONE: Record<LogAction, TimelineRow["tone"]> = {
 const QUEUE_ROWS = 6;
 const SIDE_ROWS = 4;
 
-export default function InspectorDashboard() {
+function InspectorDashboard() {
   const { state, me, sites, subs, lotChecks, escalations, attendance, log, caps } = useInspector();
   const pending = subs.filter((x) => x.status === "Pending");
   const lotsPending = lotChecks.filter((x) => x.status === "Pending");
@@ -143,5 +145,13 @@ export default function InspectorDashboard() {
         </Panel>
       </div>
     </>
+  );
+}
+
+export default function Page() {
+  return (
+    <FirstTimeGate portal="inspector">
+      <InspectorDashboard />
+    </FirstTimeGate>
   );
 }

@@ -44,6 +44,8 @@ export const walletSeed = {
   /** Address of the connected wallet, or "" when none is connected. */
   walletAddress: "" as string,
   walletProvider: "" as string,
+  /** Wallets that chose to look around with the sample data instead of the empty first-run dashboard. */
+  demoOptIn: [] as string[],
   roleRequests: [
     { address: "0x7a3f9c21d4b8e6a05c1f2b9e8d7c6a5b4e3f2a10", role: "Miner", org: "Uwimana Mining Cooperative", email: "jean@uwimana-coop.rw", status: "Approved", requested: "Mar 14, 2025", docs: ["Mining licence", "RDB registration"] },
   ] as RoleRequest[],

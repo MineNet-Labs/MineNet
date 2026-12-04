@@ -1,5 +1,7 @@
 "use client";
 
+import { FirstTimeGate } from "@/components/FirstTimeGate";
+
 import { IconAlertTriangle, IconCircleCheck, IconCoin, IconFileSearch, IconPackageExport, IconPlaneDeparture, IconRoute, IconScan, IconShieldCheck } from "@tabler/icons-react";
 import { firstName, PageHeader } from "@/components/ui";
 import { KpiRow, KpiTile, LinkRows, MoreLink, Panel, QueueRows, Tag, Timeline, type TimelineRow } from "@/components/ui/RoleCards";
@@ -29,7 +31,7 @@ const LOG_TONE: Record<CustomsAction, TimelineRow["tone"]> = {
 /** Rows per panel, so the cards of one grid row end at the same height. */
 const ROWS = 5;
 
-export default function CustomsDashboard() {
+function CustomsDashboard() {
   const { state, me, rows, log } = useCustoms();
   const n = (...st: string[]) => rows.filter((r) => st.includes(r.stage)).length;
   const done = (stage: string) => stage === "Cleared" || stage === "Exported";
@@ -135,5 +137,13 @@ export default function CustomsDashboard() {
         </Panel>
       </div>
     </>
+  );
+}
+
+export default function Page() {
+  return (
+    <FirstTimeGate portal="customs">
+      <CustomsDashboard />
+    </FirstTimeGate>
   );
 }

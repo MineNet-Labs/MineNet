@@ -1,5 +1,7 @@
 "use client";
 
+import { FirstTimeGate } from "@/components/FirstTimeGate";
+
 import { pendingReleases } from "@/lib/domain";
 import { HrOverview } from "@/components/HrOverview";
 
@@ -224,7 +226,15 @@ function OwnerOverview() {
 }
 
 /** HR gets a people-focused home; owners and site managers get operations. */
-export default function MinerOverview() {
+function MinerOverview() {
   const me = useMe();
   return me.role === "HR" ? <HrOverview /> : <OwnerOverview />;
+}
+
+export default function Page() {
+  return (
+    <FirstTimeGate portal="miner">
+      <MinerOverview />
+    </FirstTimeGate>
+  );
 }

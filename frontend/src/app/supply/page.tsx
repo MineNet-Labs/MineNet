@@ -1,5 +1,7 @@
 "use client";
 
+import { FirstTimeGate } from "@/components/FirstTimeGate";
+
 import Link from "next/link";
 import { useState } from "react";
 import { IconAlertTriangle, IconBox, IconBuildingFactory2, IconBuildingWarehouse, IconCalendarDue, IconDatabase, IconHistory, IconPick, IconPlus, IconSettings, IconShieldCheck, IconShip, IconTruck } from "@tabler/icons-react";
@@ -9,7 +11,7 @@ import { CreateShipmentModal } from "@/components/supply/forms";
 import { useStore } from "@/lib/store";
 import { Split } from "@/components/Split";
 
-export default function SupplyOverview() {
+function SupplyOverview() {
   const s = useStore((x) => x);
   const [open, setOpen] = useState(false);
   const active = s.shipments.filter((x) => !["Delivered", "Pending"].includes(x.status));
@@ -117,5 +119,13 @@ export default function SupplyOverview() {
 
       {open && <CreateShipmentModal onClose={() => setOpen(false)} />}
     </>
+  );
+}
+
+export default function Page() {
+  return (
+    <FirstTimeGate portal="supply">
+      <SupplyOverview />
+    </FirstTimeGate>
   );
 }

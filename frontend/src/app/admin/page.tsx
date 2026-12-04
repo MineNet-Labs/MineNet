@@ -1,5 +1,7 @@
 "use client";
 
+import { FirstTimeGate } from "@/components/FirstTimeGate";
+
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -14,7 +16,7 @@ import { update } from "@/lib/store";
 const SOURCE_TONE = { Admin: "info", Regulators: "pending", Inspectors: "success", "Supply chain": "blue" } as const;
 
 /** Protocol admin overview: regulators, licensing, participants and the network's activity. */
-export default function AdminOverview() {
+function AdminOverview() {
   const router = useRouter();
   const { me, regulators, active, participants, roles, notices, activity } = useAdmin();
   const [now] = useState(() => Date.now());
@@ -122,5 +124,13 @@ export default function AdminOverview() {
       </div>
       <p className="text-xs text-ink/45">{regulators.length - active.length} revoked regulator account(s) kept for the record.</p>
     </>
+  );
+}
+
+export default function Page() {
+  return (
+    <FirstTimeGate portal="admin">
+      <AdminOverview />
+    </FirstTimeGate>
   );
 }
