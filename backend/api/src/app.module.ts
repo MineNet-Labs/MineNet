@@ -20,6 +20,7 @@ import { SupportModule } from './modules/support/support.module.js';
 import { SupplyModule } from './modules/supply/supply.module.js';
 import { TraceabilityModule } from './modules/traceability/traceability.module.js';
 import { TradeModule } from './modules/trade/trade.module.js';
+import { Web3Module } from './modules/web3/web3.module.js';
 import { WorkforceModule } from './modules/workforce/workforce.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
@@ -35,6 +36,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
       },
     ]),
     PrismaModule,
+    Web3Module,
     HealthModule,
     AuthModule,
     AccessModule,

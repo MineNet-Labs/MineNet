@@ -1,23 +1,34 @@
 import {
-  createCipheriv,
-  createDecipheriv,
-  createHash,
-  randomBytes,
-  randomUUID,
-} from 'node:crypto';
-import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
-import {
   BadRequestException,
+  ConflictException,
+  PayloadTooLargeException,
+  UnsupportedMediaTypeException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { keccak256 } from 'viem';
+import {
+  type Document,
+  DocumentAccessAction,
+  StorageVisibility,
+} from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { IpfsService } from '../web3/ipfs/ipfs.service.js';
+import {
+  type AccessContext,
+  DocumentAccessService,
+  documentTarget,
+} from './document-access.service.js';
+import { DocumentStorageService } from './document-storage.service.js';
+import {
+  describeContent,
+  detect,
+  INLINE_MAX_BYTES,
+} from './document-preview.js';
 import {
   UploadDocumentDto,
   VerifyDocumentHashDto,
 } from './dto/document.dto.js';
+import { EvidenceService } from './evidence.service.js';
 
 export type UploadedFileLike = {
   originalname: string;
@@ -28,120 +39,158 @@ export type UploadedFileLike = {
 
 @Injectable()
 export class DocumentsService {
-  private readonly uploadsDir = join(process.cwd(), 'uploads');
-  private readonly encryptionKey: Buffer;
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storage: DocumentStorageService,
+    private readonly evidence: EvidenceService,
+    private readonly ipfs: IpfsService,
+    private readonly access: DocumentAccessService,
+  ) {}
 
-  constructor(private readonly prisma: PrismaService) {
-    // Derive a 32-byte AES-256 key from env secret (replace with KMS in production)
-    const secret =
-      process.env.DOCUMENT_ENCRYPTION_KEY ??
-      process.env.JWT_SECRET ??
-      'minenet-dev-document-key';
-    this.encryptionKey = createHash('sha256').update(secret).digest();
+  /** Loads a document and checks (and logs) the actor's right to act on it. */
+  private async authorized(
+    id: string,
+    ctx: AccessContext,
+    action: DocumentAccessAction,
+  ) {
+    const doc = await this.get(id);
+    await this.access.authorize(ctx, doc.id, documentTarget(doc), action);
+    return doc;
   }
 
-  private encrypt(plain: Buffer): Buffer {
-    const iv = randomBytes(12);
-    const cipher = createCipheriv('aes-256-gcm', this.encryptionKey, iv);
-    const encrypted = Buffer.concat([cipher.update(plain), cipher.final()]);
-    const authTag = cipher.getAuthTag();
-    // Format: [12-byte IV][16-byte GCM auth tag][ciphertext]
-    return Buffer.concat([iv, authTag, encrypted]);
+  /** Public view of a document: never exposes the wrapped key. */
+  private view(doc: Document) {
+    const { wrappedKey: _key, ...rest } = doc;
+    return {
+      ...rest,
+      gatewayUrl: doc.cid ? this.ipfs.gatewayUrl(doc.cid) : null,
+    };
   }
 
-  private decrypt(blob: Buffer): Buffer {
-    const iv = blob.subarray(0, 12);
-    const authTag = blob.subarray(12, 28);
-    const ciphertext = blob.subarray(28);
-    const decipher = createDecipheriv('aes-256-gcm', this.encryptionKey, iv);
-    decipher.setAuthTag(authTag);
-    return Buffer.concat([decipher.update(ciphertext), decipher.final()]);
-  }
-
-  async upload(file: UploadedFileLike | undefined, dto: UploadDocumentDto) {
+  async upload(
+    file: UploadedFileLike | undefined,
+    dto: UploadDocumentDto,
+    ctx: AccessContext,
+  ) {
     if (!file || !file.buffer) {
-      throw new BadRequestException('A file must be uploaded in the "file" field');
+      throw new BadRequestException(
+        'A file must be uploaded in the "file" field',
+      );
     }
 
-    if (dto.organizationId) {
+    const actor = await this.access.actor(ctx);
+    // A signed-in user's files belong to their organisation unless they say otherwise.
+    const organizationId =
+      dto.organizationId ??
+      (actor.userId ? (actor.organizationId ?? undefined) : undefined);
+    await this.access.assertCanAttach(actor, {
+      organizationId: dto.organizationId,
+      lotId: dto.lotId,
+    });
+
+    if (organizationId) {
       const org = await this.prisma.organization.findUnique({
-        where: { id: dto.organizationId },
+        where: { id: organizationId },
       });
       if (!org) {
-        throw new NotFoundException(`Organization ${dto.organizationId} not found`);
+        throw new NotFoundException(`Organization ${organizationId} not found`);
       }
     }
 
-    let lotOwnerWallet: string | null = null;
+    let lot: { ownerWallet: string; tokenId: bigint | null } | null = null;
     if (dto.lotId) {
-      const lot = await this.prisma.mineralLot.findUnique({
+      lot = await this.prisma.mineralLot.findUnique({
         where: { id: dto.lotId },
+        select: { ownerWallet: true, tokenId: true },
       });
       if (!lot) {
         throw new NotFoundException(`Mineral lot ${dto.lotId} not found`);
       }
-      lotOwnerWallet = lot.ownerWallet;
     }
 
-    const sha256Hash = `0x${createHash('sha256').update(file.buffer).digest('hex')}`;
-    const keccak256Hash = keccak256(new Uint8Array(file.buffer));
+    const doc = await this.storage.store({
+      buffer: file.buffer,
+      fileName: file.originalname,
+      mimeType: file.mimetype,
+      docType: dto.docType,
+      uploadedBy: dto.uploadedBy,
+      uploadedById: actor.userId,
+      visibility: dto.visibility,
+      organizationId,
+      lotId: dto.lotId,
+    });
 
-    const storageKey = `${randomUUID()}.enc`;
-    await mkdir(this.uploadsDir, { recursive: true });
-    await writeFile(join(this.uploadsDir, storageKey), this.encrypt(file.buffer));
+    if (!dto.lotId || !lot)
+      return { ...this.view(doc), evidence: null, chain: null };
 
-    const doc = await this.prisma.document.create({
+    // A lot document gets its own evidence bundle; its anchor is what goes on-chain
+    // through LotPassport.anchorDocument, which then confirms this passport event.
+    const evidence = await this.evidence.create({
+      kind: 'LOT_DOCUMENT',
+      documentIds: [doc.id],
+      visibility: doc.visibility,
+      lotId: dto.lotId,
+      organizationId,
+      createdBy: dto.uploadedBy,
+      createdById: actor.userId,
+    });
+
+    await this.prisma.lotEvent.create({
       data: {
-        docType: dto.docType,
-        fileName: file.originalname,
-        mimeType: file.mimetype || 'application/octet-stream',
-        sizeBytes: file.size,
-        storageKey,
-        sha256Hash,
-        keccak256Hash,
-        encrypted: true,
-        uploadedBy: dto.uploadedBy,
-        organizationId: dto.organizationId,
         lotId: dto.lotId,
+        eventType: 'DOCUMENT_ADDED',
+        actorWallet:
+          lot.ownerWallet ?? '0x0000000000000000000000000000000000000000',
+        actorName: dto.uploadedBy,
+        actorRole: 'Miner',
+        dataHash: evidence.anchorHash,
+        detail: `${dto.docType} uploaded: ${file.originalname}`,
       },
     });
 
-    if (dto.lotId) {
-      await this.prisma.lotEvent.create({
-        data: {
-          lotId: dto.lotId,
-          eventType: 'DOCUMENT_ADDED',
-          actorWallet:
-            lotOwnerWallet ?? '0x0000000000000000000000000000000000000000',
-          actorName: dto.uploadedBy,
-          actorRole: 'Miner',
-          dataHash: keccak256Hash,
-          detail: `${dto.docType} uploaded: ${file.originalname}`,
-        },
-      });
-    }
-
-    return doc;
+    return {
+      ...this.view(doc),
+      evidence: this.evidence.serialize(evidence),
+      chain: {
+        contract: 'LotPassport',
+        functionName: 'anchorDocument',
+        args: [lot.tokenId?.toString() ?? null, evidence.anchorHash],
+        ready: lot.tokenId !== null,
+        note:
+          lot.tokenId === null
+            ? 'The lot is not minted yet: include this anchor in the registerLot docsHash bundle instead.'
+            : 'POST /chain/tx/prepare with these args, sign with the lot owner wallet, then POST /evidence/{anchor}/confirm.',
+      },
+    };
   }
 
-  async findAll(filters?: {
-    organizationId?: string;
-    lotId?: string;
-    docType?: string;
-  }) {
-    return this.prisma.document.findMany({
+  /** Lists only what the actor could open. */
+  async findAll(
+    filters: {
+      organizationId?: string;
+      lotId?: string;
+      docType?: string;
+    },
+    ctx: AccessContext,
+  ) {
+    const readable = await this.access.readableDocumentsWhere(
+      await this.access.actor(ctx),
+    );
+    const rows = await this.prisma.document.findMany({
       where: {
-        organizationId: filters?.organizationId,
-        lotId: filters?.lotId,
-        docType: filters?.docType
+        AND: readable ? [readable] : [],
+        organizationId: filters.organizationId,
+        lotId: filters.lotId,
+        docType: filters.docType
           ? { contains: filters.docType, mode: 'insensitive' }
           : undefined,
       },
       orderBy: { createdAt: 'desc' },
     });
+    return rows.map((d) => this.view(d));
   }
 
-  async findOne(id: string) {
+  private async get(id: string) {
     const doc = await this.prisma.document.findUnique({ where: { id } });
     if (!doc) {
       throw new NotFoundException(`Document ${id} not found`);
@@ -149,21 +198,127 @@ export class DocumentsService {
     return doc;
   }
 
-  async download(id: string) {
-    const doc = await this.findOne(id);
-    const encryptedBlob = await readFile(join(this.uploadsDir, doc.storageKey));
-    const buffer = doc.encrypted ? this.decrypt(encryptedBlob) : encryptedBlob;
+  async findOne(id: string, ctx: AccessContext) {
+    return this.view(await this.authorized(id, ctx, DocumentAccessAction.VIEW));
+  }
+
+  async download(id: string, ctx: AccessContext) {
+    const doc = await this.authorized(id, ctx, DocumentAccessAction.DOWNLOAD);
     return {
       fileName: doc.fileName,
       mimeType: doc.mimeType,
-      buffer,
+      buffer: await this.storage.read(doc),
     };
   }
 
-  async verify(id: string, dto: VerifyDocumentHashDto) {
-    const doc = await this.findOne(id);
+  /**
+   * What the file holds, for anyone who may read it: a text excerpt, the first
+   * rows of a table, JSON keys, image size or PDF pages, plus where it belongs
+   * and whether its hashes still match. Access-checked and logged as PREVIEW.
+   */
+  async preview(id: string, ctx: AccessContext) {
+    const doc = await this.authorized(id, ctx, DocumentAccessAction.PREVIEW);
+    // storage.read checks the ciphertext and plaintext hashes, so reaching the
+    // next line means the content is exactly what was uploaded.
+    const buffer = await this.storage.read(doc);
+    const [lot, org, evidence] = await Promise.all([
+      doc.lotId
+        ? this.prisma.mineralLot.findUnique({
+            where: { id: doc.lotId },
+            select: {
+              id: true,
+              lotCode: true,
+              mineralType: true,
+              status: true,
+            },
+          })
+        : null,
+      doc.organizationId
+        ? this.prisma.organization.findUnique({
+            where: { id: doc.organizationId },
+            select: { id: true, name: true, kind: true },
+          })
+        : null,
+      this.prisma.evidence.findMany({
+        where: { documentIds: { has: doc.id } },
+        select: {
+          kind: true,
+          anchorHash: true,
+          anchoredTxHash: true,
+          anchoredAt: true,
+        },
+        orderBy: { createdAt: 'asc' },
+      }),
+    ]);
+    return {
+      document: {
+        id: doc.id,
+        docType: doc.docType,
+        fileName: doc.fileName,
+        declaredMimeType: doc.mimeType,
+        sizeBytes: doc.sizeBytes,
+        visibility: doc.visibility,
+        encrypted: doc.encrypted,
+        uploadedBy: doc.uploadedBy,
+        uploadedAt: doc.createdAt,
+      },
+      belongsTo: { organization: org, lot },
+      integrity: {
+        verified: true,
+        sha256: doc.sha256Hash,
+        cid: doc.cid,
+        anchoredOnChain: evidence.some((e) => e.anchoredTxHash),
+        evidence,
+      },
+      content: describeContent(buffer, doc.fileName),
+      contentUrl: `/api/v1/documents/${doc.id}/preview/content`,
+    };
+  }
+
+  /**
+   * The file itself for in-browser display, only for types a browser shows
+   * passively (PDF, images, plain text). Type comes from the bytes.
+   */
+  async previewContent(id: string, ctx: AccessContext) {
+    const doc = await this.authorized(id, ctx, DocumentAccessAction.PREVIEW);
+    if (doc.sizeBytes > INLINE_MAX_BYTES) {
+      throw new PayloadTooLargeException(
+        'This file is too large to preview; download it instead',
+      );
+    }
+    const buffer = await this.storage.read(doc);
+    const { inlineType, format } = detect(buffer, doc.fileName);
+    if (!inlineType) {
+      throw new UnsupportedMediaTypeException(
+        `${format} files can't be previewed in the browser; download it instead`,
+      );
+    }
+    return { fileName: doc.fileName, contentType: inlineType, buffer };
+  }
+
+  /** Moves a pre-IPFS document onto IPFS. */
+  async pin(id: string, ctx: AccessContext) {
+    return this.view(
+      await this.storage.ensurePinned(
+        await this.authorized(id, ctx, DocumentAccessAction.PIN),
+      ),
+    );
+  }
+
+  /** Who opened, downloaded or tried to open this document. */
+  async accessLog(id: string, ctx: AccessContext) {
+    await this.authorized(id, ctx, DocumentAccessAction.AUDIT_READ);
+    return this.access.history(id);
+  }
+
+  async verify(id: string, dto: VerifyDocumentHashDto, ctx: AccessContext) {
+    const doc = await this.authorized(id, ctx, DocumentAccessAction.VIEW);
     const normalize = (h?: string) =>
-      h ? (h.startsWith('0x') ? h.toLowerCase() : `0x${h.toLowerCase()}`) : undefined;
+      h
+        ? h.startsWith('0x')
+          ? h.toLowerCase()
+          : `0x${h.toLowerCase()}`
+        : undefined;
 
     const shaMatches =
       dto.sha256Hash !== undefined
@@ -173,27 +328,49 @@ export class DocumentsService {
       dto.keccak256Hash !== undefined
         ? normalize(dto.keccak256Hash) === doc.keccak256Hash?.toLowerCase()
         : null;
+    const cidMatches = dto.cid !== undefined ? dto.cid === doc.cid : null;
 
-    if (shaMatches === null && keccakMatches === null) {
+    if (shaMatches === null && keccakMatches === null && cidMatches === null) {
       throw new BadRequestException(
-        'Provide either sha256Hash or keccak256Hash to verify',
+        'Provide sha256Hash, keccak256Hash or cid to verify',
       );
     }
 
     return {
       documentId: doc.id,
       fileName: doc.fileName,
-      valid: (shaMatches ?? true) && (keccakMatches ?? true),
+      valid:
+        (shaMatches ?? true) && (keccakMatches ?? true) && (cidMatches ?? true),
       sha256Matches: shaMatches,
       keccak256Matches: keccakMatches,
+      cidMatches,
       storedSha256: doc.sha256Hash,
       storedKeccak256: doc.keccak256Hash,
+      storedCid: doc.cid,
     };
   }
 
-  async remove(id: string) {
-    const doc = await this.findOne(id);
-    await unlink(join(this.uploadsDir, doc.storageKey)).catch(() => undefined);
-    return this.prisma.document.delete({ where: { id } });
+  async remove(id: string, ctx: AccessContext) {
+    const doc = await this.authorized(id, ctx, DocumentAccessAction.DELETE);
+    const anchoredIn = await this.prisma.evidence.findFirst({
+      where: { documentIds: { has: id }, anchoredTxHash: { not: null } },
+      select: { anchorHash: true, anchoredTxHash: true },
+    });
+    if (anchoredIn) {
+      throw new ConflictException(
+        `Document is part of evidence ${anchoredIn.anchorHash} anchored on-chain in ${anchoredIn.anchoredTxHash}; it can't be deleted`,
+      );
+    }
+    const { shredded } = await this.storage.destroy(doc);
+    await this.prisma.document.delete({ where: { id } });
+    return {
+      ...this.view(doc),
+      deleted: true,
+      shredded,
+      note:
+        doc.cid && doc.visibility === StorageVisibility.PUBLIC
+          ? 'Public IPFS content stays retrievable wherever others pinned it.'
+          : undefined,
+    };
   }
 }

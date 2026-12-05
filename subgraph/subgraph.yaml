@@ -1,0 +1,95 @@
+specVersion: 1.3.0
+indexerHints:
+  prune: auto
+schema:
+  file: ./schema.graphql
+dataSources:
+  - kind: ethereum
+    name: MineNetRegistry
+    network: base-sepolia
+    source:
+      address: "0x267A77858Ac95f8eBFEa5318b5A428fC3eD85c59"
+      abi: MineNetRegistry
+      startBlock: 66136552
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - ActionRolesSet
+        - CompanyRegistered
+        - DefaultAdminDelayChangeCanceled
+        - DefaultAdminDelayChangeScheduled
+        - DefaultAdminTransferCanceled
+        - DefaultAdminTransferScheduled
+        - LicenceUpdated
+        - OrgPayoutSet
+        - OrgReinstated
+        - OrgSuspended
+        - ParticipantOnboarded
+        - ParticipantReinstated
+        - ParticipantRoleChanged
+        - ParticipantRoleSet
+        - ParticipantSuspended
+        - RoleAdminChanged
+        - RoleAuthoritySet
+        - RoleGranted
+        - RoleRequestApproved
+        - RoleRequestCancelled
+        - RoleRequestRejected
+        - RoleRequested
+        - RoleRevoked
+        - RoleRevokedByAuthority
+      abis:
+        - name: MineNetRegistry
+          file: ./abis/MineNetRegistry.json
+      eventHandlers:
+        - event: ActionRolesSet(indexed bytes32,bytes32[])
+          handler: handleActionRolesSet
+        - event: CompanyRegistered(indexed bytes32,indexed address,indexed bytes32,address)
+          handler: handleCompanyRegistered
+        - event: DefaultAdminDelayChangeCanceled()
+          handler: handleDefaultAdminDelayChangeCanceled
+        - event: DefaultAdminDelayChangeScheduled(uint48,uint48)
+          handler: handleDefaultAdminDelayChangeScheduled
+        - event: DefaultAdminTransferCanceled()
+          handler: handleDefaultAdminTransferCanceled
+        - event: DefaultAdminTransferScheduled(indexed address,uint48)
+          handler: handleDefaultAdminTransferScheduled
+        - event: LicenceUpdated(indexed address,bytes32,uint64)
+          handler: handleLicenceUpdated
+        - event: OrgPayoutSet(indexed bytes32,address)
+          handler: handleOrgPayoutSet
+        - event: OrgReinstated(indexed bytes32,indexed address,bytes32)
+          handler: handleOrgReinstated
+        - event: OrgSuspended(indexed bytes32,indexed address,bytes32)
+          handler: handleOrgSuspended
+        - event: ParticipantOnboarded(indexed address,indexed bytes32,indexed bytes32,bytes32,uint64)
+          handler: handleParticipantOnboarded
+        - event: ParticipantReinstated(indexed address,indexed address,bytes32)
+          handler: handleParticipantReinstated
+        - event: ParticipantRoleChanged(indexed address,indexed bytes32,indexed bytes32)
+          handler: handleParticipantRoleChanged
+        - event: ParticipantRoleSet(indexed bytes32,bool)
+          handler: handleParticipantRoleSet
+        - event: ParticipantSuspended(indexed address,indexed address,bytes32)
+          handler: handleParticipantSuspended
+        - event: RoleAdminChanged(indexed bytes32,indexed bytes32,indexed bytes32)
+          handler: handleRoleAdminChanged
+        - event: RoleAuthoritySet(indexed bytes32,indexed bytes32)
+          handler: handleRoleAuthoritySet
+        - event: RoleGranted(indexed bytes32,indexed address,indexed address)
+          handler: handleRoleGranted
+        - event: RoleRequestApproved(indexed address,indexed bytes32,indexed address,bytes32)
+          handler: handleRoleRequestApproved
+        - event: RoleRequestCancelled(indexed address,indexed bytes32)
+          handler: handleRoleRequestCancelled
+        - event: RoleRequestRejected(indexed address,indexed bytes32,indexed address,bytes32)
+          handler: handleRoleRequestRejected
+        - event: RoleRequested(indexed address,indexed bytes32,indexed bytes32,bytes32)
+          handler: handleRoleRequested
+        - event: RoleRevoked(indexed bytes32,indexed address,indexed address)
+          handler: handleRoleRevoked
+        - event: RoleRevokedByAuthority(indexed address,indexed bytes32,indexed address,bytes32)
+          handler: handleRoleRevokedByAuthority
+      file: ./src/mine-net-registry.ts

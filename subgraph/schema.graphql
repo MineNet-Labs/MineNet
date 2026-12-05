@@ -1,0 +1,235 @@
+type ActionRolesSet @entity(immutable: true) {
+  id: Bytes!
+  action: Bytes! # bytes32
+  roles: [Bytes!]! # bytes32[]
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type CompanyRegistered @entity(immutable: true) {
+  id: Bytes!
+  orgId: Bytes! # bytes32
+  account: Bytes! # address
+  role: Bytes! # bytes32
+  by: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type DefaultAdminDelayChangeCanceled @entity(immutable: true) {
+  id: Bytes!
+
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type DefaultAdminDelayChangeScheduled @entity(immutable: true) {
+  id: Bytes!
+  newDelay: BigInt! # uint48
+  effectSchedule: BigInt! # uint48
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type DefaultAdminTransferCanceled @entity(immutable: true) {
+  id: Bytes!
+
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type DefaultAdminTransferScheduled @entity(immutable: true) {
+  id: Bytes!
+  newAdmin: Bytes! # address
+  acceptSchedule: BigInt! # uint48
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type LicenceUpdated @entity(immutable: true) {
+  id: Bytes!
+  account: Bytes! # address
+  licenceHash: Bytes! # bytes32
+  licenceExpiry: BigInt! # uint64
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type OrgPayoutSet @entity(immutable: true) {
+  id: Bytes!
+  orgId: Bytes! # bytes32
+  payout: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type OrgReinstated @entity(immutable: true) {
+  id: Bytes!
+  orgId: Bytes! # bytes32
+  by: Bytes! # address
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type OrgSuspended @entity(immutable: true) {
+  id: Bytes!
+  orgId: Bytes! # bytes32
+  by: Bytes! # address
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ParticipantOnboarded @entity(immutable: true) {
+  id: Bytes!
+  account: Bytes! # address
+  role: Bytes! # bytes32
+  orgId: Bytes! # bytes32
+  licenceHash: Bytes! # bytes32
+  licenceExpiry: BigInt! # uint64
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ParticipantReinstated @entity(immutable: true) {
+  id: Bytes!
+  account: Bytes! # address
+  by: Bytes! # address
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ParticipantRoleChanged @entity(immutable: true) {
+  id: Bytes!
+  account: Bytes! # address
+  fromRole: Bytes! # bytes32
+  toRole: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ParticipantRoleSet @entity(immutable: true) {
+  id: Bytes!
+  role: Bytes! # bytes32
+  enabled: Boolean! # bool
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ParticipantSuspended @entity(immutable: true) {
+  id: Bytes!
+  account: Bytes! # address
+  by: Bytes! # address
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type RoleAdminChanged @entity(immutable: true) {
+  id: Bytes!
+  role: Bytes! # bytes32
+  previousAdminRole: Bytes! # bytes32
+  newAdminRole: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type RoleAuthoritySet @entity(immutable: true) {
+  id: Bytes!
+  role: Bytes! # bytes32
+  authority: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type RoleGranted @entity(immutable: true) {
+  id: Bytes!
+  role: Bytes! # bytes32
+  account: Bytes! # address
+  sender: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type RoleRequestApproved @entity(immutable: true) {
+  id: Bytes!
+  account: Bytes! # address
+  role: Bytes! # bytes32
+  by: Bytes! # address
+  decisionHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type RoleRequestCancelled @entity(immutable: true) {
+  id: Bytes!
+  account: Bytes! # address
+  role: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type RoleRequestRejected @entity(immutable: true) {
+  id: Bytes!
+  account: Bytes! # address
+  role: Bytes! # bytes32
+  by: Bytes! # address
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type RoleRequested @entity(immutable: true) {
+  id: Bytes!
+  account: Bytes! # address
+  role: Bytes! # bytes32
+  authority: Bytes! # bytes32
+  evidenceHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type RoleRevoked @entity(immutable: true) {
+  id: Bytes!
+  role: Bytes! # bytes32
+  account: Bytes! # address
+  sender: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type RoleRevokedByAuthority @entity(immutable: true) {
+  id: Bytes!
+  account: Bytes! # address
+  role: Bytes! # bytes32
+  by: Bytes! # address
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}

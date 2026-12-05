@@ -1,4 +1,5 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
@@ -23,6 +24,10 @@ describe('MineNet Core Workflows (e2e)', () => {
   let facilityId = '';
   let verificationId = '';
   let caseId = '';
+  // Access-control test fixtures
+  let otherOrgId = '';
+  const accessUserIds: string[] = [];
+  const accessDocIds: string[] = [];
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -45,6 +50,24 @@ describe('MineNet Core Workflows (e2e)', () => {
 
   afterAll(async () => {
     // Clean up test records so local dev DB stays tidy
+    if (accessDocIds.length) {
+      await prisma.documentAccessLog.deleteMany({
+        where: { documentId: { in: accessDocIds } },
+      });
+      await prisma.evidence.deleteMany({
+        where: { documentIds: { hasSome: accessDocIds } },
+      });
+      await prisma.lotEvent.deleteMany({
+        where: { lotId: childLot2Id, eventType: 'DOCUMENT_ADDED' },
+      });
+      await prisma.document.deleteMany({ where: { id: { in: accessDocIds } } });
+    }
+    if (accessUserIds.length) {
+      await prisma.user.deleteMany({ where: { id: { in: accessUserIds } } });
+    }
+    if (otherOrgId) {
+      await prisma.organization.deleteMany({ where: { id: otherOrgId } });
+    }
     if (docId) {
       await prisma.document.deleteMany({ where: { id: docId } });
     }
@@ -52,13 +75,17 @@ describe('MineNet Core Workflows (e2e)', () => {
       await prisma.processingBatch.deleteMany({ where: { id: procBatchId } });
     }
     if (exportDeclId) {
-      await prisma.exportDeclaration.deleteMany({ where: { id: exportDeclId } });
+      await prisma.exportDeclaration.deleteMany({
+        where: { id: exportDeclId },
+      });
     }
     if (facilityId) {
       await prisma.facility.deleteMany({ where: { id: facilityId } });
     }
     if (verificationId) {
-      await prisma.documentVerification.deleteMany({ where: { id: verificationId } });
+      await prisma.documentVerification.deleteMany({
+        where: { id: verificationId },
+      });
     }
     if (caseId) {
       await prisma.complianceCase.deleteMany({ where: { id: caseId } });
@@ -247,6 +274,246 @@ describe('MineNet Core Workflows (e2e)', () => {
       })
       .expect(201);
     expect(verifyRes.body.valid).toBe(true);
+  });
+
+  it('only lets the right people open private documents, and logs every attempt', async () => {
+    const jwt = app.get(JwtService);
+    const otherOrg = await prisma.organization.create({
+      data: { name: `E2E Other Co ${suffix}`, kind: 'Buyer' },
+    });
+    otherOrgId = otherOrg.id;
+    const mkUser = async (
+      tag: string,
+      roles: ('MINER' | 'BUYER' | 'REGULATOR')[],
+      organizationId: string | null,
+    ) => {
+      const u = await prisma.user.create({
+        data: {
+          email: `e2e-${tag}-${suffix}@minenet.test`,
+          roles,
+          organizationId,
+        },
+      });
+      accessUserIds.push(u.id);
+      const token = await jwt.signAsync({
+        sub: u.id,
+        roles,
+        organizationId,
+      });
+      return `Bearer ${token}`;
+    };
+    const owner = await mkUser('owner', ['MINER'], orgId);
+    const outsider = await mkUser('outsider', ['BUYER'], otherOrgId);
+    const regulator = await mkUser('regulator', ['REGULATOR'], null);
+
+    const content = Buffer.from(`MineNet worker ID scan ${suffix}`);
+    const up = await request(app.getHttpServer())
+      .post('/api/v1/documents/upload')
+      .set('Authorization', owner)
+      .field('docType', 'WorkerID')
+      .field('uploadedBy', 'E2E Owner')
+      .field('lotId', childLot2Id)
+      .attach('file', content, 'worker-id.txt')
+      .expect(201);
+    const id: string = up.body.id;
+    accessDocIds.push(id);
+    // Defaults to the uploader's organisation and records who uploaded it.
+    expect(up.body.organizationId).toBe(orgId);
+    expect(up.body.uploadedById).toBe(accessUserIds[0]);
+
+    // Owner organisation and regulator can open it; another company cannot.
+    const ok = await request(app.getHttpServer())
+      .get(`/api/v1/documents/${id}/download`)
+      .set('Authorization', owner)
+      .expect(200);
+    expect(ok.text).toBe(content.toString());
+    expect(ok.headers['cache-control']).toBe('no-store');
+    await request(app.getHttpServer())
+      .get(`/api/v1/documents/${id}/download`)
+      .set('Authorization', regulator)
+      .expect(200);
+    await request(app.getHttpServer())
+      .get(`/api/v1/documents/${id}/download`)
+      .set('Authorization', outsider)
+      .expect(403);
+    await request(app.getHttpServer())
+      .get(`/api/v1/documents/${id}`)
+      .set('Authorization', outsider)
+      .expect(403);
+    const anchor: string = up.body.evidence.anchorHash;
+    await request(app.getHttpServer())
+      .get(`/api/v1/evidence/${anchor}/files/0`)
+      .set('Authorization', outsider)
+      .expect(403);
+
+    // Lists never show what a download would refuse.
+    const list = await request(app.getHttpServer())
+      .get('/api/v1/documents?limit=100')
+      .set('Authorization', outsider)
+      .expect(200);
+    const listed = (list.body.data ?? list.body) as { id: string }[];
+    expect(listed.some((d) => d.id === id)).toBe(false);
+
+    // Outsiders can't upload into someone else's lot or delete their files.
+    await request(app.getHttpServer())
+      .post('/api/v1/documents/upload')
+      .set('Authorization', outsider)
+      .field('docType', 'Spoof')
+      .field('uploadedBy', 'E2E Outsider')
+      .field('lotId', childLot2Id)
+      .attach('file', Buffer.from('x'), 'x.txt')
+      .expect(403);
+    await request(app.getHttpServer())
+      .delete(`/api/v1/documents/${id}`)
+      .set('Authorization', outsider)
+      .expect(403);
+    // Regulators are read-only.
+    await request(app.getHttpServer())
+      .delete(`/api/v1/documents/${id}`)
+      .set('Authorization', regulator)
+      .expect(403);
+
+    // A regulator can preview what the file holds without downloading it.
+    const preview = await request(app.getHttpServer())
+      .get(`/api/v1/documents/${id}/preview`)
+      .set('Authorization', regulator)
+      .expect(200);
+    expect(preview.body.content).toMatchObject({
+      kind: 'text',
+      inline: true,
+      text: { excerpt: content.toString(), truncated: false },
+    });
+    expect(preview.body.belongsTo.lot.id).toBe(childLot2Id);
+    expect(preview.body.integrity).toMatchObject({
+      verified: true,
+      sha256: up.body.sha256Hash,
+    });
+    const inline = await request(app.getHttpServer())
+      .get(`/api/v1/documents/${id}/preview/content`)
+      .set('Authorization', regulator)
+      .expect(200);
+    expect(inline.headers['content-type']).toMatch(/^text\/plain/);
+    expect(inline.headers['content-disposition']).toMatch(/^inline/);
+    expect(inline.headers['content-security-policy']).toContain('sandbox');
+    expect(inline.text).toBe(content.toString());
+    await request(app.getHttpServer())
+      .get(`/api/v1/documents/${id}/preview`)
+      .set('Authorization', outsider)
+      .expect(403);
+
+    // The audit trail records allowed and refused attempts with the reason.
+    const log = await request(app.getHttpServer())
+      .get(`/api/v1/documents/${id}/access-log`)
+      .set('Authorization', owner)
+      .expect(200);
+    const entries = log.body as {
+      action: string;
+      allowed: boolean;
+      reason: string;
+    }[];
+    expect(entries).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          action: 'DOWNLOAD',
+          allowed: true,
+          reason: 'organization',
+        }),
+        expect.objectContaining({
+          action: 'DOWNLOAD',
+          allowed: true,
+          reason: 'oversight',
+        }),
+        expect.objectContaining({
+          action: 'DOWNLOAD',
+          allowed: false,
+          reason: 'denied',
+        }),
+        expect.objectContaining({ action: 'DELETE', allowed: false }),
+        expect.objectContaining({
+          action: 'PREVIEW',
+          allowed: true,
+          reason: 'oversight',
+        }),
+        expect.objectContaining({ action: 'PREVIEW', allowed: false }),
+      ]),
+    );
+    await request(app.getHttpServer())
+      .get(`/api/v1/documents/${id}/access-log`)
+      .set('Authorization', outsider)
+      .expect(403);
+  });
+
+  it('pins documents to IPFS and resolves the on-chain anchor back to its manifest', async () => {
+    const content = Buffer.from(`MineNet export permit ${suffix}`);
+    const uploadRes = await request(app.getHttpServer())
+      .post('/api/v1/documents/upload')
+      .field('docType', 'ExportPermit')
+      .field('uploadedBy', 'E2E Tester')
+      .field('lotId', childLot2Id)
+      .attach('file', content, 'permit.txt')
+      .expect(201);
+
+    // Private file: only ciphertext is pinned and the key never leaves the API.
+    expect(uploadRes.body.cid).toMatch(/^bafk/);
+    expect(uploadRes.body.wrappedKey).toBeUndefined();
+    const anchor: string = uploadRes.body.evidence.anchorHash;
+    expect(anchor).toMatch(/^0x[0-9a-f]{64}$/);
+    expect(uploadRes.body.chain).toMatchObject({
+      contract: 'LotPassport',
+      functionName: 'anchorDocument',
+    });
+
+    // A verifier holding only the bytes32 from the chain gets the manifest back.
+    const resolved = await request(app.getHttpServer())
+      .get(`/api/v1/evidence/resolve/${anchor}`)
+      .expect(200);
+    expect(resolved.body.verified).toBe(true);
+    expect(resolved.body.cid).toBe(uploadRes.body.evidence.manifestCid);
+    expect(resolved.body.manifest.files[0]).toMatchObject({
+      cid: uploadRes.body.cid,
+      sha256: uploadRes.body.sha256Hash,
+      encryption: 'AES-256-GCM/envelope-v1',
+    });
+    expect(resolved.body.manifest.files[0].name).toBeUndefined();
+
+    const file = await request(app.getHttpServer())
+      .get(`/api/v1/evidence/${anchor}/files/0`)
+      .expect(200);
+    expect(file.text).toBe(content.toString());
+
+    // The passport event carries the anchor so the indexer can confirm it on-chain.
+    const events = await request(app.getHttpServer())
+      .get(`/api/v1/lots/${childLot2Id}/events`)
+      .expect(200);
+    expect(
+      events.body.some((e: { dataHash: string }) => e.dataHash === anchor),
+    ).toBe(true);
+
+    // Public bundle with structured data (e.g. listing terms).
+    const bundle = await request(app.getHttpServer())
+      .post('/api/v1/evidence')
+      .send({
+        kind: 'LISTING_TERMS',
+        visibility: 'PUBLIC',
+        data: { pricePerKgUsd: 52 },
+      })
+      .expect(201);
+    const pub = await request(app.getHttpServer())
+      .get(`/api/v1/evidence/resolve/${bundle.body.manifestCid}`)
+      .expect(200);
+    expect(pub.body.manifest.data).toEqual({ pricePerKgUsd: 52 });
+    expect(pub.body.anchorHash).toBe(bundle.body.anchorHash);
+
+    const prepared = await request(app.getHttpServer())
+      .post('/api/v1/chain/tx/prepare')
+      .send({
+        contract: 'LotPassport',
+        functionName: 'anchorDocument',
+        args: ['1', anchor],
+      })
+      .expect(201);
+    expect(prepared.body.function).toBe('anchorDocument(uint256,bytes32)');
+    expect(prepared.body.data).toMatch(/^0x/);
   });
 
   it('blocks double-pledging loans and enforces supply chain mass-balance & export rules', async () => {
@@ -440,7 +707,9 @@ describe('MineNet Core Workflows (e2e)', () => {
       .send({ result: 'FAIL', findings: 'Missing assay records' })
       .expect(200);
 
-    const facCheck = await prisma.facility.findUnique({ where: { id: facilityId } });
+    const facCheck = await prisma.facility.findUnique({
+      where: { id: facilityId },
+    });
     expect(facCheck?.compliance).toBe('NON_COMPLIANT');
 
     const verRes = await request(app.getHttpServer())

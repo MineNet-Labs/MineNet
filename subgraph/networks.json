@@ -1,0 +1,8 @@
+{
+  "base-sepolia": {
+    "MineNetRegistry": {
+      "address": "0x267A77858Ac95f8eBFEa5318b5A428fC3eD85c59",
+      "startBlock": 66136552
+    }
+  }
+}

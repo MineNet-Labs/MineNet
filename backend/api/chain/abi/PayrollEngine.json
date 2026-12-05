@@ -1,0 +1,1297 @@
+[
+  {
+    "type": "constructor",
+    "inputs": [
+      {
+        "name": "registry_",
+        "type": "address",
+        "internalType": "contract IMineNetRegistry"
+      },
+      {
+        "name": "sites_",
+        "type": "address",
+        "internalType": "contract ISiteRegistry"
+      },
+      {
+        "name": "workforce_",
+        "type": "address",
+        "internalType": "contract IWorkforce"
+      },
+      {
+        "name": "currencies_",
+        "type": "address",
+        "internalType": "contract ICurrencyManager"
+      },
+      {
+        "name": "siteOps_",
+        "type": "address",
+        "internalType": "contract ISiteOperations"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "accruedPayroll",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "currency",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "annualLeaveBalance",
+    "inputs": [
+      {
+        "name": "hireId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "authorizeOvertime",
+    "inputs": [
+      {
+        "name": "hireId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "days_",
+        "type": "uint64[]",
+        "internalType": "uint64[]"
+      },
+      {
+        "name": "reasonHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "checkAttendance",
+    "inputs": [
+      {
+        "name": "workerId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "day",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "currencies",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract ICurrencyManager"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "decideLeave",
+    "inputs": [
+      {
+        "name": "requestId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "approve",
+        "type": "bool",
+        "internalType": "bool"
+      },
+      {
+        "name": "noteHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "getLeaveRequest",
+    "inputs": [
+      {
+        "name": "requestId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "tuple",
+        "internalType": "struct PayrollLib.LeaveRequest",
+        "components": [
+          {
+            "name": "hireId",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "leaveType",
+            "type": "uint8",
+            "internalType": "enum PayrollLib.LeaveType"
+          },
+          {
+            "name": "status",
+            "type": "uint8",
+            "internalType": "enum PayrollLib.RequestStatus"
+          },
+          {
+            "name": "requestedBy",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "reasonHash",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "dayList",
+            "type": "uint64[]",
+            "internalType": "uint64[]"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "grantLeave",
+    "inputs": [
+      {
+        "name": "hireId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "leaveType",
+        "type": "uint8",
+        "internalType": "enum PayrollLib.LeaveType"
+      },
+      {
+        "name": "days_",
+        "type": "uint64[]",
+        "internalType": "uint64[]"
+      },
+      {
+        "name": "reasonHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "isHoliday",
+    "inputs": [
+      {
+        "name": "orgId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "day",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "leaveOn",
+    "inputs": [
+      {
+        "name": "hireId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "day",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint8",
+        "internalType": "enum PayrollLib.LeaveType"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "nextPayDay",
+    "inputs": [
+      {
+        "name": "hireId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "overtimeOn",
+    "inputs": [
+      {
+        "name": "hireId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "day",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "payPolicyOf",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "tuple",
+        "internalType": "struct PayrollLib.PayPolicy",
+        "components": [
+          {
+            "name": "payer",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "workdays",
+            "type": "uint8",
+            "internalType": "uint8"
+          },
+          {
+            "name": "graceDays",
+            "type": "uint8",
+            "internalType": "uint8"
+          },
+          {
+            "name": "noShowAlert",
+            "type": "uint8",
+            "internalType": "uint8"
+          },
+          {
+            "name": "absencePenaltyBps",
+            "type": "uint16",
+            "internalType": "uint16"
+          },
+          {
+            "name": "restDayOvertimeBps",
+            "type": "uint16",
+            "internalType": "uint16"
+          },
+          {
+            "name": "holidayOvertimeBps",
+            "type": "uint16",
+            "internalType": "uint16"
+          },
+          {
+            "name": "primary",
+            "type": "address",
+            "internalType": "contract IERC20"
+          },
+          {
+            "name": "secondary",
+            "type": "address",
+            "internalType": "contract IERC20"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "payStateOf",
+    "inputs": [
+      {
+        "name": "hireId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "tuple",
+        "internalType": "struct PayrollLib.PayState",
+        "components": [
+          {
+            "name": "settledPeriods",
+            "type": "uint32",
+            "internalType": "uint32"
+          },
+          {
+            "name": "absences",
+            "type": "uint32",
+            "internalType": "uint32"
+          },
+          {
+            "name": "annualUsed",
+            "type": "uint32",
+            "internalType": "uint32"
+          },
+          {
+            "name": "roster",
+            "type": "uint8",
+            "internalType": "uint8"
+          },
+          {
+            "name": "owed",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "previewPeriod",
+    "inputs": [
+      {
+        "name": "hireId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "period",
+        "type": "uint32",
+        "internalType": "uint32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "tuple",
+        "internalType": "struct PayrollLib.PeriodPay",
+        "components": [
+          {
+            "name": "worked",
+            "type": "uint32",
+            "internalType": "uint32"
+          },
+          {
+            "name": "restOvertime",
+            "type": "uint32",
+            "internalType": "uint32"
+          },
+          {
+            "name": "holidayOvertime",
+            "type": "uint32",
+            "internalType": "uint32"
+          },
+          {
+            "name": "paidLeave",
+            "type": "uint32",
+            "internalType": "uint32"
+          },
+          {
+            "name": "excused",
+            "type": "uint32",
+            "internalType": "uint32"
+          },
+          {
+            "name": "unexcused",
+            "type": "uint32",
+            "internalType": "uint32"
+          },
+          {
+            "name": "gross",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "deductions",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "penalty",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "net",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "registry",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract IMineNetRegistry"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "requestLeave",
+    "inputs": [
+      {
+        "name": "hireId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "leaveType",
+        "type": "uint8",
+        "internalType": "enum PayrollLib.LeaveType"
+      },
+      {
+        "name": "days_",
+        "type": "uint64[]",
+        "internalType": "uint64[]"
+      },
+      {
+        "name": "reasonHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "requestId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "setHolidays",
+    "inputs": [
+      {
+        "name": "days_",
+        "type": "uint64[]",
+        "internalType": "uint64[]"
+      },
+      {
+        "name": "holiday",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "setPayPolicy",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "policy",
+        "type": "tuple",
+        "internalType": "struct PayrollLib.PayPolicy",
+        "components": [
+          {
+            "name": "payer",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "workdays",
+            "type": "uint8",
+            "internalType": "uint8"
+          },
+          {
+            "name": "graceDays",
+            "type": "uint8",
+            "internalType": "uint8"
+          },
+          {
+            "name": "noShowAlert",
+            "type": "uint8",
+            "internalType": "uint8"
+          },
+          {
+            "name": "absencePenaltyBps",
+            "type": "uint16",
+            "internalType": "uint16"
+          },
+          {
+            "name": "restDayOvertimeBps",
+            "type": "uint16",
+            "internalType": "uint16"
+          },
+          {
+            "name": "holidayOvertimeBps",
+            "type": "uint16",
+            "internalType": "uint16"
+          },
+          {
+            "name": "primary",
+            "type": "address",
+            "internalType": "contract IERC20"
+          },
+          {
+            "name": "secondary",
+            "type": "address",
+            "internalType": "contract IERC20"
+          }
+        ]
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "setRoster",
+    "inputs": [
+      {
+        "name": "hireId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "workdays",
+        "type": "uint8",
+        "internalType": "uint8"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "settlePay",
+    "inputs": [
+      {
+        "name": "hireIds",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "siteOps",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract ISiteOperations"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "sites",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract ISiteRegistry"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "workforce",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract IWorkforce"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "event",
+    "name": "HolidaySet",
+    "inputs": [
+      {
+        "name": "orgId",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "day",
+        "type": "uint64",
+        "indexed": true,
+        "internalType": "uint64"
+      },
+      {
+        "name": "holiday",
+        "type": "bool",
+        "indexed": false,
+        "internalType": "bool"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "LeaveDecided",
+    "inputs": [
+      {
+        "name": "requestId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "approved",
+        "type": "bool",
+        "indexed": false,
+        "internalType": "bool"
+      },
+      {
+        "name": "by",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "noteHash",
+        "type": "bytes32",
+        "indexed": false,
+        "internalType": "bytes32"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "LeaveRecorded",
+    "inputs": [
+      {
+        "name": "hireId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "day",
+        "type": "uint64",
+        "indexed": true,
+        "internalType": "uint64"
+      },
+      {
+        "name": "leaveType",
+        "type": "uint8",
+        "indexed": false,
+        "internalType": "enum PayrollLib.LeaveType"
+      },
+      {
+        "name": "by",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "reasonHash",
+        "type": "bytes32",
+        "indexed": false,
+        "internalType": "bytes32"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "LeaveRequested",
+    "inputs": [
+      {
+        "name": "requestId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "hireId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "leaveType",
+        "type": "uint8",
+        "indexed": false,
+        "internalType": "enum PayrollLib.LeaveType"
+      },
+      {
+        "name": "dayList",
+        "type": "uint64[]",
+        "indexed": false,
+        "internalType": "uint64[]"
+      },
+      {
+        "name": "reasonHash",
+        "type": "bytes32",
+        "indexed": false,
+        "internalType": "bytes32"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "NoShowAlert",
+    "inputs": [
+      {
+        "name": "hireId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "inPeriod",
+        "type": "uint32",
+        "indexed": false,
+        "internalType": "uint32"
+      },
+      {
+        "name": "total",
+        "type": "uint32",
+        "indexed": false,
+        "internalType": "uint32"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "OvertimeAuthorized",
+    "inputs": [
+      {
+        "name": "hireId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "day",
+        "type": "uint64",
+        "indexed": true,
+        "internalType": "uint64"
+      },
+      {
+        "name": "by",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "reasonHash",
+        "type": "bytes32",
+        "indexed": false,
+        "internalType": "bytes32"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "PayPolicySet",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "policy",
+        "type": "tuple",
+        "indexed": false,
+        "internalType": "struct PayrollLib.PayPolicy",
+        "components": [
+          {
+            "name": "payer",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "workdays",
+            "type": "uint8",
+            "internalType": "uint8"
+          },
+          {
+            "name": "graceDays",
+            "type": "uint8",
+            "internalType": "uint8"
+          },
+          {
+            "name": "noShowAlert",
+            "type": "uint8",
+            "internalType": "uint8"
+          },
+          {
+            "name": "absencePenaltyBps",
+            "type": "uint16",
+            "internalType": "uint16"
+          },
+          {
+            "name": "restDayOvertimeBps",
+            "type": "uint16",
+            "internalType": "uint16"
+          },
+          {
+            "name": "holidayOvertimeBps",
+            "type": "uint16",
+            "internalType": "uint16"
+          },
+          {
+            "name": "primary",
+            "type": "address",
+            "internalType": "contract IERC20"
+          },
+          {
+            "name": "secondary",
+            "type": "address",
+            "internalType": "contract IERC20"
+          }
+        ]
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "PeriodSettled",
+    "inputs": [
+      {
+        "name": "hireId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "period",
+        "type": "uint32",
+        "indexed": true,
+        "internalType": "uint32"
+      },
+      {
+        "name": "pay",
+        "type": "tuple",
+        "indexed": false,
+        "internalType": "struct PayrollLib.PeriodPay",
+        "components": [
+          {
+            "name": "worked",
+            "type": "uint32",
+            "internalType": "uint32"
+          },
+          {
+            "name": "restOvertime",
+            "type": "uint32",
+            "internalType": "uint32"
+          },
+          {
+            "name": "holidayOvertime",
+            "type": "uint32",
+            "internalType": "uint32"
+          },
+          {
+            "name": "paidLeave",
+            "type": "uint32",
+            "internalType": "uint32"
+          },
+          {
+            "name": "excused",
+            "type": "uint32",
+            "internalType": "uint32"
+          },
+          {
+            "name": "unexcused",
+            "type": "uint32",
+            "internalType": "uint32"
+          },
+          {
+            "name": "gross",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "deductions",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "penalty",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "net",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ]
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "RosterSet",
+    "inputs": [
+      {
+        "name": "hireId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "workdays",
+        "type": "uint8",
+        "indexed": false,
+        "internalType": "uint8"
+      },
+      {
+        "name": "by",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "SalaryOwed",
+    "inputs": [
+      {
+        "name": "hireId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "owed",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "SalaryPaid",
+    "inputs": [
+      {
+        "name": "hireId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "token",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "amount",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "paymentId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "fallback_",
+        "type": "bool",
+        "indexed": false,
+        "internalType": "bool"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "error",
+    "name": "PayrollEngine__FatigueLock",
+    "inputs": [
+      {
+        "name": "workerId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "day",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "PayrollEngine__HireNotActive",
+    "inputs": [
+      {
+        "name": "hireId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "PayrollEngine__Holiday",
+    "inputs": [
+      {
+        "name": "workerId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "day",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "PayrollEngine__InsufficientLeave",
+    "inputs": [
+      {
+        "name": "hireId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "available",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "requested",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "PayrollEngine__InvalidDay",
+    "inputs": [
+      {
+        "name": "hireId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "day",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "PayrollEngine__InvalidInput",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "PayrollEngine__InvalidPolicy",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "PayrollEngine__InvalidRequest",
+    "inputs": [
+      {
+        "name": "requestId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "PayrollEngine__NoPayPolicy",
+    "inputs": [
+      {
+        "name": "siteId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "PayrollEngine__NotAuthorized",
+    "inputs": [
+      {
+        "name": "account",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "PayrollEngine__NotCompany",
+    "inputs": [
+      {
+        "name": "account",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "PayrollEngine__OnLeave",
+    "inputs": [
+      {
+        "name": "workerId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "day",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "PayrollEngine__RestDay",
+    "inputs": [
+      {
+        "name": "workerId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "day",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "ReentrancyGuardReentrantCall",
+    "inputs": []
+  }
+]
