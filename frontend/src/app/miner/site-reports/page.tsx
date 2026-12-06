@@ -30,10 +30,10 @@ export default function ShiftReportsPage() {
       />
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard deltaDir="none" icon={IconNotes} tone="green" label="Reports" value={rows.length} delta="" note="submitted" spark={[2, 3, 3, 4, 4, 5, 5]} />
-        <StatCard deltaDir="none" icon={IconPick} tone="orange" label="Output reported" value={fmtKg(output)} delta="" note="all shifts" spark={[3, 4, 3, 5, 4, 6, 6]} />
-        <StatCard deltaDir="none" icon={IconClock} tone="violet" label="Labour hours" value={fmtNum(hours)} delta="" note="crew × hours" spark={[3, 4, 4, 5, 5, 6, 6]} />
-        <StatCard deltaDir="none" icon={IconUsers} tone="gray" label="kg per labour hour" value={hours ? (output / hours).toFixed(2) : "—"} delta="" note="productivity" spark={[2, 3, 2, 3, 3, 4, 3]} />
+        <StatCard deltaDir="none" icon={IconNotes} tone="green" label="Reports" value={rows.length} delta="" note="submitted" />
+        <StatCard deltaDir="none" icon={IconPick} tone="orange" label="Output reported" value={fmtKg(output)} delta="" note="all shifts" />
+        <StatCard deltaDir="none" icon={IconClock} tone="violet" label="Labour hours" value={fmtNum(hours)} delta="" note="crew × hours" />
+        <StatCard deltaDir="none" icon={IconUsers} tone="gray" label="kg per labour hour" value={hours ? (output / hours).toFixed(2) : "—"} delta="" note="productivity" />
       </div>
 
       <Card className="pt-5">

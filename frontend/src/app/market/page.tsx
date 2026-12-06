@@ -6,9 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import {
-  IconArrowDownRight,
   IconArrowRight,
-  IconArrowUpRight,
   IconCalendar,
   IconChartLine,
   IconFlame,
@@ -23,20 +21,14 @@ import {
   type Icon as TablerIcon,
 } from "@tabler/icons-react";
 import { toast } from "@/components/ui";
-import { Sparkline } from "@/components/ui/charts";
 import { PublicShell } from "@/components/landing/PublicShell";
+import { OnChainListings } from "@/components/explorer/OnChainListings";
 import { MineralArt } from "@/components/trade/common";
 import { getState, useStore } from "@/lib/store";
 import { PHOTOS, mineralPhoto } from "@/lib/images";
 import { USD_PER_KG } from "@/lib/supplyData";
 import { approvedRole, type PortalRole } from "@/lib/wallet";
 
-/** Six months of indicative prices ending at today's reference price (sample data). */
-function history(mineral: string) {
-  const base = USD_PER_KG[mineral] ?? 50;
-  const seed = [...mineral].reduce((n, c) => n + c.charCodeAt(0), 0);
-  return Array.from({ length: 6 }, (_, i) => +(base * (0.86 + ((seed * (i + 3)) % 17) / 100 + i * 0.012)).toFixed(2)).map((v, i, a) => (i === a.length - 1 ? base : v));
-}
 const money = (n: number) => (n >= 1000 ? `$${Math.round(n).toLocaleString("en-US")}` : `$${n.toFixed(2)}`);
 const kg = (n: number) => `${n.toLocaleString("en-US")} kg`;
 const CAN_BUY: PortalRole[] = ["Buyer", "Trader"];
@@ -65,17 +57,15 @@ export default function MarketPage() {
     () =>
       Object.keys(USD_PER_KG)
         .map((m) => {
-          const h = history(m);
-          const change = ((h[5] - h[4]) / h[4]) * 100;
           const traded = s.contracts.filter((c) => c.mineral === m).reduce((n, c) => n + c.totalUsd, 0);
           const demandKg = s.buyerRequests.filter((r) => r.mineral === m && r.status !== "Closed").reduce((n, r) => n + r.remainingKg, 0);
           const listed = s.tradeListings.filter((l) => l.mineral === m && l.status === "Published").reduce((n, l) => n + l.availableKg, 0);
-          return { m, h, price: h[5], change, traded, demandKg, listed };
+          return { m, price: USD_PER_KG[m], traded, demandKg, listed };
         })
-        .sort((a, b) => b.traded - a.traded || b.change - a.change),
+        .sort((a, b) => b.traded - a.traded || b.listed - a.listed || a.m.localeCompare(b.m)),
     [s.contracts, s.buyerRequests, s.tradeListings],
   );
-  const hottest = [...board].sort((a, b) => b.change - a.change)[0];
+  const mostListed = [...board].filter((r) => r.listed > 0).sort((a, b) => b.listed - a.listed)[0];
   const totals = {
     listed: board.reduce((n, r) => n + r.listed, 0),
     demand: board.reduce((n, r) => n + r.demandKg, 0),
@@ -114,10 +104,10 @@ export default function MarketPage() {
               <h1 className="mt-3 text-[44px] leading-tight font-bold text-white lg:text-[52px]">Traceable minerals,<br />priced in the open.</h1>
               <p className="mt-4 text-[17px] text-white/80">See what is selling, at what price, and what buyers are asking for. Every lot here passed its checks. Open to everyone; register to buy.</p>
             </div>
-            {hottest && (
-              <button onClick={() => pickMineral(hottest.m)} className="flex items-center gap-3 rounded-full bg-white/15 px-5 py-4 text-left backdrop-blur hover:bg-white/25">
+            {mostListed && (
+              <button onClick={() => pickMineral(mostListed.m)} className="flex items-center gap-3 rounded-full bg-white/15 px-5 py-4 text-left backdrop-blur hover:bg-white/25">
                 <IconFlame className="size-7 text-accent" />
-                <span><b className="block">{hottest.m} is rising fastest</b><span className="text-sm text-white/75">+{hottest.change.toFixed(1)}% this month · see listings</span></span>
+                <span><b className="block">Most {mostListed.m.toLowerCase()} on offer</b><span className="text-sm text-white/75">{kg(mostListed.listed)} listed now · see listings</span></span>
               </button>
             )}
           </div>
@@ -142,12 +132,12 @@ export default function MarketPage() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-[30px] font-bold">Today&apos;s prices</h2>
-            <p className="text-ink/65">Reference price per kg. Click a mineral to see its listings.</p>
+            <p className="text-ink/65">Reference price per kg (indicative, not a live market quote). Click a mineral to see its listings.</p>
           </div>
         </div>
         <div className={`mt-5 overflow-hidden ${card}`}>
           <table className="w-full text-left text-[15px]">
-            <thead><tr className="bg-page text-sm text-ink/70">{["Mineral", "Price / kg", "This month", "6 months", "Traded value", "Open demand", "Listed now"].map((h) => <th key={h} className="px-5 py-3.5 font-normal">{h}</th>)}</tr></thead>
+            <thead><tr className="bg-page text-sm text-ink/70">{["Mineral", "Reference price / kg", "Traded value", "Open demand", "Listed now"].map((h) => <th key={h} className="px-5 py-3.5 font-normal">{h}</th>)}</tr></thead>
             <tbody>
               {board.map((r, i) => (
                 <tr key={r.m} onClick={() => pickMineral(r.listed ? r.m : "All")} className="cursor-pointer border-b border-gray-100 last:border-0 hover:bg-primary-soft/30">
@@ -159,8 +149,6 @@ export default function MarketPage() {
                     </span>
                   </td>
                   <td className="px-5 font-semibold">{money(r.price)}</td>
-                  <td className={`px-5 ${r.change >= 0 ? "text-[#1F5B3A]" : "text-danger"}`}><span className="inline-flex items-center gap-1">{r.change >= 0 ? <IconArrowUpRight className="size-4" /> : <IconArrowDownRight className="size-4" />}{Math.abs(r.change).toFixed(1)}%</span></td>
-                  <td className="px-5"><Sparkline values={r.h} color={r.change >= 0 ? "#1F5B3A" : "#EF4444"} width={120} height={36} live={false} /></td>
                   <td className="px-5">{r.traded ? money(r.traded) : "—"}</td>
                   <td className="px-5">{r.demandKg ? kg(r.demandKg) : "—"}</td>
                   <td className="px-5">{r.listed ? kg(r.listed) : "—"}</td>
@@ -168,7 +156,7 @@ export default function MarketPage() {
               ))}
             </tbody>
           </table>
-          <p className="px-5 py-3 text-xs text-ink/50">Indicative reference prices and MineNet sample records. Not an external market feed.</p>
+          <p className="px-5 py-3 text-xs text-ink/50">Indicative reference prices; traded value, demand and listings come from MineNet records. Not an external market feed.</p>
         </div>
       </section>
 
@@ -227,6 +215,9 @@ export default function MarketPage() {
           </div>
         )}
       </section>
+
+      {/* Live listings read from the Marketplace contract (subgraph) */}
+      <OnChainListings />
 
       {/* Buyer demand */}
       {requests.length > 0 && (

@@ -1,5 +1,6 @@
 "use client";
 
+import { IconLink as IconOnchain } from "@tabler/icons-react";
 import { useMemo } from "react";
 import {
   IconAlertOctagon,
@@ -31,6 +32,7 @@ export const regulatorNav: NavItem[] = [
   { label: "Schedule & Assignments", href: "/regulator/schedule", icon: IconCalendarEvent },
   { label: "Remediation (CAPA)", href: "/regulator/remediation", icon: IconTool },
   { label: "Statutory Reports", href: "/regulator/reports", icon: IconFileAnalytics },
+  { label: "Licensing on-chain", href: "/regulator/onchain", icon: IconOnchain },
 ];
 
 export const CRUMB = { icon: IconScale, label: "RMB REGULATOR" };

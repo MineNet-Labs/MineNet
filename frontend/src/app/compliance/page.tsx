@@ -48,7 +48,7 @@ function ComplianceOverview() {
 
   return (
     <>
-      <PageHeader crumb={CRUMB} title="Compliance & Oversight" subtitle="Review operations, resolve exceptions and maintain mineral-chain integrity." actions={<><DateRange label="Jun 29, 2025 – Jul 29, 2025" /><button onClick={() => setOpen(true)} className="inline-flex items-center gap-2 rounded-full border border-[#1F5B3A] bg-white px-5 py-2.5 text-sm font-semibold text-[#1F5B3A] hover:bg-primary-soft"><IconPlus className="size-[18px]" /> Create Inspection</button></>} />
+      <PageHeader crumb={CRUMB} title="Compliance & Oversight" subtitle="Review operations, resolve exceptions and maintain mineral-chain integrity." actions={<><DateRange label="Last 30 days" /><button onClick={() => setOpen(true)} className="inline-flex items-center gap-2 rounded-full border border-[#1F5B3A] bg-white px-5 py-2.5 text-sm font-semibold text-[#1F5B3A] hover:bg-primary-soft"><IconPlus className="size-[18px]" /> Create Inspection</button></>} />
 
       <Card className="flex flex-wrap items-center justify-between gap-5 p-5">
         {STAGES.map((st, i) => (

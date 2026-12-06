@@ -26,10 +26,10 @@ export default function InventoryPage() {
   const available = sum((l) => l.status === "Available");
   const byWh = WAREHOUSES.map((w) => ({ label: w, value: sum((l) => l.location === w) })).filter((w) => w.value > 0);
   const colors = [GREEN, ORANGE, GREY, "#94A3B8", "#F7C08A"];
-  // History is sample data; the latest month is today's stock.
-  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
-  const tTotal = [3.1, 3.6, 3.9, 4.4, 4.5, +(total / 1000).toFixed(1)];
-  const tAvail = [2.0, 2.5, 2.8, 3.2, 3.3, +(available / 1000).toFixed(1)];
+  // Stock is only known as of today; no earlier months are invented.
+  const months = [new Date().toLocaleString("en-US", { month: "short" })];
+  const tTotal = [+(total / 1000).toFixed(1)];
+  const tAvail = [+(available / 1000).toFixed(1)];
 
   return (
     <>
@@ -40,22 +40,22 @@ export default function InventoryPage() {
       />
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-5">
-        <StatCard icon={IconBox} tone="orange" label="Total Inventory" value={tonnes(total)} delta="+6%" spark={[3, 4, 4, 5, 5, 6, 7]} />
-        <StatCard icon={IconCircleCheck} tone="green" label="Available Stock" value={tonnes(available)} delta="+8%" spark={[3, 3, 4, 5, 5, 6, 6]} />
-        <StatCard icon={IconClock} tone="orange" label="In Transit" value={tonnes(sum((l) => l.status === "In Transit"))} delta="+2%" spark={[2, 3, 2, 3, 3, 4, 4]} />
-        <StatCard icon={IconBuildingWarehouse} tone="green" label="Reserved" value={tonnes(sum((l) => l.status === "Reserved"))} deltaDir="none" delta="" note="for processing or export" spark={[2, 3, 3, 4, 4, 5, 5]} />
-        <StatCard icon={IconAlertTriangle} tone="gray" label="Pending Verification" value={tonnes(sum((l) => l.status === "Pending"))} deltaDir="down" delta="-20%" spark={[5, 4, 4, 3, 3, 2, 2]} />
+        <StatCard icon={IconBox} tone="orange" label="Total Inventory" value={tonnes(total)} />
+        <StatCard icon={IconCircleCheck} tone="green" label="Available Stock" value={tonnes(available)} />
+        <StatCard icon={IconClock} tone="orange" label="In Transit" value={tonnes(sum((l) => l.status === "In Transit"))} />
+        <StatCard icon={IconBuildingWarehouse} tone="green" label="Reserved" value={tonnes(sum((l) => l.status === "Reserved"))} deltaDir="none" delta="" note="for processing or export" />
+        <StatCard icon={IconAlertTriangle} tone="gray" label="Pending Verification" value={tonnes(sum((l) => l.status === "Pending"))} />
       </div>
 
       <Split cols="xl:grid-cols-[1fr_400px]">
         <div className="space-y-5">
           <Card className="p-5">
-            <CardTitle icon={IconChartBar} iconClass="text-accent">Inventory Trend (t)</CardTitle>
+            <CardTitle icon={IconChartBar} iconClass="text-accent">Inventory now (t)</CardTitle>
             <div className="mt-2 flex gap-4 text-sm">
               <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-full bg-[#1F5B3A]" />Total</span>
               <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-full bg-accent" />Available</span>
             </div>
-            <AreaChart height={240} xLabels={months} yTicks={[0, 1, 2, 3, 4, 5, 6]} yMax={6} live={false} unit=" t" series={[{ name: "Total", color: GREEN, values: tTotal }, { name: "Available", color: ORANGE, values: tAvail }]} />
+            <AreaChart height={240} xLabels={months} yMax={Math.max(1, ...tTotal) * 1.2} live={false} unit=" t" series={[{ name: "Total", color: GREEN, values: tTotal }, { name: "Available", color: ORANGE, values: tAvail }]} />
           </Card>
           <Card className="pt-5">
             <div className="flex flex-wrap items-center justify-between gap-3 px-5">

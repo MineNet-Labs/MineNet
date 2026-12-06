@@ -25,13 +25,13 @@ export default function SitesPage() {
 
   return (
     <>
-      <PageHeader crumb={CRUMB} title="Sites & Facilities" subtitle="Monitor and manage all mining and mineral facilities across the supply chain." actions={<><DateRange label="Jun 29, 2025 – Jul 29, 2025" /><PrimaryButton icon={IconPlus} onClick={() => setModal("new")}>Register Site / Facility</PrimaryButton></>} />
+      <PageHeader crumb={CRUMB} title="Sites & Facilities" subtitle="Monitor and manage all mining and mineral facilities across the supply chain." actions={<><DateRange label="Last 30 days" /><PrimaryButton icon={IconPlus} onClick={() => setModal("new")}>Register Site / Facility</PrimaryButton></>} />
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={IconMapPin} tone="green" label="Total Sites" value={sites} delta="+8%" note="vs last month" spark={[3, 4, 3, 5, 4, 6, 7]} />
-        <StatCard icon={IconBuildingFactory2} tone="orange" label="Total Facilities" value={facilities.length - sites} delta="+6%" note="vs last month" spark={[2, 3, 3, 4, 3, 5, 5]} />
-        <StatCard icon={IconCircleCheck} tone="green" label="Operational" value={n("status", "Operational")} delta="+5%" note="vs last month" spark={[3, 4, 5, 5, 6, 6, 7]} />
-        <StatCard icon={IconAlertTriangle} tone="gray" label="Under Review" value={n("status", "Under Review") + n("status", "Suspended")} delta="+0%" note="vs last month" spark={[1, 2, 2, 3, 2, 3, 3]} />
+        <StatCard icon={IconMapPin} tone="green" label="Total Sites" value={sites} />
+        <StatCard icon={IconBuildingFactory2} tone="orange" label="Total Facilities" value={facilities.length - sites} />
+        <StatCard icon={IconCircleCheck} tone="green" label="Operational" value={n("status", "Operational")} />
+        <StatCard icon={IconAlertTriangle} tone="gray" label="Under Review" value={n("status", "Under Review") + n("status", "Suspended")} />
       </div>
 
       <Split cols="xl:grid-cols-[1fr_1.4fr]">

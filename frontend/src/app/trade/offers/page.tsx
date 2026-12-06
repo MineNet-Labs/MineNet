@@ -53,10 +53,10 @@ export default function OffersPage() {
       <TradeHeader title="Offers & Negotiations" subtitle="Keep every proposal, revision and decision in one place." actions={<><DateRange /><PrimaryButton icon={IconPlus} onClick={() => setPick(true)}>New Offer</PrimaryButton></>} />
 
       <StatGrid>
-        <TradeStat label="Awaiting your response" value={pad2(awaiting.length)} note={`${awaiting.filter((o) => daysUntil(o.expires) <= 2).length} expire in the next 48 hours`} tone="violet" spark={[2, 4, 3, 5, 4, 6, 5]} />
-        <TradeStat label="Sent offers" value={pad2(sent.length)} note={`${sent.filter((o) => o.status === "Pending response").length} pending buyer response`} spark={[3, 3, 4, 3, 5, 4, 6]} />
-        <TradeStat label="In negotiation" value={pad2(negotiating.length)} note="Versioned terms and messages" tone="orange" spark={[2, 3, 2, 4, 5, 4, 6]} />
-        <TradeStat label="Accepted" value={pad2(offers.filter((o) => o.status === "Accepted").length)} note="Converted to contract drafts" tone="red" spark={[1, 2, 1, 3, 2, 4, 5]} />
+        <TradeStat label="Awaiting your response" value={pad2(awaiting.length)} note={`${awaiting.filter((o) => daysUntil(o.expires) <= 2).length} expire in the next 48 hours`} tone="violet" />
+        <TradeStat label="Sent offers" value={pad2(sent.length)} note={`${sent.filter((o) => o.status === "Pending response").length} pending buyer response`} />
+        <TradeStat label="In negotiation" value={pad2(negotiating.length)} note="Versioned terms and messages" tone="orange" />
+        <TradeStat label="Accepted" value={pad2(offers.filter((o) => o.status === "Accepted").length)} note="Converted to contract drafts" tone="red" />
       </StatGrid>
 
       <FilterBar tabs={Object.keys(TABS)} value={tab} onChange={setTab} counts={counts} />

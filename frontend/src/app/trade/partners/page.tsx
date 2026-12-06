@@ -41,10 +41,10 @@ export default function PartnersPage() {
       <TradeHeader title="Buyers & Sellers" subtitle="The verified counterparties you trade with across the MineNet network." actions={<PrimaryButton icon={IconPlus} onClick={() => setInvite(true)}>Invite partner</PrimaryButton>} />
 
       <StatGrid>
-        <TradeStat label="Buyers" value={pad2(s.partners.filter(TABS.Buyers).length)} note="Can send requests and offers" tone="violet" spark={[2, 3, 3, 4, 4, 5, 5]} />
-        <TradeStat label="Sellers" value={pad2(s.partners.filter(TABS.Sellers).length)} note="Publishing eligible lots" spark={[2, 2, 3, 3, 4, 4, 5]} />
-        <TradeStat label="Pending verification" value={pad2(s.partners.filter((p) => !p.verified).length)} note="Cannot sign contracts yet" tone="orange" spark={[1, 1, 2, 1, 2, 1, 1]} />
-        <TradeStat label="Contracted value" value={usd(s.contracts.reduce((n, c) => n + c.totalUsd, 0))} note="All counterparties" tone="red" spark={[2, 3, 3, 5, 4, 6, 7]} />
+        <TradeStat label="Buyers" value={pad2(s.partners.filter(TABS.Buyers).length)} note="Can send requests and offers" tone="violet" />
+        <TradeStat label="Sellers" value={pad2(s.partners.filter(TABS.Sellers).length)} note="Publishing eligible lots" />
+        <TradeStat label="Pending verification" value={pad2(s.partners.filter((p) => !p.verified).length)} note="Cannot sign contracts yet" tone="orange" />
+        <TradeStat label="Contracted value" value={usd(s.contracts.reduce((n, c) => n + c.totalUsd, 0))} note="All counterparties" tone="red" />
       </StatGrid>
 
       <FilterBar tabs={Object.keys(TABS)} value={tab} onChange={setTab} />

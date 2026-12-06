@@ -2,7 +2,6 @@
 
 import { SettingsView } from "@/components/SettingsView";
 import { TRADE_SIGNING } from "@/components/signature/Signature";
-import { demoAddress } from "@/lib/demoAddress";
 import { ME_ORG } from "@/lib/tradeData";
 import { useStore } from "@/lib/store";
 
@@ -16,7 +15,7 @@ export default function TradeSettingsPage() {
     <SettingsView
       storageKey="minenet.trade.settings.v2"
       subtitle="Your registered profile, payouts, currency, trading partners and how MineNet reaches you."
-      identity={{ name: ME_ORG, role: "Trader", address: demoAddress(ME_ORG), registeredOn: "Feb 02, 2026", credential: "RMB trading licence TR-2026-044" }}
+      identity={{ name: ME_ORG, role: "Trader", address: "", registeredOn: "", credential: "" }}
       profileFields={[
         { key: "business", label: "Business" },
         { key: "name", label: "Contact", editable: true },
@@ -24,7 +23,7 @@ export default function TradeSettingsPage() {
         { key: "phone", label: "Phone", editable: true },
         { key: "location", label: "Location", editable: true, wide: true },
       ]}
-      defaults={{ business: ME_ORG, name: "Jean Uwimana", email: "jean.uwimana@kamonyiminerals.rw", phone: "+250 788 300 114", location: "Kamonyi, Rwanda", region: "DAP Kigali", offers: true, signatures: true, payments: true, digest: false }}
+      defaults={{ business: ME_ORG, name: "", email: "", phone: "", location: "", region: "DAP Kigali", offers: true, signatures: true, payments: true, digest: false }}
       currency
       payouts={{ rails: ["lots"] }}
       signing={{ signer: TRADE_SIGNING.signer, org: TRADE_SIGNING.org, canStamp: TRADE_SIGNING.canStamp }}

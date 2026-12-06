@@ -33,7 +33,7 @@ export function SupplyTopbar() {
     <PortalTopbar
       nav={supplyNav}
       home="/supply"
-      name="Jean Uwimana"
+      name="Supply chain operator"
       role="Supply Chain Operator"
       audience={SUPPLY_AUDIENCE}
       onSearch={(q) => `/supply/traceability?lot=${encodeURIComponent(q)}`}

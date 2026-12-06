@@ -84,10 +84,10 @@ export default function InspectionsPage() {
       />
 
       <div className="grid grid-cols-2 gap-5 xl:grid-cols-4">
-        <StatCard icon={IconClipboardCheck} tone="orange" label="Total Requests" value={inspections.length} delta="+4" spark={[3, 4, 3.5, 6, 5, 7, 9]} />
-        <StatCard icon={IconCircleCheck} tone="green" label="Completed" value={count("Completed")} delta="+12%" spark={[3, 4, 3.5, 5, 5.5, 7, 9]} />
-        <StatCard icon={IconCalendarTime} tone="violet" label="Scheduled" value={count("Scheduled")} delta="+2" spark={[3, 4, 3, 6, 5, 6.5, 8]} />
-        <StatCard icon={IconHourglass} tone="orange" label="Awaiting Review" value={count("Pending") + count("In Progress")} delta="-1" deltaDir="down" deltaClass="text-danger" spark={[3, 4, 3, 6, 4, 6.5, 4.5]} />
+        <StatCard icon={IconClipboardCheck} tone="orange" label="Total Requests" value={inspections.length} />
+        <StatCard icon={IconCircleCheck} tone="green" label="Completed" value={count("Completed")} />
+        <StatCard icon={IconCalendarTime} tone="violet" label="Scheduled" value={count("Scheduled")} />
+        <StatCard icon={IconHourglass} tone="orange" label="Awaiting Review" value={count("Pending") + count("In Progress")} />
       </div>
 
       <Card className="overflow-hidden pt-5">

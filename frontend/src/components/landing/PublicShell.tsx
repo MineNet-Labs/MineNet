@@ -17,6 +17,7 @@ const NAV = [
   { label: "Home", href: "/#home" },
   { label: "About", href: "/#about" },
   { label: "Marketplace", href: "/market" },
+  { label: "Explorer", href: "/explorer" },
   { label: "How It Works", href: "/#how-it-works" },
   { label: "Jobs", href: "/jobs" },
   { label: "Contact", href: "/#contact" },
@@ -30,6 +31,7 @@ const FOOTER: [string, [string, string][]][] = [
     "PLATFORM",
     [
       ["Marketplace", "/market"],
+      ["On-chain explorer", "/explorer"],
       ["How it works", "/#how-it-works"],
       ["Ecosystem", "/#ecosystem"],
       ["FAQ", "/#faq"],

@@ -7,7 +7,7 @@ import { IconArrowRight, IconChartBar, IconCircleCheck, IconClock, IconDownload,
 import { CancelButton, Card, CardTitle, DateRange, Empty, Field, FilterSelect, Modal, PageHeader, Pagination, PrimaryButton, RowMenu, StatusBadge, SubmitButton, formValues, statusTone, toast, usePaged } from "@/components/ui";
 import { Select } from "@/components/ui/Select";
 import { withConfirm } from "@/components/ui/Confirm";
-import { Donut, Sparkline } from "@/components/ui/charts";
+import { Donut } from "@/components/ui/charts";
 import { GREEN, TH } from "@/components/supply/common";
 import { REPORTS } from "@/components/supply/reports";
 import { downloadCSV, downloadFile } from "@/lib/csv";
@@ -103,7 +103,6 @@ export default function RecordsReportsPage() {
                 <Card className="p-5">
                   <p className="text-sm">Total Mineral Lots Tracked</p>
                   <b className="mt-1 block text-3xl font-semibold">{lots.length}</b>
-                  <Sparkline values={[3, 4, 4, 5, 6, 7, lots.length]} color={GREEN} width={160} live={false} />
                 </Card>
                 <Card className="flex items-center justify-between gap-3 p-5">
                   <span><span className="text-sm">Compliance Rate</span><b className="mt-1 block text-3xl font-semibold">{compliance}%</b></span>

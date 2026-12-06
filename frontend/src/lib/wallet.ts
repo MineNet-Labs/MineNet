@@ -30,10 +30,36 @@ export function homeFor(s: AppData) {
 
 export function requestRole(v: { role: PortalRole; org: string; email: string; docs: string[]; files?: { doc: string; name: string; size: number }[]; details?: RegistrationDetails }) {
   const s = getState();
-  update((x) => ({ roleRequests: [{ address: s.walletAddress, ...v, status: v.docs.length ? "Pending" : "Approved", requested: today(), welcomed: !v.docs.length }, ...x.roleRequests.filter((r) => r.address !== s.walletAddress)] }));
+  const approved = !v.docs.length;
+  const d = v.details;
+  update((x) => ({
+    roleRequests: [{ address: s.walletAddress, ...v, status: approved ? "Approved" : "Pending", requested: today(), welcomed: approved }, ...x.roleRequests.filter((r) => r.address !== s.walletAddress)],
+    // The owner seat and company profile come from the registration.
+    members: d?.contactName ? x.members.map((m) => (m.id === "M-001" ? { ...m, name: d.contactName, email: v.email } : m)) : x.members,
+
+    org: {
+      ...x.org,
+      name: v.org,
+      kind: d?.orgType ?? x.org.kind,
+      rdbNumber: d?.regNo ?? x.org.rdbNumber,
+      licence: d?.licenceNo ?? x.org.licence,
+      licenceExpiry: d?.licenceExpiry ?? x.org.licenceExpiry,
+      wallet: s.walletAddress,
+      contact: d?.contactName ?? x.org.contact,
+      email: v.email,
+      phone: d?.phone ?? x.org.phone,
+      address: d ? [d.address, d.city, d.country].filter(Boolean).join(", ") : x.org.address,
+      status: approved ? "Validated" : "Pending",
+      validatedOn: approved ? today() : "",
+    },
+  }));
 }
-/** Demo only: the authority's approval, which the backend will do. */
-export const approveMyRole = () => update((s) => ({ roleRequests: s.roleRequests.map((r) => (r.address === s.walletAddress ? { ...r, status: "Approved" } : r)) }));
+/** Stands in for the authority's approval until the backend records it. */
+export const approveMyRole = () =>
+  update((s) => ({
+    roleRequests: s.roleRequests.map((r) => (r.address === s.walletAddress ? { ...r, status: "Approved" } : r)),
+    org: { ...s.org, status: "Validated", validatedOn: today() },
+  }));
 
 /** Approved but not yet sent into the portal: the next visit logs straight in. */
 export const freshlyApproved = (s: AppData) => {

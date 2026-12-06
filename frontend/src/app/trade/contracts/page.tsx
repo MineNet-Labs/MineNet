@@ -47,10 +47,10 @@ export default function ContractsPage() {
       <TradeHeader title="B2B Contracts" subtitle="Shared agreements. Clear obligations. One trusted history." actions={<><DateRange /><PrimaryButton icon={IconPlus} onClick={() => setOpen(true)}>Create Contract</PrimaryButton></>} />
 
       <StatGrid>
-        <TradeStat href="/trade/contracts?tab=Active" label="Active contracts" value={pad2(live.length)} note="Shared by buyer and seller" tone="violet" spark={[2, 4, 3, 5, 4, 6, 5]} />
-        <TradeStat label="Awaiting signatures" value={pad2(all.filter((c) => c.status === "Awaiting signatures").length)} note="Requires configured confirmation" spark={[3, 3, 4, 3, 5, 4, 6]} />
-        <TradeStat label="Due for fulfilment" value={pad2(due.length)} note="Next 14 days" tone="orange" spark={[2, 3, 2, 4, 5, 4, 6]} />
-        <TradeStat label="Open disputes" value={pad2(all.filter((c) => c.status === "Disputed").length)} note="Evidence and resolution tracked" tone="red" spark={[1, 2, 1, 3, 2, 4, 5]} />
+        <TradeStat href="/trade/contracts?tab=Active" label="Active contracts" value={pad2(live.length)} note="Shared by buyer and seller" tone="violet" />
+        <TradeStat label="Awaiting signatures" value={pad2(all.filter((c) => c.status === "Awaiting signatures").length)} note="Requires configured confirmation" />
+        <TradeStat label="Due for fulfilment" value={pad2(due.length)} note="Next 14 days" tone="orange" />
+        <TradeStat label="Open disputes" value={pad2(all.filter((c) => c.status === "Disputed").length)} note="Evidence and resolution tracked" tone="red" />
       </StatGrid>
 
       <FilterBar tabs={Object.keys(TABS)} value={tab} onChange={setTab} />

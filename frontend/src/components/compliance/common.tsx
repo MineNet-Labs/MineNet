@@ -6,7 +6,7 @@ import { Card, CardTitle, StatusBadge, ViewAll, type BadgeTone } from "@/compone
 import type { NavItem } from "@/components/layout/Sidebar";
 import { PortalTopbar } from "@/components/layout/PortalTopbar";
 import { useStore } from "@/lib/store";
-import { CO_AUDIENCE, type CaseStatus, type CoActivity, type CoArea, type CoDocStatus, type CoInspectionStatus, type Compliance, type FacilityStatus, type Priority, type VerifyStatus } from "@/lib/compliance";
+import { CO_AUDIENCE, ME, type CaseStatus, type CoActivity, type CoArea, type CoDocStatus, type CoInspectionStatus, type Compliance, type FacilityStatus, type Priority, type VerifyStatus } from "@/lib/compliance";
 
 export const complianceNav: NavItem[] = [
   { label: "Overview", href: "/compliance", icon: IconHome },
@@ -26,7 +26,7 @@ export function ComplianceTopbar() {
     <PortalTopbar
       nav={complianceNav}
       home="/compliance"
-      name="Jean Uwimana"
+      name={ME}
       role="Auditor"
       audience={CO_AUDIENCE}
       searchHint="Search lot ID, shipment, case…"

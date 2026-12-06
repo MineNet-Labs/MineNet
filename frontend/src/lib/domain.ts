@@ -68,7 +68,7 @@ export function lotTimeline(s: AppData, lot: Lot): LotEvent[] {
     hash: simHash(`REG${lot.id}${lot.created}`),
   };
   const own = s.events.filter((e) => e.lotId === lot.id);
-  // Inspections without a stored event (older sample data) still show on the passport.
+  // Inspections without a stored event (older records) still show on the passport.
   const fromInspections = s.inspections
     .filter((i) => i.lotId === lot.id && i.result && !own.some((e) => e.kind === "Inspected"))
     .map<LotEvent>((i) => ({

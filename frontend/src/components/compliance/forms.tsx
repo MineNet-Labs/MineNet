@@ -6,6 +6,7 @@ import { fmtInputDate } from "@/lib/domain";
 import { useStore } from "@/lib/store";
 import {
   DOC_CATEGORIES,
+  ME,
   FACILITY_TYPES,
   INSPECTION_TYPES,
   VERIFY_TYPES,
@@ -31,7 +32,7 @@ import {
 } from "@/lib/compliance";
 
 type Close = { onClose: () => void };
-const INSPECTORS = ["Aline Niyonzima", "Michael Karemera", "Leah Ndayisaba", "Jean Uwimana"];
+const INSPECTORS = [ME];
 const footer = (form: string, label: string, onClose: () => void) => (
   <>
     <CancelButton onClick={onClose} />

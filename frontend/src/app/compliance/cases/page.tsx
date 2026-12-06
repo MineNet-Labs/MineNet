@@ -31,13 +31,13 @@ export default function CasesPage() {
 
   return (
     <>
-      <PageHeader crumb={CRUMB} title="Compliance Cases" subtitle="Track exceptions from the first flag to the corrective action, and close them with evidence." actions={<><DateRange label="Jun 29, 2025 – Jul 29, 2025" /><PrimaryButton icon={IconPlus} onClick={() => setOpen(true)}>Open Case</PrimaryButton></>} />
+      <PageHeader crumb={CRUMB} title="Compliance Cases" subtitle="Track exceptions from the first flag to the corrective action, and close them with evidence." actions={<><DateRange label="Last 30 days" /><PrimaryButton icon={IconPlus} onClick={() => setOpen(true)}>Open Case</PrimaryButton></>} />
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={IconFileText} tone="green" label="Open Cases" value={active.length} delta="+2" note="this month" spark={[3, 4, 3, 5, 4, 6, 6]} />
-        <StatCard icon={IconAlertTriangle} tone="orange" label="Action Required" value={cases.filter((c) => c.status === "Action Required").length} deltaDir="none" delta="" note="waiting on others" spark={[2, 3, 3, 4, 3, 4, 4]} />
-        <StatCard icon={IconFlame} tone="violet" label="Escalated" value={cases.filter((c) => c.status === "Escalated").length} deltaDir="none" delta="" note="needs management" spark={[1, 1, 2, 1, 2, 1, 1]} />
-        <StatCard icon={IconCircleCheck} tone="green" label="Closed" value={cases.length - active.length} delta="+12%" note="this month" spark={[3, 4, 5, 5, 6, 6, 7]} />
+        <StatCard icon={IconFileText} tone="green" label="Open Cases" value={active.length} />
+        <StatCard icon={IconAlertTriangle} tone="orange" label="Action Required" value={cases.filter((c) => c.status === "Action Required").length} deltaDir="none" delta="" note="waiting on others" />
+        <StatCard icon={IconFlame} tone="violet" label="Escalated" value={cases.filter((c) => c.status === "Escalated").length} deltaDir="none" delta="" note="needs management" />
+        <StatCard icon={IconCircleCheck} tone="green" label="Closed" value={cases.length - active.length} />
       </div>
 
       <Split cols="xl:grid-cols-[1fr_360px]">

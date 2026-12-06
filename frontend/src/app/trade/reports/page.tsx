@@ -1,6 +1,7 @@
 "use client";
 
 import { IconChartBar, IconDownload, IconFileText, IconTable } from "@tabler/icons-react";
+import { ME_ORG } from "@/lib/tradeData";
 import { Card, CardTitle, MiniSelect, toast } from "@/components/ui";
 import { AreaChart } from "@/components/ui/charts";
 import { ShareBars } from "@/components/widgets";
@@ -8,7 +9,7 @@ import { FOOTNOTE, ReportsTabs, StatGrid, TradeHeader, TradeStat } from "@/compo
 import { downloadCSV, downloadFile } from "@/lib/csv";
 import { today, type AppData } from "@/lib/data";
 import { useStore } from "@/lib/store";
-import { kgs, outstanding, usd } from "@/lib/trade";
+import { kgs, outstanding, tradeValueByMonth, usd } from "@/lib/trade";
 import { Split } from "@/components/Split";
 
 type Report = { key: string; title: string; text: string; lines: (s: AppData) => string[]; csv: (s: AppData) => void };
@@ -57,9 +58,10 @@ const REPORTS: Report[] = [
 
 export default function TradeReportsPage() {
   const s = useStore((x) => x);
+  const tv = tradeValueByMonth(s);
   const byMineral = Object.entries(s.contracts.reduce<Record<string, number>>((m, c) => ((m[c.mineral] = (m[c.mineral] ?? 0) + c.totalUsd), m), {})).map(([label, value]) => ({ label, value: Math.round(value / 1000) })).sort((a, b) => b.value - a.value);
   const pdf = (r: Report) => {
-    downloadFile(`${r.key}-report.txt`, [r.title.toUpperCase(), "", `Kamonyi Minerals · generated ${today()}`, "", ...r.lines(s), "", "Sample data. Commercial records do not transfer ownership or custody."].join("\n"));
+    downloadFile(`${r.key}-report.txt`, [r.title.toUpperCase(), "", `${ME_ORG} · generated ${today()}`, "", ...r.lines(s), "", "Commercial records do not transfer ownership or custody."].join("\n"));
     toast(`${r.title} downloaded`);
   };
 
@@ -69,16 +71,16 @@ export default function TradeReportsPage() {
       <ReportsTabs active="analytics" />
 
       <StatGrid>
-        <TradeStat label="Completed value (6 mo)" value={usd(s.tradeSeries.reduce((n, v) => n + v, 0))} note="USD • Jun – Nov 2026" tone="orange" spark={s.tradeSeries.map((v) => v / 1000)} />
-        <TradeStat label="Contracted value" value={usd(s.contracts.reduce((n, c) => n + c.totalUsd, 0))} note={`${s.contracts.length} contracts`} tone="violet" spark={[2, 3, 3, 5, 4, 6, 7]} />
-        <TradeStat label="Delivered" value={kgs(s.orders.reduce((n, o) => n + o.fulfilledKg, 0))} note={`of ${kgs(s.orders.reduce((n, o) => n + o.qtyKg, 0))} ordered`} spark={[2, 3, 4, 4, 5, 6, 6]} />
-        <TradeStat label="Outstanding" value={usd(s.payments.reduce((n, p) => n + outstanding(p), 0))} note="Not yet reconciled" tone="red" spark={[4, 3, 5, 4, 6, 5, 7]} />
+        <TradeStat label="Received (6 mo)" value={usd(tv.total)} note={`USD • ${tv.labels[0]} – ${tv.labels.at(-1)}`} tone="orange" spark={tv.values.map((v) => v / 1000)} />
+        <TradeStat label="Contracted value" value={usd(s.contracts.reduce((n, c) => n + c.totalUsd, 0))} note={`${s.contracts.length} contracts`} tone="violet" />
+        <TradeStat label="Delivered" value={kgs(s.orders.reduce((n, o) => n + o.fulfilledKg, 0))} note={`of ${kgs(s.orders.reduce((n, o) => n + o.qtyKg, 0))} ordered`} />
+        <TradeStat label="Outstanding" value={usd(s.payments.reduce((n, p) => n + outstanding(p), 0))} note="Not yet reconciled" tone="red" />
       </StatGrid>
 
       <Split cols="xl:grid-cols-[1fr_400px]">
         <Card className="p-5">
           <CardTitle icon={IconChartBar} action={<MiniSelect options={["Last 6 months"]} />}>Completed trade value</CardTitle>
-          <AreaChart series={[{ name: "Trade value", color: "#F08A2C", values: s.tradeSeries.map((v) => v / 1000) }]} xLabels={["Jun", "Jul", "Aug", "Sep", "Oct", "Nov"]} yTicks={[0, 50, 100, 150]} yMax={150} height={240} dots={false} unit="k USD" />
+          <AreaChart series={[{ name: "Trade value", color: "#F08A2C", values: tv.values.map((v) => v / 1000) }]} xLabels={tv.labels} yMax={tv.yMax} height={240} dots={false} unit="k USD" />
         </Card>
         <Card className="p-5">
           <CardTitle>Contracted value by mineral (USD k)</CardTitle>

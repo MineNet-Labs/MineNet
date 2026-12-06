@@ -21,9 +21,9 @@ export default function ReceiptsPage() {
     <>
       <PageHeader crumb={CRUMB} title="Warehouse Receipts" subtitle="A title document for every stored lot, recorded on-chain. Issued on receiving, closed on release; pledged receipts block release." />
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-        <StatCard icon={IconReceipt} tone="green" label="Active" value={s.whReceipts.filter((w) => w.status === "Active").length} deltaDir="none" delta="" note="free to trade" spark={[3, 4, 4, 5, 5, 5, 6]} />
-        <StatCard icon={IconLock} tone="orange" label="Pledged" value={s.whReceipts.filter((w) => w.status === "Pledged").length} deltaDir="none" delta="" note="loan collateral" spark={[0, 1, 1, 1, 1, 1, 1]} />
-        <StatCard icon={IconReceipt} tone="gray" label="Value under receipt" value={usd(s.whReceipts.filter((w) => w.status === "Active" || w.status === "Pledged").reduce((n, w) => n + value(w), 0))} deltaDir="none" delta="" note="reference prices" spark={[4, 5, 5, 6, 6, 7, 7]} />
+        <StatCard icon={IconReceipt} tone="green" label="Active" value={s.whReceipts.filter((w) => w.status === "Active").length} deltaDir="none" delta="" note="free to trade" />
+        <StatCard icon={IconLock} tone="orange" label="Pledged" value={s.whReceipts.filter((w) => w.status === "Pledged").length} deltaDir="none" delta="" note="loan collateral" />
+        <StatCard icon={IconReceipt} tone="gray" label="Value under receipt" value={usd(s.whReceipts.filter((w) => w.status === "Active" || w.status === "Pledged").reduce((n, w) => n + value(w), 0))} deltaDir="none" delta="" note="reference prices" />
       </div>
       <Card className="pt-5">
         <div className="flex justify-end px-5"><FilterSelect label="All statuses" options={["Active", "Pledged", "Released", "Cancelled"]} value={status} onChange={setStatus} /></div>

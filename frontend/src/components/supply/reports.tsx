@@ -27,13 +27,14 @@ export type BuiltReport = {
 
 export type ReportDef = { slug: string; title: string; blurb: string; subtitle: string; icon: TablerIcon; tint: string; build: (s: AppData, f: ReportFilters) => BuiltReport };
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
+/** Only the current month is recorded; earlier months are not invented. */
+const MONTHS = [new Date().toLocaleString("en-US", { month: "short" })];
 export const REPORT_MONTHS = MONTHS;
 const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 const groupSum = <T,>(rows: T[], key: (r: T) => string, val: (r: T) => number) =>
   [...new Set(rows.map(key))].map((label) => ({ label, value: rows.filter((r) => key(r) === label).reduce((n, r) => n + val(r), 0) })).sort((a, b) => b.value - a.value);
-/** Sample history for earlier months; the last month is the live figure. */
-const history = (now: number, shape = [0.55, 0.65, 0.75, 0.88, 0.86]) => [...shape.map((k) => Math.round(now * k)), now];
+/** The current figure (one point per series, matching REPORT_MONTHS). */
+const history = (now: number) => [now];
 
 export const REPORTS: ReportDef[] = [
   {

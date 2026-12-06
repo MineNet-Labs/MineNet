@@ -94,10 +94,10 @@ export default function MiningSitesPage() {
       />
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={IconPick} tone="orange" label="Total Sites" value={sites.length} delta="+1" deltaClass="text-accent" spark={[3, 3.5, 3.2, 4, 3.8, 5, 8]} />
-        <StatCard icon={IconCheck} tone="green" label="Active Sites" value={active} delta="+1" spark={[3, 4, 3.5, 5, 4.5, 6, 8]} />
-        <StatCard icon={IconPlayerPause} tone="orange" label="Inactive sites" value={sites.length - active} delta="-1" deltaDir="down" spark={[3, 3.5, 3.2, 4, 3.8, 5, 8]} />
-        <StatCard icon={IconMapPin} tone="green" label="Total Area" value={`${fmtNum(area, 1)} ha`} delta="+2%" spark={[3, 4, 3.5, 5, 4.5, 6, 8]} />
+        <StatCard icon={IconPick} tone="orange" label="Total Sites" value={sites.length} />
+        <StatCard icon={IconCheck} tone="green" label="Active Sites" value={active} />
+        <StatCard icon={IconPlayerPause} tone="orange" label="Inactive sites" value={sites.length - active} />
+        <StatCard icon={IconMapPin} tone="green" label="Total Area" value={`${fmtNum(area, 1)} ha`} />
       </div>
 
       <Split cols="xl:grid-cols-[1fr_400px]">

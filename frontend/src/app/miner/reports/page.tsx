@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   IconAlertTriangle,
   IconChartBar,
@@ -22,7 +22,6 @@ import {
   Card,
   CardTitle,
   DateRange,
-  MiniSelect,
   Modal,
   PageHeader,
   PrimaryButton,
@@ -33,7 +32,8 @@ import {
   toast,
 } from "@/components/ui";
 import { AreaChart, Donut, LiveBadge } from "@/components/ui/charts";
-import { fmtKg } from "@/lib/data";
+import { fmtKg, parseDate, type AppData } from "@/lib/data";
+import { monthlyByMineral } from "@/lib/series";
 import { siteName, useStore } from "@/lib/store";
 import { downloadCSV, downloadFile } from "@/lib/csv";
 
@@ -46,18 +46,17 @@ const icons = {
   Other: { icon: IconFileText, cls: "text-ink/60" },
 };
 
-const initialReports: Report[] = [
-  { id: "RPT-048", name: "Mining Activity Report – Kigali Site", type: "Mining Activity", period: "Jul – Aug 2025", generated: "Aug 28, 2025", status: "Completed" },
-  { id: "RPT-047", name: "Compliance Report – Nyabihu", type: "Compliance", period: "Jul – Aug 2025", generated: "Aug 27, 2025", status: "Completed" },
-  { id: "RPT-046", name: "Safety Report – Musanze Site", type: "Safety", period: "Jul – Aug 2025", generated: "Aug 25, 2025", status: "Pending" },
-  { id: "RPT-045", name: "Mining Activity Report – Gatumba Mine", type: "Mining Activity", period: "Jul 2025", generated: "Aug 04, 2025", status: "Completed" },
-  { id: "RPT-044", name: "Compliance Report – Ruhango", type: "Compliance", period: "Jul 2025", generated: "Aug 02, 2025", status: "Completed" },
-  { id: "RPT-043", name: "Export Summary – Q2 2025", type: "Other", period: "Apr – Jun 2025", generated: "Jul 05, 2025", status: "Completed" },
-];
+const TYPES: Report["type"][] = ["Mining Activity", "Compliance", "Safety", "Other"];
+const PERIOD = "To date";
+const fmtToday = () => new Date().toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
+const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export default function ReportsPage() {
   const state = useStore((s) => s);
-  const [reports, setReports] = useState(initialReports);
+  // Reports are built from the current records when downloaded, so each type is always available.
+  const [generated, setGenerated] = useState<Record<string, string>>({});
+  const reports: Report[] = TYPES.map((type, i) => ({ id: `RPT-${String(i + 1).padStart(3, "0")}`, name: `${type} report`, type, period: PERIOD, generated: generated[type] ?? "On download", status: "Completed" }));
+  const a = useMemo(() => analytics(state), [state]);
   const [showAll, setShowAll] = useState(false);
   const [preview, setPreview] = useState<Report | null>(null);
   const shown = showAll ? reports : reports.slice(0, 3);
@@ -72,7 +71,8 @@ export default function ReportsPage() {
       toast(`${r.name} is still being generated`, "info");
       return;
     }
-    downloadFile(`${r.id}_${r.type.replace(/ /g, "_")}.txt`, reportText(r));
+    setGenerated((g) => ({ ...g, [r.type]: fmtToday() }));
+    downloadFile(`${r.id}_${r.type.replace(/ /g, "_")}.txt`, reportText({ ...r, generated: fmtToday() }));
     toast(`${r.name} downloaded`);
   };
 
@@ -106,60 +106,36 @@ export default function ReportsPage() {
       />
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={IconChartBar} tone="orange" label="Total Reports" value="48" delta="+12%" deltaDir="none" note="this period" spark={[3, 3.5, 3.2, 4, 3.8, 5, 8]} />
-        <StatCard icon={IconCheck} tone="green" label="Completed" value="42" delta="+8%" deltaDir="none" note="this period" spark={[3, 4, 4.5, 4, 5, 4.5, 8]} />
-        <StatCard icon={IconClock} tone="orange" label="Pending" value="6" delta="-25%" deltaDir="none" deltaClass="text-danger" note="this period" spark={[3, 3.5, 3.2, 5, 4.2, 5, 8]} />
-        <StatCard icon={IconFileText} tone="gray" label="Scheduled" value="3" delta="+1" deltaDir="none" deltaClass="text-ink" note="this period" spark={[3, 4.5, 4, 6, 5.5, 7, 8]} />
+        <StatCard icon={IconChartBar} tone="orange" label="Mineral lots" value={state.lots.length} />
+        <StatCard icon={IconCheck} tone="green" label="Verified lots" value={a.verified} />
+        <StatCard icon={IconClock} tone="orange" label="Open inspections" value={a.openInspections} />
+        <StatCard icon={IconFileText} tone="gray" label="Approved extraction" value={fmtKg(a.approvedKg)} />
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[1fr_402px]">
         <Card className="p-5">
-          <CardTitle
-            icon={IconChartBar}
-            action={
-              <div className="flex items-center gap-6 text-[15px]">
-                <span className="flex items-center gap-2"><i className="size-2.5 rounded-full bg-[#E8792B]" />Generated</span>
-                <span className="flex items-center gap-2"><i className="size-2.5 rounded-full bg-[#1F5B3A]" />Completed</span>
-                <MiniSelect options={["Last 3 Months", "Last 6 Months", "This year"]} />
-              </div>
-            }
-          >
-            <span className="flex items-center gap-3">Reports Overview <LiveBadge /></span>
+          <CardTitle icon={IconChartBar}>
+            <span className="flex items-center gap-3">Approved extraction (t) <LiveBadge /></span>
           </CardTitle>
           <div className="mt-4">
-            <AreaChart
-              height={240}
-              yMax={50}
-              yTicks={[0, 10, 20, 30, 40, 50]}
-              xLabels={["Jun", "Jul", "Aug (early)", "Aug"]}
-              series={[
-                { name: "Generated", color: "#E8792B", values: [19, 40, 34, 45.5], fillOpacity: 0.15 },
-                { name: "Completed", color: "#1F5B3A", values: [11, 34, 26.5, 38.5], fillOpacity: 0.2 },
-              ]}
-            />
+            <AreaChart height={240} xLabels={a.monthly.labels} yMax={Math.max(1, ...a.monthly.totals) * 1.2} series={[{ name: "Approved", color: "#1F5B3A", values: a.monthly.totals, fillOpacity: 0.2 }]} unit=" t" />
           </div>
         </Card>
 
         <Card className="flex flex-col p-5">
-          <CardTitle icon={IconChartPie}>Reports by Type</CardTitle>
+          <CardTitle icon={IconChartPie}>Lots by status</CardTitle>
           <div className="my-auto flex items-center gap-7 pt-5">
-            <Donut
-              size={150}
-              thickness={24}
-              gap={3}
-              labels={["Mining Activity", "Compliance", "Safety", "Other"]}
-              segments={[{ value: 40, color: "#E07B39" }, { value: 30, color: "#1F5B3A" }, { value: 20, color: "#E5E7EB" }, { value: 10, color: "#4B5563" }]}
-            >
+            <Donut size={150} thickness={24} gap={3} labels={a.byStatus.map((x) => x.label)} segments={a.byStatus.map((x) => ({ value: x.value, color: x.color }))}>
               <div>
-                <p className="font-heading text-2xl font-bold">48</p>
+                <p className="font-heading text-2xl font-bold">{state.lots.length}</p>
                 <p className="text-[13px] text-ink/70">Total</p>
               </div>
             </Donut>
             <ul className="flex-1 space-y-4 text-sm">
-              {[["Mining Activity", "40%", "#E07B39"], ["Compliance", "30%", "#1F5B3A"], ["Safety", "20%", "#E5E7EB"], ["Other", "10%", "#4B5563"]].map(([l, v, c]) => (
-                <li key={l} className="flex justify-between">
-                  <span className="flex items-center gap-3"><i className="size-2.5 rounded-full" style={{ background: c }} />{l}</span>
-                  <span className="text-[15px]">{v}</span>
+              {a.byStatus.map((x) => (
+                <li key={x.label} className="flex justify-between">
+                  <span className="flex items-center gap-3"><i className="size-2.5 rounded-full" style={{ background: x.color }} />{x.label}</span>
+                  <span className="text-[15px]">{x.value}</span>
                 </li>
               ))}
             </ul>
@@ -206,7 +182,7 @@ export default function ReportsPage() {
                               label: "Regenerate",
                               icon: IconRefresh,
                               onClick: () => {
-                                setReports((list) => list.map((x) => (x.id === r.id ? { ...x, status: "Completed", generated: new Date().toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }) } : x)));
+                                setGenerated((g) => ({ ...g, [r.type]: fmtToday() }));
                                 toast(`${r.name} regenerated`);
                               },
                             },
@@ -231,23 +207,23 @@ export default function ReportsPage() {
       <Card className="p-5">
         <CardTitle icon={IconRoute}>Chain of Custody Flow</CardTitle>
         <p className="mt-1 text-sm text-ink/70">Tonnes moving from mine sites through inspection, storage, processing and refining to buyers.</p>
-        <div className="mt-4"><SupplyChainSankey /></div>
+        <div className="mt-4"><SupplyChainSankey nodes={a.flow.nodes} links={a.flow.links} /></div>
       </Card>
 
       <div className="grid gap-5 xl:grid-cols-2">
         <Card className="p-5">
           <CardTitle icon={IconGauge}>Compliance Health</CardTitle>
-          <ComplianceGauges items={[{ label: "Lots verified", value: 89, color: "#1F5B3A" }, { label: "Inspection pass rate", value: 84, color: "#4F8A66" }, { label: "Licences valid", value: 93, color: "#E8792B" }]} />
+          <ComplianceGauges items={a.gauges} />
         </Card>
         <Card className="p-5">
           <CardTitle icon={IconFilter}>Inspection Pipeline</CardTitle>
-          <InspectionFunnel stages={[{ label: "Requested", value: 24 }, { label: "Scheduled", value: 20 }, { label: "Inspected", value: 17 }, { label: "Approved", value: 15 }, { label: "Certified", value: 12 }]} />
+          <InspectionFunnel stages={a.funnel} />
         </Card>
       </div>
 
       <Card className="p-5">
-        <CardTitle icon={IconFlame}>Extraction Activity by Site (kg / day)</CardTitle>
-        <ExtractionHeatmap sites={["Kigali Gold Mine", "Musanze Mine", "Nyabihu Mine", "Ruhango Mine", "Gatumba Mine", "Rusizi Site"]} />
+        <CardTitle icon={IconFlame}>Extraction by Site and Weekday (kg, last 4 weeks)</CardTitle>
+        {a.heat.length ? <ExtractionHeatmap rows={a.heat} /> : <p className="mt-4 text-sm text-ink/60">No extraction recorded in the last 4 weeks.</p>}
       </Card>
 
       {preview && (
@@ -257,4 +233,56 @@ export default function ReportsPage() {
       )}
     </>
   );
+}
+
+/** Report analytics computed from the store: nothing here is estimated or sample data. */
+function analytics(s: AppData) {
+  const now = Date.now();
+  const lots = s.lots;
+  const verified = lots.filter((l) => l.status === "Verified").length;
+  const ins = s.inspections;
+  const done = ins.filter((i) => i.status === "Completed").length;
+  const failed = ins.filter((i) => i.status === "Rejected").length;
+  const sites = s.sites;
+  const pct = (n: number, d: number) => (d ? Math.round((n / d) * 100) : 0);
+  const tonnes = (list: typeof lots) => +(list.reduce((t, l) => t + l.quantityKg, 0) / 1000).toFixed(2);
+  const flowNodes = [
+    ...sites.map((x) => ({ id: `site:${x.id}`, title: x.name, color: "#1F5B3A" })),
+    { id: "Verified", title: "Verified lots", color: "#4F8A66" },
+    { id: "Pending", title: "Awaiting inspection", color: "#E8792B" },
+    { id: "Rejected", title: "Rejected", color: "#DC2626" },
+  ];
+  const flowLinks = sites.flatMap((x) => (["Verified", "Pending", "Rejected"] as const).map((st) => ({ source: `site:${x.id}`, target: st, value: tonnes(lots.filter((l) => l.siteId === x.id && l.status === st)) })));
+  const since = now - 28 * 86_400_000;
+  const heat = sites
+    .map((x) => {
+      const kg = DAY_LABELS.map(() => 0);
+      s.records.filter((r) => r.siteId === x.id && parseDate(r.date) >= since).forEach((r) => (kg[(new Date(parseDate(r.date)).getDay() + 6) % 7] += r.quantityKg));
+      return { site: x.name, kg };
+    })
+    .filter((r) => r.kg.some((v) => v > 0));
+  return {
+    verified,
+    openInspections: ins.filter((i) => i.status !== "Completed" && i.status !== "Rejected").length,
+    approvedKg: s.records.filter((r) => r.status === "Approved").reduce((t, r) => t + r.quantityKg, 0),
+    monthly: monthlyByMineral(s.records),
+    byStatus: [
+      { label: "Verified", value: verified, color: "#1F5B3A" },
+      { label: "Pending", value: lots.filter((l) => l.status === "Pending").length, color: "#E07B39" },
+      { label: "Rejected", value: lots.filter((l) => l.status === "Rejected").length, color: "#4B5563" },
+    ],
+    gauges: [
+      { label: "Lots verified", value: pct(verified, lots.length), color: "#1F5B3A" },
+      { label: "Inspection pass rate", value: pct(done, done + failed), color: "#4F8A66" },
+      { label: "Licences valid", value: pct(sites.filter((x) => parseDate(x.licenceExpiry) > now).length, sites.length), color: "#E8792B" },
+    ],
+    funnel: [
+      { label: "Requested", value: ins.length },
+      { label: "Scheduled", value: ins.filter((i) => i.status !== "Pending").length },
+      { label: "Inspected", value: done + failed },
+      { label: "Passed", value: done },
+    ],
+    flow: { nodes: flowNodes, links: flowLinks },
+    heat,
+  };
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { IconLink as IconOnchain } from "@tabler/icons-react";
 import { useMemo } from "react";
 import {
   IconActivity,
@@ -57,6 +58,7 @@ export const adminNav: NavItem[] = [
     icon: IconUsersGroup,
     children: ROLE_PAGES.map((r) => ({ label: r.plural, href: `/admin/participants/${r.slug}`, icon: ROLE_ICON[r.role] })),
   },
+  { label: "Network setup (on-chain)", href: "/admin/network", icon: IconOnchain },
   { label: "Network Activity", href: "/admin/activity", icon: IconActivity },
   { label: "Notifications", href: "/admin/notifications", icon: IconBell },
 ];

@@ -53,9 +53,9 @@ export default function LeavePage() {
       />
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-        <StatCard deltaDir="none" icon={IconClock} tone="orange" label="Waiting for decision" value={leaves.filter((l) => l.status === "Pending").length} delta="" note="requests" spark={[1, 2, 1, 2, 2, 3, 2]} />
-        <StatCard deltaDir="none" icon={IconBeach} tone="green" label="Approved days" value={leaves.filter((l) => l.status === "Approved").reduce((n, l) => n + l.days, 0)} delta="" note="this period" spark={[2, 3, 3, 4, 3, 5, 5]} />
-        <StatCard deltaDir="none" icon={IconX} tone="gray" label="Rejected" value={leaves.filter((l) => l.status === "Rejected").length} delta="" note="requests" spark={[0, 1, 0, 0, 1, 0, 0]} />
+        <StatCard deltaDir="none" icon={IconClock} tone="orange" label="Waiting for decision" value={leaves.filter((l) => l.status === "Pending").length} delta="" note="requests" />
+        <StatCard deltaDir="none" icon={IconBeach} tone="green" label="Approved days" value={leaves.filter((l) => l.status === "Approved").reduce((n, l) => n + l.days, 0)} delta="" note="this period" />
+        <StatCard deltaDir="none" icon={IconX} tone="gray" label="Rejected" value={leaves.filter((l) => l.status === "Rejected").length} delta="" note="requests" />
       </div>
 
       <Card className="pt-5">

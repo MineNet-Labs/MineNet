@@ -75,10 +75,10 @@ export default function AttendancePage() {
       />
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard deltaDir="none" icon={IconUserCheck} tone="green" label="Present" value={count("Present") + count("Half day")} delta={`${count("Half day")} half day`} note="" spark={[5, 6, 6, 7, 6, 7, 7]} />
-        <StatCard deltaDir="none" icon={IconUserX} tone="orange" label="Absent" value={count("Absent")} delta="" note="no reason given" spark={[1, 2, 1, 1, 2, 1, 1]} />
-        <StatCard deltaDir="none" icon={IconCalendarCheck} tone="violet" label="On leave" value={count("Leave")} delta="" note="approved leave" spark={[0, 1, 1, 0, 1, 1, 1]} />
-        <StatCard deltaDir="none" icon={IconUserOff} tone="gray" label="Not marked" value={unmarked} delta="" note={`of ${active.length} active`} spark={[2, 1, 1, 0, 1, 0, 0]} />
+        <StatCard deltaDir="none" icon={IconUserCheck} tone="green" label="Present" value={count("Present") + count("Half day")} delta={`${count("Half day")} half day`} note="" />
+        <StatCard deltaDir="none" icon={IconUserX} tone="orange" label="Absent" value={count("Absent")} delta="" note="no reason given" />
+        <StatCard deltaDir="none" icon={IconCalendarCheck} tone="violet" label="On leave" value={count("Leave")} delta="" note="approved leave" />
+        <StatCard deltaDir="none" icon={IconUserOff} tone="gray" label="Not marked" value={unmarked} delta="" note={`of ${active.length} active`} />
       </div>
 
       <Card className="pt-5">

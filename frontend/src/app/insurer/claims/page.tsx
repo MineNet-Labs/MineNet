@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { GROUP_INSURER } from "@/lib/coverData";
 import { useState } from "react";
 import { IconAlertTriangle, IconFirstAidKit, IconShieldCheck, IconTruck } from "@tabler/icons-react";
 import { Card, Empty, Field, Modal, PageHeader, StatusBadge, inputClass, toast } from "@/components/ui";
@@ -16,7 +17,7 @@ export default function InsurerClaimsPage() {
   const [tab, setTab] = useState("All");
   const [deciding, setDeciding] = useState<{ c: IncidentClaim; approve: boolean } | null>(null);
   const rows = claims.filter((c) => tab === "All" || c.status === tab);
-  const group = me.id === "isange";
+  const group = me.id === GROUP_INSURER;
   const incidentClaims = state.incidentClaims.filter((c) => c.insurerId === me.id);
   const opened = new Set(incidentClaims.map((c) => c.incidentId));
   const incidents = group ? claimableIncidents(state) : [];

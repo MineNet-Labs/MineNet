@@ -65,7 +65,7 @@ export default function AuditPage() {
 
   return (
     <>
-      <PageHeader crumb={CRUMB} title="Audit & Traceability" subtitle="Verify the complete history of any mineral across the supply chain." actions={<><DateRange label="Jun 29, 2025 – Jul 29, 2025" /><PrimaryButton icon={IconPlus} onClick={() => box.current?.focus()}>Track Mineral Lot</PrimaryButton></>} />
+      <PageHeader crumb={CRUMB} title="Audit & Traceability" subtitle="Verify the complete history of any mineral across the supply chain." actions={<><DateRange label="Last 30 days" /><PrimaryButton icon={IconPlus} onClick={() => box.current?.focus()}>Track Mineral Lot</PrimaryButton></>} />
 
       <Split cols="xl:grid-cols-[1fr_340px]">
         <div className="min-w-0 space-y-5">

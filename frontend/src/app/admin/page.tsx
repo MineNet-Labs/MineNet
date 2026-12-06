@@ -47,9 +47,9 @@ function AdminOverview() {
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={IconBuildingBank} tone="green" label="Active regulators" value={active.length} delta={`${new Set(active.map((r) => r.orgId)).size} institutions`} deltaDir="none" note="" spark={[4, 5, 5, 6, 6, 7, active.length]} />
-        <StatCard icon={IconUsersGroup} tone="green" label="Licensed participants" value={participants.length} delta={`${participants.filter((p) => p.status === "Suspended").length} suspended`} deltaDir="none" deltaClass="text-danger" note="" spark={[12, 14, 15, 17, 18, 20, participants.length]} />
-        <StatCard icon={IconKey} tone="orange" label="Roles enabled" value={`${roles.filter((c) => c.enabled).length}/${roles.length}`} delta={`${unassigned.length} admin-licensed`} deltaDir="none" note="" spark={[14, 14, 14, 14, 14, 14, roles.filter((c) => c.enabled).length]} />
+        <StatCard icon={IconBuildingBank} tone="green" label="Active regulators" value={active.length} delta={`${new Set(active.map((r) => r.orgId)).size} institutions`} deltaDir="none" note="" />
+        <StatCard icon={IconUsersGroup} tone="green" label="Licensed participants" value={participants.length} delta={`${participants.filter((p) => p.status === "Suspended").length} suspended`} deltaDir="none" deltaClass="text-danger" note="" />
+        <StatCard icon={IconKey} tone="orange" label="Roles enabled" value={`${roles.filter((c) => c.enabled).length}/${roles.length}`} delta={`${unassigned.length} admin-licensed`} deltaDir="none" note="" />
         <StatCard icon={IconActivity} tone="violet" label="Protocol actions (7 days)" value={week} delta={`${activity.length} recorded`} deltaDir="none" note="" spark={days.slice(-7).map((d) => d.count)} />
       </div>
 

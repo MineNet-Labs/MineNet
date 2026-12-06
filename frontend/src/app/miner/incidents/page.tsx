@@ -21,10 +21,11 @@ export default function IncidentsPage() {
   const [adding, setAdding] = useState(false);
   const [site, setSite] = useState("");
   const [open, setOpen] = useState<Incident | null>(null);
+  const [now] = useState(() => Date.now());
   const rows = incidents.filter((i) => !status || i.status === status);
   const days = (() => {
     const last = incidents.filter((i) => i.severity !== "Low").map((i) => Date.parse(i.date)).sort((a, b) => b - a)[0];
-    return last ? Math.max(0, Math.floor((Date.parse("Aug 29, 2025") - last) / 86_400_000)) : "—";
+    return last ? Math.max(0, Math.floor((now - last) / 86_400_000)) : "—";
   })();
 
   const advance = async (i: Incident, next: IncidentStatus, actions?: string) => {
@@ -43,10 +44,10 @@ export default function IncidentsPage() {
       />
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard deltaDir="none" icon={IconAlertTriangle} tone="orange" label="Open" value={incidents.filter((i) => i.status !== "Closed").length} delta="" note="need follow-up" spark={[1, 2, 2, 1, 2, 1, 2]} />
-        <StatCard deltaDir="none" icon={IconFirstAidKit} tone="violet" label="People injured" value={incidents.reduce((n, i) => n + i.injured, 0)} delta="" note="this period" spark={[0, 1, 0, 0, 1, 0, 1]} />
-        <StatCard deltaDir="none" icon={IconShieldCheck} tone="green" label="Days since serious incident" value={days} delta="" note="medium or high" spark={[3, 4, 5, 1, 2, 3, 4]} />
-        <StatCard deltaDir="none" icon={IconZoomCheck} tone="gray" label="Near misses" value={incidents.filter((i) => i.kind === "Near miss").length} delta="" note="reported" spark={[1, 1, 2, 1, 1, 2, 2]} />
+        <StatCard deltaDir="none" icon={IconAlertTriangle} tone="orange" label="Open" value={incidents.filter((i) => i.status !== "Closed").length} delta="" note="need follow-up" />
+        <StatCard deltaDir="none" icon={IconFirstAidKit} tone="violet" label="People injured" value={incidents.reduce((n, i) => n + i.injured, 0)} delta="" note="this period" />
+        <StatCard deltaDir="none" icon={IconShieldCheck} tone="green" label="Days since serious incident" value={days} delta="" note="medium or high" />
+        <StatCard deltaDir="none" icon={IconZoomCheck} tone="gray" label="Near misses" value={incidents.filter((i) => i.kind === "Near miss").length} delta="" note="reported" />
       </div>
 
       <Card className="pt-5">

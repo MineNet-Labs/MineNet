@@ -7,7 +7,7 @@ const faqs = [
   { q: "Why can't I list a lot on the Marketplace?", a: "Only Verified lots can be listed. Pending lots need a completed inspection first, and rejected lots must be re-inspected." },
   { q: "How do workers sign in?", a: "Each worker gets a QR access code linked to their site. Use “Send QR access code” in the Workers page for anyone still in setup." },
   { q: "What happens when a licence is about to expire?", a: "You'll see a reminder on the Overview and in Documents & Licences 60 days before expiry. Use “Request renewal” to notify the regulator." },
-  { q: "Where does my data go?", a: "Until the MineNet backend is connected, everything you add is saved in this browser. Use “Reset demo data” in the account menu to start over." },
+  { q: "Where does my data go?", a: "Everything you add is saved in this browser on this device. Clearing the browser’s site data removes it." },
 ];
 
 export default function SupportPage() {

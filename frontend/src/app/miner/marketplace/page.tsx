@@ -123,10 +123,10 @@ export default function MarketplacePage() {
       />
 
       <div className="grid grid-cols-2 gap-5 xl:grid-cols-4">
-        <StatCard icon={IconBuildingStore} tone="orange" label="Open Buyer Requests" value={requests.length} delta="+10" spark={[3, 4, 3.5, 5, 4.5, 6, 9]} />
-        <StatCard icon={IconScale} tone="violet" label="Total Mineral Demand" value={`${totalDemand.toFixed(1)} t`} delta="+9%" spark={[3, 4, 3.5, 5, 5.5, 6.5, 8]} />
-        <StatCard icon={IconSend} tone="orange" label="Active Offers" value={activeOffers.length} delta={`${countered} countered`} spark={[3, 4, 3, 5, 4, 4.5, 4]} />
-        <StatCard icon={IconHeartHandshake} tone="green" label="Accepted Offers" value={accepted} delta="+1" spark={[3, 3, 4, 4, 5, 5, 8]} />
+        <StatCard icon={IconBuildingStore} tone="orange" label="Open Buyer Requests" value={requests.length} />
+        <StatCard icon={IconScale} tone="violet" label="Total Mineral Demand" value={`${totalDemand.toFixed(1)} t`} />
+        <StatCard icon={IconSend} tone="orange" label="Active Offers" value={activeOffers.length} delta={`${countered} countered`} />
+        <StatCard icon={IconHeartHandshake} tone="green" label="Accepted Offers" value={accepted} />
       </div>
 
       <Card className="pt-5">

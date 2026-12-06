@@ -35,10 +35,10 @@ export default function InsurancePage() {
       />
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard deltaDir="none" icon={IconUmbrella} tone="green" label="Value covered (USD)" value={fmtNum(covered)} delta={`${active.length}`} note="active policies" spark={[3, 4, 4, 5, 5, 6, 6]} />
-        <StatCard deltaDir="none" icon={IconTruck} tone="orange" label="Transit cover" value={active.filter((p) => p.cover !== "Storage").length} delta="" note="policies" spark={[1, 2, 2, 1, 2, 2, 1]} />
-        <StatCard deltaDir="none" icon={IconBuildingWarehouse} tone="violet" label="Storage cover" value={active.filter((p) => p.cover !== "Transit").length} delta="" note="policies" spark={[1, 1, 2, 1, 1, 2, 1]} />
-        <StatCard deltaDir="none" icon={IconAlertTriangle} tone="gray" label="Open claims" value={claims.filter((c) => c.status === "Filed").length} delta="" note="with insurers" spark={[1, 1, 1, 2, 2, 2, 2]} />
+        <StatCard deltaDir="none" icon={IconUmbrella} tone="green" label="Value covered (USD)" value={fmtNum(covered)} delta={`${active.length}`} note="active policies" />
+        <StatCard deltaDir="none" icon={IconTruck} tone="orange" label="Transit cover" value={active.filter((p) => p.cover !== "Storage").length} delta="" note="policies" />
+        <StatCard deltaDir="none" icon={IconBuildingWarehouse} tone="violet" label="Storage cover" value={active.filter((p) => p.cover !== "Transit").length} delta="" note="policies" />
+        <StatCard deltaDir="none" icon={IconAlertTriangle} tone="gray" label="Open claims" value={claims.filter((c) => c.status === "Filed").length} delta="" note="with insurers" />
       </div>
 
       <Card className="pt-5">

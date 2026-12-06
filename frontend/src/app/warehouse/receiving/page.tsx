@@ -30,9 +30,9 @@ export default function ReceivingPage() {
         </div>
       )}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-        <StatCard icon={IconTruckDelivery} tone="green" label="On the way" value={expected.length} deltaDir="none" delta="" note={kgFmt(expected.reduce((n, i) => n + i.dispatchedKg, 0))} spark={[2, 3, 2, 4, 3, 3, 3]} />
-        <StatCard icon={IconAlertTriangle} tone="orange" label="Late or off route" value={lateInbound(s).length + expected.filter((i) => i.offRoute && daysUntil(i.eta) >= 0).length} deltaDir="none" delta="" note="flagged automatically" spark={[1, 1, 2, 1, 1, 2, 2]} />
-        <StatCard icon={IconRoute} tone="gray" label="Disputed arrivals" value={s.whInbound.filter((i) => i.status === "Disputed").length} deltaDir="none" delta="" note="weight or seal" spark={[0, 1, 0, 1, 1, 0, 1]} />
+        <StatCard icon={IconTruckDelivery} tone="green" label="On the way" value={expected.length} deltaDir="none" delta="" note={kgFmt(expected.reduce((n, i) => n + i.dispatchedKg, 0))} />
+        <StatCard icon={IconAlertTriangle} tone="orange" label="Late or off route" value={lateInbound(s).length + expected.filter((i) => i.offRoute && daysUntil(i.eta) >= 0).length} deltaDir="none" delta="" note="flagged automatically" />
+        <StatCard icon={IconRoute} tone="gray" label="Disputed arrivals" value={s.whInbound.filter((i) => i.status === "Disputed").length} deltaDir="none" delta="" note="weight or seal" />
       </div>
       <Card className="pt-5">
         <div className="border-b border-gray-100 px-5"><Tabs items={TABS.map((t) => ({ key: t, label: t }))} value={tab} onChange={(k) => setTab(k as typeof tab)} /></div>

@@ -35,6 +35,7 @@ import { Select } from "@/components/ui/Select";
 import { confirmAction } from "@/components/ui/Confirm";
 import { addressAvatar } from "@/lib/avatar";
 import { useStore } from "@/lib/store";
+import { OnChainRoles } from "@/components/explorer/common";
 import { saveOrgStamp, saveSignatureMark } from "@/lib/signature";
 import { CompanyStamp, SignaturePad, cleanScan, generatedStamp, typedSignature, type Signer, type SigningOrg } from "@/components/signature/Signature";
 
@@ -266,8 +267,10 @@ export function SettingsView({
 
 /* -------------------------------------------------------------- identity */
 
-function IdentityCard({ identity }: { identity: Identity }) {
+function IdentityCard({ identity: given }: { identity: Identity }) {
   const [copied, setCopied] = useState(false);
+  const wallet = useStore((s) => s.walletAddress);
+  const identity = { ...given, name: given.name || "Your account", address: wallet || given.address };
   return (
     <Card className="flex flex-col items-center gap-5 p-6 text-center sm:flex-row sm:text-left">
       {/* eslint-disable-next-line @next/next/no-img-element -- inline SVG data URI */}
@@ -298,10 +301,14 @@ function IdentityCard({ identity }: { identity: Identity }) {
         ) : (
           <p className="text-sm text-ink/60">Not registered on-chain.</p>
         )}
-        <p className={LABEL}>
-          Registered on Base Sepolia: {identity.registeredOn}
-          {identity.credential && <> · {identity.credential}</>}
-        </p>
+        {wallet && <OnChainRoles address={wallet} />}
+        {(identity.registeredOn || identity.credential) && (
+          <p className={LABEL}>
+            {identity.registeredOn && <>Registered on Base Sepolia: {identity.registeredOn}</>}
+            {identity.registeredOn && identity.credential && " · "}
+            {identity.credential}
+          </p>
+        )}
       </div>
     </Card>
   );

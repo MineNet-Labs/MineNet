@@ -1,12 +1,9 @@
 "use client";
 
 // MineNet charts, built on ApexCharts.
-// Every chart takes `live` (on by default): it updates on a timer from a
-// simulated feed (useLiveSeries). When the backend is ready, swap the hook for
-// a WebSocket / SSE subscription and the charts stay the same.
+// Charts draw the recorded values only (see useLiveSeries).
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
 import type { ApexOptions } from "apexcharts";
 
 // ApexCharts touches `window`, so it only renders in the browser.
@@ -20,38 +17,16 @@ export const Chart = dynamic(() => import("react-apexcharts"), {
 type LiveMode = "roll" | "last";
 
 /**
- * Simulated real-time feed.
- * - "roll": drops the oldest point and appends a new one (sparklines).
- * - "last": keeps the x-axis fixed and moves the latest point (current period).
+ * The values a chart draws. Charts accept `live` and these options so a real
+ * feed (WebSocket / SSE) can be wired in later; until then they show exactly
+ * the recorded values and never invent movement.
  */
 export function useLiveSeries(
   initial: number[],
-  { live = true, mode = "roll", interval = 3000, volatility = 0.08, min = 0, max = Infinity }: {
-    live?: boolean;
-    mode?: LiveMode;
-    interval?: number;
-    volatility?: number;
-    min?: number;
-    max?: number;
-  } = {},
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- kept for the future feed
+  _opts: { live?: boolean; mode?: LiveMode; interval?: number; volatility?: number; min?: number; max?: number } = {},
 ) {
-  const [values, setValues] = useState(initial);
-
-  useEffect(() => {
-    if (!live) return;
-    const id = setInterval(() => {
-      setValues((prev) => {
-        const last = prev[prev.length - 1];
-        const span = Math.max(...initial) - Math.min(...initial) || last || 1;
-        const next = +Math.min(max, Math.max(min, last + (Math.random() - 0.45) * span * volatility * 2)).toFixed(1);
-        return mode === "roll" ? [...prev.slice(1), next] : [...prev.slice(0, -1), next];
-      });
-    }, interval + Math.random() * 800); // stagger so cards don't tick in sync
-    return () => clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [live, mode, interval]);
-
-  return values;
+  return initial;
 }
 
 /** Small pulsing "Live" pill for chart headers. */

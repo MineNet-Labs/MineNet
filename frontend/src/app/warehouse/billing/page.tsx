@@ -25,9 +25,9 @@ export default function BillingPage() {
       <PageHeader crumb={CRUMB} title="Storage Fees" subtitle="Daily rate per kg for each depositor. Invoices, reminders and overdue marking run by themselves; unpaid fees block releases."
         actions={<PrimaryButton icon={IconFileInvoice} disabled={!canFees} title={!canFees ? permHint("fees") : undefined} onClick={() => { const e = attempt(issueInvoices); if (e) toast(e, "error"); else toast("This month's invoices issued"); }}>Issue this month&apos;s invoices</PrimaryButton>} />
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-        <StatCard icon={IconReceipt} tone="orange" label="Unpaid" value={rwf(sum("Unpaid"))} deltaDir="none" delta="" note="not yet due" spark={[3, 4, 3, 4, 4, 5, 4]} />
-        <StatCard icon={IconAlertTriangle} tone="gray" label="Overdue" value={rwf(sum("Overdue"))} deltaDir="none" delta="" note="blocking releases" spark={[1, 1, 2, 1, 2, 2, 2]} />
-        <StatCard icon={IconCash} tone="green" label="Collected" value={rwf(sum("Paid"))} deltaDir="none" delta="" note="in the warehouse wallet" spark={[3, 4, 5, 5, 6, 6, 7]} />
+        <StatCard icon={IconReceipt} tone="orange" label="Unpaid" value={rwf(sum("Unpaid"))} deltaDir="none" delta="" note="not yet due" />
+        <StatCard icon={IconAlertTriangle} tone="gray" label="Overdue" value={rwf(sum("Overdue"))} deltaDir="none" delta="" note="blocking releases" />
+        <StatCard icon={IconCash} tone="green" label="Collected" value={rwf(sum("Paid"))} deltaDir="none" delta="" note="in the warehouse wallet" />
       </div>
       <Card className="pt-5">
         <div className="border-b border-gray-100 px-5"><Tabs items={TABS.map((t) => ({ key: t, label: t }))} value={tab} onChange={(k) => setTab(k as typeof tab)} /></div>

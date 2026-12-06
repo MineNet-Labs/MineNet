@@ -1,0 +1,205 @@
+"use client";
+
+import { useState } from "react";
+import { IconBuildingFactory2, IconCertificate, IconChecklist, IconMapPin, IconShieldCheck, IconUserCheck } from "@tabler/icons-react";
+import { PageHeader } from "@/components/ui";
+import { CRUMB } from "@/components/regulator/common";
+import { ChainGate, EvidenceFiles, FilePicker, Go, In, Panel, Sel, StorageNotice, useMe, type PickedFile } from "@/components/chain/ChainUI";
+import { useAnchor, useChain } from "@/components/chain/useChain";
+import { Addr, ChainStatus } from "@/components/explorer/common";
+import { C, InspectorateKind, MINING_LICENCE, NATIONAL, Validation, dateToUnix, districtKey, id, orgIdOf, roleId, type RoleName } from "@/lib/chain/contracts";
+import { fmtTime, humanize, shortHex, useSubgraph } from "@/lib/subgraph";
+import { isAddress } from "viem";
+
+type Data = {
+  licences: { id: string; organization: { id: string }; licenceTypeName: string; status: string; validUntil: string }[];
+  concessions: { id: string; organization: { id: string }; licence: { id: string }; revoked: boolean }[];
+  sites: { id: string; district: string; province: string; status: string; validation: string; validUntil: string | null; organization: { id: string }; surveyHash: string }[];
+  roleRequests: { id: string; account: { id: string }; roleName: string; evidenceHash: string; requestedAt: string }[];
+  inspectors: { id: string; enrolled: boolean; available: boolean; activeAssignments: number; completed: number }[];
+};
+const QUERY = `{
+  licences(first: 100, orderBy: issuedAt, orderDirection: desc) { id organization { id } licenceTypeName status validUntil }
+  concessions(first: 100, orderBy: grantedAt, orderDirection: desc) { id organization { id } licence { id } revoked }
+  sites(first: 100, orderBy: registeredAt, orderDirection: desc) { id district province status validation validUntil organization { id } surveyHash }
+  roleRequests(first: 50, where: { status: "PENDING" }, orderBy: requestedAt, orderDirection: desc) { id account { id } roleName evidenceHash requestedAt }
+  inspectors(first: 100) { id enrolled available activeAssignments completed }
+}`;
+
+const COMPANY_ROLES: RoleName[] = ["MINER", "BUYER", "TRANSPORTER", "WAREHOUSE", "REFINERY", "PROCESSOR", "INSPECTOR", "CUSTOMS"];
+
+/** RMB (or another licensing institution) acting on-chain: everything a company needs before it can trade. */
+export default function RegulatorOnchainPage() {
+  return (
+    <>
+      <PageHeader crumb={CRUMB} title="Licensing on-chain" subtitle="Register companies, issue mining licences and concessions, validate sites and deploy inspectors on Base Sepolia." />
+      <ChainGate what="act as a regulator">
+        <RegulatorConsole />
+      </ChainGate>
+    </>
+  );
+}
+
+function RegulatorConsole() {
+  const me = useMe();
+  const { send, busy } = useChain();
+  const anchor = useAnchor();
+  const { data } = useSubgraph<Data>(["regulator-console"], QUERY, {}, { refetchMs: 15_000 });
+
+  const [co, setCo] = useState({ wallet: "", name: "", role: "MINER", licenceNo: "", expiry: "" });
+  const [coFiles, setCoFiles] = useState<PickedFile[]>([]);
+  const [con, setCon] = useState({ org: "", licenceId: "", area: "" });
+  const [conFiles, setConFiles] = useState<PickedFile[]>([]);
+  const [val, setVal] = useState({ siteId: "", status: "Green", until: "" });
+  const [valFiles, setValFiles] = useState<PickedFile[]>([]);
+  const [insp, setInsp] = useState({ org: "", kind: "StateInspectorate", wallet: "", districts: "" });
+
+  if (!me.has("REGULATOR"))
+    return <p className="rounded-xl bg-accent-soft px-4 py-3 text-sm text-accent">This wallet does not hold the REGULATOR role. The protocol admin onboards regulators under Admin → Network setup.</p>;
+
+  const licencesOf = (orgName: string) => (data?.licences ?? []).filter((l) => l.organization.id === orgIdOf(orgName).toLowerCase() && l.licenceTypeName === "MINING_LICENCE");
+
+  return (
+    <div className="grid gap-5 xl:grid-cols-2">
+      <StorageNotice />
+      <Panel title="Register a company" icon={IconBuildingFactory2} hint="Creates the organisation and grants its first wallet the role. For miners it also issues the mining licence. Your institution must be the role's licensing authority.">
+        <form
+          className="grid gap-3"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!isAddress(co.wallet)) return;
+            const orgId = orgIdOf(co.name);
+            const expiry = dateToUnix(co.expiry);
+            const licenceHash = await anchor("COMPANY_LICENCE", { files: coFiles, data: { company: co.name, role: co.role, licenceNo: co.licenceNo } });
+            await send("Register company", { ...C.registry, functionName: "registerCompany", args: [co.wallet, roleId(co.role as RoleName), orgId, licenceHash, expiry] });
+            if (co.role === "MINER") await send("Issue mining licence", { ...C.licences, functionName: "issueLicence", args: [orgId, MINING_LICENCE, id(co.licenceNo || co.name), BigInt(0), expiry, licenceHash] });
+            setCoFiles([]);
+          }}
+        >
+          <In label="Company wallet" placeholder="0x…" value={co.wallet} onChange={(e) => setCo({ ...co, wallet: e.target.value.trim() })} required pattern="^0x[0-9a-fA-F]{40}$" />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <In label="Company short name" value={co.name} onChange={(e) => setCo({ ...co, name: e.target.value })} required hint={co.name ? `Org id ${shortHex(orgIdOf(co.name))}` : "Used to derive the org id"} />
+            <Sel label="Role" value={co.role} onChange={(e) => setCo({ ...co, role: e.target.value })} options={COMPANY_ROLES} />
+            <In label="Licence number" value={co.licenceNo} onChange={(e) => setCo({ ...co, licenceNo: e.target.value })} required />
+            <In label="Licence valid until" type="date" value={co.expiry} onChange={(e) => setCo({ ...co, expiry: e.target.value })} required />
+          </div>
+          <FilePicker value={coFiles} onChange={setCoFiles} docType="Licence" label="Licence and RDB registration" required />
+          <div><Go busy={busy === "Register company" || busy === "Issue mining licence"} disabled={!coFiles.length}>Register company</Go></div>
+        </form>
+      </Panel>
+
+      <Panel title="Grant a concession" icon={IconCertificate} hint="A miner can only register sites inside a concession tied to its valid mining licence.">
+        <form
+          className="grid gap-3"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const areaHash = await anchor("CONCESSION_AREA", { data: { area: con.area }, visibility: "PUBLIC" });
+            const docHash = conFiles.length ? await anchor("CONCESSION_DOCUMENT", { files: conFiles }) : areaHash;
+            await send("Grant concession", { ...C.sites, functionName: "grantConcession", args: [orgIdOf(con.org), BigInt(con.licenceId), areaHash, docHash] });
+            setConFiles([]);
+          }}
+        >
+          <In label="Company short name" value={con.org} onChange={(e) => setCon({ ...con, org: e.target.value, licenceId: "" })} required />
+          <Sel label="Mining licence" value={con.licenceId} onChange={(e) => setCon({ ...con, licenceId: e.target.value })} required options={[["", con.org ? (licencesOf(con.org).length ? "Select" : "No mining licence for this company") : "Enter the company first"], ...licencesOf(con.org).map((l) => [l.id, `#${l.id} · ${humanize(l.status)} · until ${fmtTime(l.validUntil)}`] as [string, string])]} />
+          <In label="Concession area" placeholder="Cadastre reference or boundary description" value={con.area} onChange={(e) => setCon({ ...con, area: e.target.value })} required />
+          <FilePicker value={conFiles} onChange={setConFiles} docType="Concession" label="Concession document" />
+          <div><Go busy={busy === "Grant concession"} disabled={!con.licenceId}>Grant concession</Go></div>
+        </form>
+      </Panel>
+
+      <Panel title="Validate a site (ICGLR)" icon={IconMapPin} hint="Only Green or Yellow sites within their term can produce lots.">
+        <form
+          className="grid gap-3"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const reportHash = await anchor("SITE_VALIDATION", { files: valFiles, data: { siteId: val.siteId, status: val.status } });
+            await send("Validate site", { ...C.sites, functionName: "validateSite", args: [BigInt(val.siteId), Validation[val.status as keyof typeof Validation], dateToUnix(val.until), reportHash] });
+            setValFiles([]);
+          }}
+        >
+          <Sel label="Site" value={val.siteId} onChange={(e) => setVal({ ...val, siteId: e.target.value })} required options={[["", data?.sites.length ? "Select a site" : "No sites registered yet"], ...(data?.sites ?? []).map((s) => [s.id, `#${s.id} · ${s.district}, ${s.province} · ${humanize(s.validation)}`] as [string, string])]} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Sel label="Result" value={val.status} onChange={(e) => setVal({ ...val, status: e.target.value })} options={["Green", "Yellow", "Red"]} />
+            <In label="Valid until" type="date" value={val.until} onChange={(e) => setVal({ ...val, until: e.target.value })} required />
+          </div>
+          <FilePicker value={valFiles} onChange={setValFiles} docType="ValidationReport" label="Joint mission report" required />
+          <div><Go busy={busy === "Validate site"} disabled={!val.siteId || !valFiles.length}>Record validation</Go></div>
+        </form>
+      </Panel>
+
+      <Panel title="Inspectorates and inspectors" icon={IconShieldCheck} hint="Register the inspection company first (role INSPECTOR above). Then approve it as an inspectorate and deploy its inspectors to districts.">
+        <form
+          className="grid gap-3"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (insp.org) await send("Approve inspectorate", { ...C.inspections, functionName: "setInspectorate", args: [orgIdOf(insp.org), InspectorateKind[insp.kind as keyof typeof InspectorateKind]] });
+            if (isAddress(insp.wallet)) {
+              const coverage = insp.districts.trim() ? insp.districts.split(",").map((d) => d.trim()).filter(Boolean).map(districtKey) : [NATIONAL];
+              await send("Deploy inspector", { ...C.inspections, functionName: "deployInspector", args: [insp.wallet, coverage] });
+            }
+          }}
+        >
+          <div className="grid gap-3 sm:grid-cols-2">
+            <In label="Inspection company (short name)" value={insp.org} onChange={(e) => setInsp({ ...insp, org: e.target.value })} hint="Leave empty if already approved" />
+            <Sel label="Kind" value={insp.kind} onChange={(e) => setInsp({ ...insp, kind: e.target.value })} options={[["StateInspectorate", "State inspectorate"], ["TraceabilityOperator", "Traceability operator"]]} />
+          </div>
+          <In label="Inspector wallet" placeholder="0x… (holds the INSPECTOR role)" value={insp.wallet} onChange={(e) => setInsp({ ...insp, wallet: e.target.value.trim() })} />
+          <In label="Districts covered" placeholder="Rutsiro, Ngororero (empty = national)" value={insp.districts} onChange={(e) => setInsp({ ...insp, districts: e.target.value })} hint="Exactly as written on the sites" />
+          <div><Go busy={busy === "Approve inspectorate" || busy === "Deploy inspector"} disabled={!insp.org && !insp.wallet}>Save</Go></div>
+        </form>
+        {!!data?.inspectors.length && (
+          <ul className="mt-4 grid gap-1 text-sm">
+            {data.inspectors.map((i) => (
+              <li key={i.id} className="flex items-center justify-between gap-2"><Addr a={i.id} /><span className="text-ink/60">{i.enrolled ? (i.available ? "available" : "unavailable") : "removed"} · {i.activeAssignments} open · {i.completed} done</span></li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+
+      <Panel title="Role requests" icon={IconUserCheck} hint="Existing participants asking for an extra role your institution licenses.">
+        {!data?.roleRequests.length ? (
+          <p className="text-sm text-ink/60">No pending requests.</p>
+        ) : (
+          <ul className="grid gap-3">
+            {data.roleRequests.map((r) => (
+              <li key={r.id} className="grid gap-2 rounded-xl border border-gray-100 p-3 text-sm">
+                <span className="flex flex-wrap items-center justify-between gap-2"><span><Addr a={r.account.id} /> asks for <b>{humanize(r.roleName)}</b></span><span className="text-ink/55">{fmtTime(r.requestedAt)}</span></span>
+                <EvidenceFiles anchor={r.evidenceHash} compact />
+                <span className="flex gap-2">
+                  {(["approve", "reject"] as const).map((d) => (
+                    <button
+                      key={d}
+                      disabled={!!busy}
+                      onClick={async () => {
+                        const h = await anchor("ROLE_DECISION", { data: { account: r.account.id, role: r.roleName, decision: d } });
+                        await send(d === "approve" ? "Approve role" : "Reject role", { ...C.registry, functionName: d === "approve" ? "approveRoleRequest" : "rejectRoleRequest", args: [r.account.id, roleId(r.roleName as RoleName), h] });
+                      }}
+                      className={`rounded-full px-4 py-1.5 text-xs font-semibold ${d === "approve" ? "bg-[#1F5B3A] text-white" : "border border-gray-200"}`}
+                    >
+                      {d === "approve" ? "Approve" : "Reject"}
+                    </button>
+                  ))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+
+      <Panel title="Sites on record" icon={IconChecklist}>
+        {!data?.sites.length ? (
+          <p className="text-sm text-ink/60">No sites yet.</p>
+        ) : (
+          <ul className="grid gap-2 text-sm">
+            {data.sites.map((s) => (
+              <li key={s.id} className="flex flex-wrap items-center justify-between gap-2">
+                <span>#{s.id} · {s.district}, {s.province} · <span className="font-mono text-xs">{shortHex(s.organization.id)}</span></span>
+                <span className="flex gap-1.5"><ChainStatus status={s.status} /><ChainStatus status={s.validation} /></span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+    </div>
+  );
+}

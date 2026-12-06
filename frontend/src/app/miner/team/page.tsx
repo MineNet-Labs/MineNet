@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { IconCopy, IconMailForward, IconPlayerPause, IconPlayerPlay, IconSend, IconTrash, IconUserPlus, IconUsersGroup } from "@tabler/icons-react";
 import { Card, CardTitle, Field, Initials, PageHeader, RowMenu, StatusBadge, inputClass, toast, type BadgeTone } from "@/components/ui";
@@ -151,7 +150,6 @@ export default function TeamPage() {
             </div>
           ))}
         </div>
-        <p className="mt-3 text-xs text-ink/60">Want to try a role? Use “Demo: view as” in your account menu. <Link href="/miner/settings" className="text-accent hover:underline">Settings</Link></p>
       </Card>
     </>
   );

@@ -261,12 +261,13 @@ function MockTopbar({ crumb }: { crumb: string }) {
 
 /** Tiny sparkline for the KPI cards. */
 function Spark({ values, color }: { values: number[]; color: string }) {
+  if (values.length < 2) return null;
   const max = Math.max(1, ...values);
   const pts = values.map((v, i) => `${(i / Math.max(1, values.length - 1)) * 60},${22 - (v / max) * 20}`).join(" ");
   return <svg viewBox="0 0 60 24" className="h-6 w-14" aria-hidden><polyline points={pts} fill="none" stroke={color} strokeWidth="1.8" strokeLinejoin="round" /></svg>;
 }
 
-/** The protocol admin workspace preview under the hero, from the live demo records (same data as /admin). */
+/** The protocol admin workspace preview under the hero, from this browser's records (same data as /admin). */
 function AdminMockup() {
   // Built from the browser's saved records and today's date: render after mount (the page itself is prerendered).
   const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
@@ -327,7 +328,7 @@ function AdminMockupBody() {
   );
 }
 
-/** The miner workspace preview inside the laptop frame: the company owner's real Overview, from the demo records. */
+/** The miner workspace preview inside the laptop frame: the company owner's Overview, from this browser's records. */
 function MinerMockup() {
   // Built from the browser's saved records: render after mount (the page itself is prerendered).
   const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
@@ -344,10 +345,10 @@ function MinerMockupBody() {
   const unread = s.notices.filter((n) => !n.read).length;
   // The same four tiles as the real Overview (StatCard: tone outline, tinted icon, sparkline).
   const kpis: [TablerIcon, string, string, string, string, number[]][] = [
-    [IconPick, "Registered Sites", String(s.sites.length), "#F0913F", "#fdeee2", [3, 4, 3.5, 5, 4.5, 6, 9]],
-    [IconBox, "Mineral Lots", String(s.lots.length), "#F0913F", "#fdeee2", [3, 3.5, 4, 4.5, 5, 6, 9]],
-    [IconTruck, "Extraction Recorded", fmtKg(extracted), GREEN, "#e6efe8", [3, 4, 3.2, 5, 4, 6, 5, 8]],
-    [IconShieldCheck, "Pending Inspections", String(pending), "#F0913F", "#fdeee2", [3, 3.5, 3.2, 4, 3.8, 5, 8]],
+    [IconPick, "Registered Sites", String(s.sites.length), "#F0913F", "#fdeee2", []],
+    [IconBox, "Mineral Lots", String(s.lots.length), "#F0913F", "#fdeee2", []],
+    [IconTruck, "Extraction Recorded", fmtKg(extracted), GREEN, "#e6efe8", monthly.map((m) => m.kg)],
+    [IconShieldCheck, "Pending Inspections", String(pending), "#F0913F", "#fdeee2", []],
   ];
   const peak = Math.max(1, ...monthly.map((m) => m.kg));
   const share = active / Math.max(1, s.sites.length);

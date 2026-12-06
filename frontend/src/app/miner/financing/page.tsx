@@ -31,10 +31,10 @@ export default function FinancingPage() {
       />
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard deltaDir="none" icon={IconCash} tone="green" label="Outstanding (USD)" value={fmtNum(outstanding)} delta={`${active.length}`} note="active loans" spark={[3, 4, 4, 5, 5, 6, 6]} />
-        <StatCard deltaDir="none" icon={IconLock} tone="violet" label="Lots under lien" value={active.length} delta="" note="can still be sold" spark={[1, 2, 2, 1, 2, 2, 1]} />
-        <StatCard deltaDir="none" icon={IconClock} tone="orange" label="Requests pending" value={requested.length} delta="" note="awaiting financier" spark={[1, 1, 2, 1, 1, 2, 1]} />
-        <StatCard deltaDir="none" icon={IconBuildingBank} tone="gray" label="Repaid loans" value={loans.filter((l) => l.status === "Repaid").length} delta="" note="all time" spark={[1, 1, 1, 2, 2, 2, 2]} />
+        <StatCard deltaDir="none" icon={IconCash} tone="green" label="Outstanding (USD)" value={fmtNum(outstanding)} delta={`${active.length}`} note="active loans" />
+        <StatCard deltaDir="none" icon={IconLock} tone="violet" label="Lots under lien" value={active.length} delta="" note="can still be sold" />
+        <StatCard deltaDir="none" icon={IconClock} tone="orange" label="Requests pending" value={requested.length} delta="" note="awaiting financier" />
+        <StatCard deltaDir="none" icon={IconBuildingBank} tone="gray" label="Repaid loans" value={loans.filter((l) => l.status === "Repaid").length} delta="" note="all time" />
       </div>
 
       <Card className="pt-5">

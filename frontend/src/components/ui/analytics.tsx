@@ -1,10 +1,8 @@
 "use client";
 
 // Advanced MineNet analytics: supply-chain Sankey (d3-sankey), radial gauges,
-// heatmap and funnel (ApexCharts). All feed from simulated live data until the
-// backend streams real events.
+// heatmap and funnel (ApexCharts). Each draws exactly the values it is given.
 
-import { useEffect, useState } from "react";
 import type { ApexOptions } from "apexcharts";
 import { Chart } from "./charts";
 
@@ -22,16 +20,6 @@ const base: ApexOptions = {
   legend: { show: false },
 };
 
-/** Calls `tick` on an interval while mounted (simulated live feed). */
-function useTicker(tick: () => void, ms: number, live = true) {
-  useEffect(() => {
-    if (!live) return;
-    const id = setInterval(tick, ms);
-    return () => clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ms, live]);
-}
-
 export { SupplyChainSankey } from "./SupplyChainSankey";
 
 /* ------------------------------------------------------ radial gauges */
@@ -40,21 +28,11 @@ export { SupplyChainSankey } from "./SupplyChainSankey";
 export function ComplianceGauges({
   items,
   height = 260,
-  live = true,
 }: {
   items: { label: string; value: number; color: string }[];
   height?: number;
-  live?: boolean;
 }) {
-  const [values, setValues] = useState(items.map((i) => i.value));
-  useTicker(
-    () =>
-      setValues((v) =>
-        v.map((x) => Math.min(100, Math.max(60, +(x + (Math.random() - 0.45) * 1.6).toFixed(1)))),
-      ),
-    4000,
-    live,
-  );
+  const values = items.map((i) => i.value);
 
   const options: ApexOptions = {
     ...base,
@@ -87,29 +65,14 @@ export function ComplianceGauges({
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-/** Extraction activity per site and weekday (kg). Today's column is live. */
+/** Extraction per site and weekday (kg): `rows[i].kg[d]` for Mon…Sun. */
 export function ExtractionHeatmap({
-  sites,
+  rows,
   height = 280,
-  live = true,
 }: {
-  sites: string[];
+  rows: { site: string; kg: number[] }[];
   height?: number;
-  live?: boolean;
 }) {
-  const [grid, setGrid] = useState(() =>
-    sites.map((_, s) => DAYS.map((_, d) => (d === 6 ? 8 : 20) + ((s * 37 + d * 53) % 110))),
-  );
-  useTicker(
-    () =>
-      setGrid((g) => {
-        const today = (new Date().getDay() + 6) % 7;
-        const row = Math.floor(Math.random() * g.length);
-        return g.map((r, i) => (i === row ? r.map((v, d) => (d === today ? v + Math.round(Math.random() * 6) : v)) : r));
-      }),
-    3500,
-    live,
-  );
 
   const options: ApexOptions = {
     ...base,
@@ -135,36 +98,21 @@ export function ExtractionHeatmap({
   };
 
   // Apex draws heatmap rows bottom-up; reverse so the first site is on top.
-  const series = sites.map((name, i) => ({ name, data: grid[i] })).reverse();
+  const series = rows.map((r) => ({ name: r.site, data: r.kg })).reverse();
   return <Chart type="heatmap" height={height} options={options} series={series} />;
 }
 
 /* ------------------------------------------------------------- funnel */
 
-/** Inspection pipeline funnel: requested â†’ â€¦ â†’ certified. */
+/** Inspection pipeline funnel: requested, scheduled, inspected, passed. */
 export function InspectionFunnel({
   stages,
   height = 280,
-  live = true,
 }: {
   stages: { label: string; value: number }[];
   height?: number;
-  live?: boolean;
 }) {
-  const [values, setValues] = useState(stages.map((s) => s.value));
-  useTicker(
-    () =>
-      setValues((v) => {
-        // A new request arrives at the top; occasionally one moves down a stage.
-        const next = [...v];
-        next[0] += 1;
-        const i = 1 + Math.floor(Math.random() * (next.length - 1));
-        if (next[i] < next[i - 1]) next[i] += 1;
-        return next;
-      }),
-    5000,
-    live,
-  );
+  const values = stages.map((s) => s.value);
 
   const options: ApexOptions = {
     ...base,

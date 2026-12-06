@@ -92,9 +92,9 @@ function OwnerOverview() {
       )}
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <Link href="/miner/mining-sites" className="block"><StatCard icon={IconPick} tone="orange" label="Registered Sites" value={sites.length} delta="+1" spark={[3, 4, 3.5, 5, 4.5, 6, 9]} /></Link>
-        <Link href="/miner/mineral-lots" className="block"><StatCard icon={IconBox} tone="orange" label="Mineral Lots" value={lots.length} delta="+12%" spark={[3, 3.5, 4, 4.5, 5, 6, 9]} /></Link>
-        <Link href="/miner/extraction-records" className="block"><StatCard icon={IconTruck} tone="green" label="Extraction Recorded" value={fmtKg(extracted)} delta="+8%" spark={[3, 4, 3.2, 5, 4, 6, 5, 8]} /></Link>
+        <Link href="/miner/mining-sites" className="block"><StatCard icon={IconPick} tone="orange" label="Registered Sites" value={sites.length} /></Link>
+        <Link href="/miner/mineral-lots" className="block"><StatCard icon={IconBox} tone="orange" label="Mineral Lots" value={lots.length} /></Link>
+        <Link href="/miner/extraction-records" className="block"><StatCard icon={IconTruck} tone="green" label="Extraction Recorded" value={fmtKg(extracted)} /></Link>
         <Link href="/miner/inspections" className="block">
           <StatCard
             icon={IconShieldCheck}
@@ -104,7 +104,6 @@ function OwnerOverview() {
             deltaDir="none"
             delta={<span className="flex items-center gap-1 text-accent"><IconClock className="size-3.5" stroke={2.5} /> Due soon</span>}
             note=""
-            spark={[3, 3.5, 3.2, 4, 3.8, 5, 8]}
           />
         </Link>
       </div>

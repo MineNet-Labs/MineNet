@@ -8,7 +8,8 @@ import type { CaseStatus, CoArea, CoActivity, CoCase, CoDoc, CoInspection, Facil
 export * from "./complianceData";
 
 export const CO_AUDIENCE = "compliance";
-export const ME = "Jean Uwimana";
+/** The signed-in compliance officer (shown in the topbar and on records). */
+export const ME = "Compliance officer";
 const stamp = () => `${today()} · ${new Date().toTimeString().slice(0, 5)}`;
 
 function log(s: AppData, area: CoArea, text: string, tag: CoActivity["tag"], notify = false): Partial<AppData> {
@@ -130,5 +131,5 @@ export function setDoc(d: CoDoc, patch: Partial<CoDoc>, text: string) {
   update((s) => ({ coDocs: s.coDocs.map((x) => (x.id === d.id ? { ...x, ...patch } : x)), ...log(s, "document", text, patch.status === "Verified" ? "Verified" : "Info") }));
 }
 
-/** Days until a date (negative when past). Sample data is "as of" Jul 29, 2025. */
-export const daysLeft = (date?: string) => (date ? Math.round((Date.parse(date) - Date.parse("Jul 29, 2025")) / 86_400_000) : Infinity);
+/** Days until a date (negative when past). */
+export const daysLeft = (date?: string) => (date ? Math.round((Date.parse(date) - Date.now()) / 86_400_000) : Infinity);

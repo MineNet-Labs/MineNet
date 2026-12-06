@@ -39,13 +39,13 @@ export default function InspectionQueuePage() {
 
   return (
     <>
-      <PageHeader crumb={CRUMB} title="Auditor Queue" subtitle="Manage scheduled and ad-hoc inspections across the mineral lifecycle." actions={<><DateRange label="Jun 29, 2025 – Jul 29, 2025" /><PrimaryButton icon={IconPlus} onClick={() => setModal("new")}>Schedule Inspection</PrimaryButton></>} />
+      <PageHeader crumb={CRUMB} title="Auditor Queue" subtitle="Manage scheduled and ad-hoc inspections across the mineral lifecycle." actions={<><DateRange label="Last 30 days" /><PrimaryButton icon={IconPlus} onClick={() => setModal("new")}>Schedule Inspection</PrimaryButton></>} />
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={IconCalendarEvent} tone="green" label="Scheduled Inspections" value={n("Scheduled")} delta="+8%" note="vs last month" spark={[3, 4, 3, 5, 4, 6, 7]} />
-        <StatCard icon={IconAlertCircle} tone="orange" label="Pending Inspections" value={n("Pending") + n("In Progress")} delta="+2%" note="vs last month" spark={[2, 3, 3, 4, 3, 5, 5]} />
-        <StatCard icon={IconCircleCheck} tone="green" label="Completed This Month" value={done.length} delta="+12%" note="vs last month" spark={[3, 4, 5, 5, 6, 6, 7]} />
-        <StatCard icon={IconClock} tone="gray" label="Overdue Inspections" value={n("Overdue")} delta="+1%" note="vs last month" spark={[1, 2, 2, 3, 2, 3, 3]} />
+        <StatCard icon={IconCalendarEvent} tone="green" label="Scheduled Inspections" value={n("Scheduled")} />
+        <StatCard icon={IconAlertCircle} tone="orange" label="Pending Inspections" value={n("Pending") + n("In Progress")} />
+        <StatCard icon={IconCircleCheck} tone="green" label="Completed This Month" value={done.length} />
+        <StatCard icon={IconClock} tone="gray" label="Overdue Inspections" value={n("Overdue")} />
       </div>
 
       <Split cols="xl:grid-cols-[1fr_340px]">

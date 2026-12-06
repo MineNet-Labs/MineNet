@@ -53,10 +53,10 @@ export default function ListingsPage() {
       <TradeHeader title="My Listings" subtitle="Manage your products without changing official mineral records." actions={<><DateRange /><PrimaryButton icon={IconPlus} onClick={() => setCreating(true)}>Create listings</PrimaryButton></>} />
 
       <StatGrid>
-        <TradeStat label="Published" value={pad2(count("Published"))} note="Visible to authorized buyers" tone="violet" spark={[2, 4, 3, 5, 4, 6, 5]} />
-        <TradeStat label="Reserved" value={kgs(reservedKg)} note="Reconciled to accepted commitments" spark={[3, 3, 4, 3, 5, 4, 6]} />
-        <TradeStat label="Drafts" value={pad2(count("Drafts"))} note="Continue where you left off" tone="orange" spark={[2, 3, 2, 4, 5, 4, 6]} />
-        <TradeStat label="Expiring soon" value={pad2(expiring.length)} note="Renew within 7 days" tone="red" spark={[1, 2, 1, 3, 2, 4, 5]} />
+        <TradeStat label="Published" value={pad2(count("Published"))} note="Visible to authorized buyers" tone="violet" />
+        <TradeStat label="Reserved" value={kgs(reservedKg)} note="Reconciled to accepted commitments" />
+        <TradeStat label="Drafts" value={pad2(count("Drafts"))} note="Continue where you left off" tone="orange" />
+        <TradeStat label="Expiring soon" value={pad2(expiring.length)} note="Renew within 7 days" tone="red" />
       </StatGrid>
 
       <Card className="flex flex-wrap items-center gap-x-7 gap-y-2 px-5 py-4">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { ME_ORG } from "@/lib/tradeData";
 import { useState } from "react";
 import { IconCopy, IconEdit, IconPlayerPause, IconPlayerPlay, IconRefresh, IconTrash } from "@tabler/icons-react";
 import { Modal, toast } from "@/components/ui";
@@ -56,7 +57,7 @@ export function useListingActions() {
 
 /** Choose which listing an action from the "Listing actions" card applies to. */
 export function PickListingModal({ action, onPick, onClose }: { action: ListingAction; onPick: (l: Listing) => void; onClose: () => void }) {
-  const mine = useStore((s) => s.tradeListings).filter((l) => l.seller === "Kamonyi Minerals" && canDo[action](l));
+  const mine = useStore((s) => s.tradeListings).filter((l) => l.seller === ME_ORG && canDo[action](l));
   return (
     <Modal title={action} subtitle="Choose the listing." onClose={onClose}>
       <ul className="divide-y divide-gray-100">

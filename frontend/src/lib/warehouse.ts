@@ -363,7 +363,13 @@ export function createClaim(lotId: string, reason: string, amountUsd: number, su
     ...log(x, `Insurance claim ${submit ? "submitted" : "drafted"} for ${lotId} (${usd(amountUsd)})`, by, "/warehouse/insurance", submit, "payment"),
   }));
 }
-export const submitClaim = (id: string) => update((x) => ({ whClaims: x.whClaims.map((c) => (c.id === id ? { ...c, status: "Submitted" as const } : c)), ...log(x, `Claim ${id} submitted to ${x.whPolicy.insurer}`, me(x).name, "/warehouse/insurance") }));
+export const submitClaim = (id: string) => update((x) => ({ whClaims: x.whClaims.map((c) => (c.id === id ? { ...c, status: "Submitted" as const } : c)), ...log(x, `Claim ${id} submitted to ${x.whPolicy?.insurer ?? "the insurer"}`, me(x).name, "/warehouse/insurance") }));
+
+/** Records (or replaces) the goods-in-storage policy. `expires` is a yyyy-mm-dd date. */
+export function setPolicy(v: { insurer: string; number: string; coverUsd: number; expires: string }) {
+  const expires = new Date(`${v.expires}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
+  update((x) => ({ whPolicy: { insurer: v.insurer, number: v.number, coverUsd: v.coverUsd, expires }, ...log(x, `Storage policy ${v.number} recorded with ${v.insurer}`, me(x).name, "/warehouse/insurance") }));
+}
 
 /* ----------------------------------------------------------------- team */
 

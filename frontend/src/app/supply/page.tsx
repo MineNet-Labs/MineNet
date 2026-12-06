@@ -41,12 +41,12 @@ function SupplyOverview() {
       />
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
-        <Link href="/supply/shipments"><StatCard icon={IconTruck} tone="green" label="Active shipments" value={active.length} delta="+8%" spark={[3, 4, 3, 5, 4, 6, 7]} /></Link>
-        <Link href="/supply/shipments?tab=In Transit"><StatCard icon={IconBox} tone="orange" label="Lots in transit" value={transit.length} deltaDir="none" delta="" note="on the road" spark={[2, 3, 3, 4, 3, 5, 6]} /></Link>
-        <Link href="/supply/inventory"><StatCard icon={IconDatabase} tone="green" label="Total inventory" value={tonnes(totalKg)} deltaDir="none" delta="" note="all warehouses" spark={[4, 4, 5, 5, 6, 6, 7]} /></Link>
-        <Link href="/supply/processing"><StatCard icon={IconSettings} tone="orange" label="Processing batches" value={procActive.length} deltaDir="none" delta="" note="running" spark={[3, 4, 3, 5, 4, 5, 6]} /></Link>
-        <Link href="/supply/shipments?tab=Receiving"><StatCard icon={IconCalendarDue} tone="green" label="Pending deliveries" value={pendingDeliveries.length} deltaDir="none" delta="" note="to receive" spark={[2, 3, 2, 4, 3, 4, 5]} /></Link>
-        <Link href="/supply/inventory"><StatCard icon={IconShieldCheck} tone="orange" label="Pending verifications" value={pendingVerif.length} deltaDir="none" delta="" note="lots" spark={[1, 2, 2, 3, 2, 3, 3]} /></Link>
+        <Link href="/supply/shipments"><StatCard icon={IconTruck} tone="green" label="Active shipments" value={active.length} /></Link>
+        <Link href="/supply/shipments?tab=In Transit"><StatCard icon={IconBox} tone="orange" label="Lots in transit" value={transit.length} deltaDir="none" delta="" note="on the road" /></Link>
+        <Link href="/supply/inventory"><StatCard icon={IconDatabase} tone="green" label="Total inventory" value={tonnes(totalKg)} deltaDir="none" delta="" note="all warehouses" /></Link>
+        <Link href="/supply/processing"><StatCard icon={IconSettings} tone="orange" label="Processing batches" value={procActive.length} deltaDir="none" delta="" note="running" /></Link>
+        <Link href="/supply/shipments?tab=Receiving"><StatCard icon={IconCalendarDue} tone="green" label="Pending deliveries" value={pendingDeliveries.length} deltaDir="none" delta="" note="to receive" /></Link>
+        <Link href="/supply/inventory"><StatCard icon={IconShieldCheck} tone="orange" label="Pending verifications" value={pendingVerif.length} deltaDir="none" delta="" note="lots" /></Link>
       </div>
 
       <Card className="p-5">

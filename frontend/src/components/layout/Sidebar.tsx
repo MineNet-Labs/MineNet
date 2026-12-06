@@ -1,5 +1,6 @@
 "use client";
 
+import { IconLink as IconOnchain } from "@tabler/icons-react";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -66,6 +67,7 @@ export const ownerNav: NavItem[] = [
   { label: "Documents & Licences", href: "/miner/documents", icon: IconFileText },
   { label: "Payments & Finance", href: "/miner/payments", icon: IconWallet },
   { label: "Reports", href: "/miner/reports", icon: IconChartBar },
+  { label: "On-chain", href: "/miner/onchain", icon: IconOnchain },
 ];
 
 /** Every miner route; site managers and HR get the subset their role can open. */
@@ -92,6 +94,7 @@ export const minerNav: NavItem[] = [
   { label: "Safety Incidents", href: "/miner/incidents", icon: IconFirstAidKit },
   { label: "Shift Reports", href: "/miner/site-reports", icon: IconNotes },
   { label: "Team", href: "/miner/team", icon: IconUsersGroup },
+  { label: "On-chain", href: "/miner/onchain", icon: IconOnchain },
 ];
 
 import { canSee, sectionOf, type Role } from "@/lib/roles";
