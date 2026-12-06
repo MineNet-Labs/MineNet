@@ -50,6 +50,18 @@ import {
   RoleRevoked,
   RoleRevokedByAuthority
 } from "../generated/schema"
+import {
+  decideRoleRequest,
+  grantRole,
+  onCompanyRegistered,
+  onParticipantOnboarded,
+  onRoleRequested,
+  revokeRole,
+  setAccountLicence,
+  setAccountSuspended,
+  setOrganizationPayout,
+  setOrganizationSuspended,
+} from "./state"
 
 export function handleActionRolesSet(event: ActionRolesSetEvent): void {
   let entity = new ActionRolesSet(
@@ -79,6 +91,9 @@ export function handleCompanyRegistered(event: CompanyRegisteredEvent): void {
   entity.transactionHash = event.transaction.hash
 
   entity.save()
+
+  // state
+  onCompanyRegistered(event.params.orgId, event.params.account, event.params.role, event.block.timestamp)
 }
 
 export function handleDefaultAdminDelayChangeCanceled(
@@ -154,6 +169,9 @@ export function handleLicenceUpdated(event: LicenceUpdatedEvent): void {
   entity.transactionHash = event.transaction.hash
 
   entity.save()
+
+  // state
+  setAccountLicence(event.params.account, event.params.licenceHash, event.params.licenceExpiry, event.block.timestamp)
 }
 
 export function handleOrgPayoutSet(event: OrgPayoutSetEvent): void {
@@ -168,6 +186,9 @@ export function handleOrgPayoutSet(event: OrgPayoutSetEvent): void {
   entity.transactionHash = event.transaction.hash
 
   entity.save()
+
+  // state
+  setOrganizationPayout(event.params.orgId, event.params.payout, event.block.timestamp)
 }
 
 export function handleOrgReinstated(event: OrgReinstatedEvent): void {
@@ -183,6 +204,9 @@ export function handleOrgReinstated(event: OrgReinstatedEvent): void {
   entity.transactionHash = event.transaction.hash
 
   entity.save()
+
+  // state
+  setOrganizationSuspended(event.params.orgId, false, event.block.timestamp)
 }
 
 export function handleOrgSuspended(event: OrgSuspendedEvent): void {
@@ -198,6 +222,9 @@ export function handleOrgSuspended(event: OrgSuspendedEvent): void {
   entity.transactionHash = event.transaction.hash
 
   entity.save()
+
+  // state
+  setOrganizationSuspended(event.params.orgId, true, event.block.timestamp)
 }
 
 export function handleParticipantOnboarded(
@@ -217,6 +244,9 @@ export function handleParticipantOnboarded(
   entity.transactionHash = event.transaction.hash
 
   entity.save()
+
+  // state
+  onParticipantOnboarded(event.params.account, event.params.orgId, event.params.licenceHash, event.params.licenceExpiry, event.block.timestamp)
 }
 
 export function handleParticipantReinstated(
@@ -234,6 +264,9 @@ export function handleParticipantReinstated(
   entity.transactionHash = event.transaction.hash
 
   entity.save()
+
+  // state
+  setAccountSuspended(event.params.account, false, event.block.timestamp)
 }
 
 export function handleParticipantRoleChanged(
@@ -282,6 +315,9 @@ export function handleParticipantSuspended(
   entity.transactionHash = event.transaction.hash
 
   entity.save()
+
+  // state
+  setAccountSuspended(event.params.account, true, event.block.timestamp)
 }
 
 export function handleRoleAdminChanged(event: RoleAdminChangedEvent): void {
@@ -326,6 +362,9 @@ export function handleRoleGranted(event: RoleGrantedEvent): void {
   entity.transactionHash = event.transaction.hash
 
   entity.save()
+
+  // state
+  grantRole(event.params.account, event.params.role, event.block.timestamp)
 }
 
 export function handleRoleRequestApproved(
@@ -344,6 +383,9 @@ export function handleRoleRequestApproved(
   entity.transactionHash = event.transaction.hash
 
   entity.save()
+
+  // state
+  decideRoleRequest(event.params.account, event.params.role, "APPROVED", event.params.by, event.params.decisionHash, event.block.timestamp)
 }
 
 export function handleRoleRequestCancelled(
@@ -360,6 +402,9 @@ export function handleRoleRequestCancelled(
   entity.transactionHash = event.transaction.hash
 
   entity.save()
+
+  // state
+  decideRoleRequest(event.params.account, event.params.role, "CANCELLED", null, null, event.block.timestamp)
 }
 
 export function handleRoleRequestRejected(
@@ -378,6 +423,9 @@ export function handleRoleRequestRejected(
   entity.transactionHash = event.transaction.hash
 
   entity.save()
+
+  // state
+  decideRoleRequest(event.params.account, event.params.role, "REJECTED", event.params.by, event.params.reasonHash, event.block.timestamp)
 }
 
 export function handleRoleRequested(event: RoleRequestedEvent): void {
@@ -394,6 +442,9 @@ export function handleRoleRequested(event: RoleRequestedEvent): void {
   entity.transactionHash = event.transaction.hash
 
   entity.save()
+
+  // state
+  onRoleRequested(event.params.account, event.params.role, event.params.authority, event.params.evidenceHash, event.block.timestamp)
 }
 
 export function handleRoleRevoked(event: RoleRevokedEvent): void {
@@ -409,6 +460,9 @@ export function handleRoleRevoked(event: RoleRevokedEvent): void {
   entity.transactionHash = event.transaction.hash
 
   entity.save()
+
+  // state
+  revokeRole(event.params.account, event.params.role, event.block.timestamp)
 }
 
 export function handleRoleRevokedByAuthority(

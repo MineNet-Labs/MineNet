@@ -1,0 +1,288 @@
+[
+  {
+    "inputs": [
+      {
+        "internalType": "contract IMineNetRegistry",
+        "name": "registry_",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "constructor"
+  },
+  { "inputs": [], "name": "CurrencyManager__InvalidConfig", "type": "error" },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "code", "type": "bytes32" }
+    ],
+    "name": "CurrencyManager__InvalidRate",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "account", "type": "address" }
+    ],
+    "name": "CurrencyManager__NotRegistryAdmin",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "contract IERC20", "name": "token", "type": "address" }
+    ],
+    "name": "CurrencyManager__NotSettlementToken",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "code", "type": "bytes32" },
+      { "internalType": "uint256", "name": "updatedAt", "type": "uint256" }
+    ],
+    "name": "CurrencyManager__StaleRate",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "code", "type": "bytes32" }
+    ],
+    "name": "CurrencyManager__UnknownCurrency",
+    "type": "error"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "code",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint8",
+        "name": "decimals",
+        "type": "uint8"
+      },
+      {
+        "indexed": false,
+        "internalType": "address",
+        "name": "usdFeed",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "maxStaleness",
+        "type": "uint32"
+      },
+      {
+        "indexed": false,
+        "internalType": "bool",
+        "name": "enabled",
+        "type": "bool"
+      }
+    ],
+    "name": "CurrencySet",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "contract IERC20",
+        "name": "token",
+        "type": "address"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "currency",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint8",
+        "name": "decimals",
+        "type": "uint8"
+      },
+      {
+        "indexed": false,
+        "internalType": "bool",
+        "name": "enabled",
+        "type": "bool"
+      }
+    ],
+    "name": "SettlementTokenSet",
+    "type": "event"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "amount", "type": "uint256" },
+      { "internalType": "bytes32", "name": "from", "type": "bytes32" },
+      { "internalType": "bytes32", "name": "to", "type": "bytes32" },
+      { "internalType": "bool", "name": "roundUp", "type": "bool" }
+    ],
+    "name": "convert",
+    "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "contract IERC20", "name": "token", "type": "address" }
+    ],
+    "name": "currencyOf",
+    "outputs": [{ "internalType": "bytes32", "name": "", "type": "bytes32" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "code", "type": "bytes32" }
+    ],
+    "name": "getCurrency",
+    "outputs": [
+      {
+        "components": [
+          { "internalType": "bool", "name": "enabled", "type": "bool" },
+          { "internalType": "uint8", "name": "decimals", "type": "uint8" },
+          {
+            "internalType": "uint32",
+            "name": "maxStaleness",
+            "type": "uint32"
+          },
+          {
+            "internalType": "contract AggregatorV3Interface",
+            "name": "usdFeed",
+            "type": "address"
+          }
+        ],
+        "internalType": "struct CurrencyLib.Currency",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "contract IERC20", "name": "token", "type": "address" }
+    ],
+    "name": "getSettlementToken",
+    "outputs": [
+      {
+        "components": [
+          { "internalType": "bool", "name": "enabled", "type": "bool" },
+          { "internalType": "uint8", "name": "decimals", "type": "uint8" },
+          { "internalType": "bytes32", "name": "currency", "type": "bytes32" }
+        ],
+        "internalType": "struct CurrencyLib.SettlementToken",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "code", "type": "bytes32" }
+    ],
+    "name": "isCurrency",
+    "outputs": [{ "internalType": "bool", "name": "", "type": "bool" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "contract IERC20", "name": "token", "type": "address" }
+    ],
+    "name": "isSettlementToken",
+    "outputs": [{ "internalType": "bool", "name": "", "type": "bool" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "registry",
+    "outputs": [
+      {
+        "internalType": "contract IMineNetRegistry",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "code", "type": "bytes32" },
+      { "internalType": "uint8", "name": "decimals", "type": "uint8" },
+      {
+        "internalType": "contract AggregatorV3Interface",
+        "name": "usdFeed",
+        "type": "address"
+      },
+      { "internalType": "uint32", "name": "maxStaleness", "type": "uint32" },
+      { "internalType": "bool", "name": "enabled", "type": "bool" }
+    ],
+    "name": "setCurrency",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "contract IERC20", "name": "token", "type": "address" },
+      { "internalType": "bytes32", "name": "currency", "type": "bytes32" },
+      { "internalType": "bool", "name": "enabled", "type": "bool" }
+    ],
+    "name": "setSettlementToken",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "amount", "type": "uint256" },
+      { "internalType": "bytes32", "name": "currency", "type": "bytes32" },
+      { "internalType": "contract IERC20", "name": "token", "type": "address" },
+      { "internalType": "bool", "name": "roundUp", "type": "bool" }
+    ],
+    "name": "toTokenAmount",
+    "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "amount", "type": "uint256" },
+      { "internalType": "bytes32", "name": "currency", "type": "bytes32" }
+    ],
+    "name": "toUsd",
+    "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "contract IERC20", "name": "token", "type": "address" },
+      { "internalType": "uint256", "name": "amount", "type": "uint256" }
+    ],
+    "name": "tokenToUsd",
+    "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "code", "type": "bytes32" }
+    ],
+    "name": "usdRate",
+    "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }],
+    "stateMutability": "view",
+    "type": "function"
+  }
+]

@@ -16,6 +16,10 @@ dataSources:
       apiVersion: 0.0.9
       language: wasm/assemblyscript
       entities:
+        - Account
+        - Organization
+        - RoleRequest
+        - Protocol
         - ActionRolesSet
         - CompanyRegistered
         - DefaultAdminDelayChangeCanceled
@@ -64,7 +68,8 @@ dataSources:
           handler: handleOrgReinstated
         - event: OrgSuspended(indexed bytes32,indexed address,bytes32)
           handler: handleOrgSuspended
-        - event: ParticipantOnboarded(indexed address,indexed bytes32,indexed bytes32,bytes32,uint64)
+        - event: ParticipantOnboarded(indexed address,indexed bytes32,indexed
+            bytes32,bytes32,uint64)
           handler: handleParticipantOnboarded
         - event: ParticipantReinstated(indexed address,indexed address,bytes32)
           handler: handleParticipantReinstated
@@ -93,3 +98,1240 @@ dataSources:
         - event: RoleRevokedByAuthority(indexed address,indexed bytes32,indexed address,bytes32)
           handler: handleRoleRevokedByAuthority
       file: ./src/mine-net-registry.ts
+  - kind: ethereum
+    name: LotPassport
+    network: base-sepolia
+    source:
+      address: "0xB7bB2847CcDbe2E895FBA164aD9AA48Df0BDE2c9"
+      abi: LotPassport
+      startBlock: 66136626
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - Account
+        - Lot
+        - PassportEntry
+        - LotFlag
+        - Protocol
+        - Approval
+        - ApprovalForAll
+        - CustodyChanged
+        - EscrowLockChanged
+        - EscrowSet
+        - FinancingSet
+        - FlagRaised
+        - FlagResolved
+        - InspectionRegistrySet
+        - LockerSet
+        - LotRegistered
+        - LotSiteRecorded
+        - LotStatusChanged
+        - ModuleSet
+        - PassportEventRecorded
+        - Paused
+        - SiteRegistrySet
+        - Transfer
+        - Unpaused
+      abis:
+        - name: LotPassport
+          file: ./abis/LotPassport.json
+      eventHandlers:
+        - event: Approval(indexed address,indexed address,indexed uint256)
+          handler: handleApproval
+        - event: ApprovalForAll(indexed address,indexed address,bool)
+          handler: handleApprovalForAll
+        - event: CustodyChanged(indexed uint256,indexed address,indexed address)
+          handler: handleCustodyChanged
+        - event: EscrowLockChanged(indexed uint256,bool)
+          handler: handleEscrowLockChanged
+        - event: EscrowSet(indexed address)
+          handler: handleEscrowSet
+        - event: FinancingSet(indexed address)
+          handler: handleFinancingSet
+        - event: FlagRaised(indexed uint256,indexed uint256,indexed address,bytes32)
+          handler: handleFlagRaised
+        - event: FlagResolved(indexed uint256,indexed uint256,uint8,bytes32)
+          handler: handleFlagResolved
+        - event: InspectionRegistrySet(indexed address)
+          handler: handleInspectionRegistrySet
+        - event: LockerSet(indexed address,bool)
+          handler: handleLockerSet
+        - event: LotRegistered(indexed uint256,indexed bytes32,indexed address,uint128)
+          handler: handleLotRegistered
+        - event: LotSiteRecorded(indexed uint256,indexed uint256)
+          handler: handleLotSiteRecorded
+        - event: LotStatusChanged(indexed uint256,uint8)
+          handler: handleLotStatusChanged
+        - event: ModuleSet(indexed address,bool)
+          handler: handleModuleSet
+        - event: PassportEventRecorded(indexed uint256,indexed uint256,indexed
+            uint8,address,address,bytes32,uint256)
+          handler: handlePassportEventRecorded
+        - event: Paused(address)
+          handler: handlePaused
+        - event: SiteRegistrySet(indexed address)
+          handler: handleSiteRegistrySet
+        - event: Transfer(indexed address,indexed address,indexed uint256)
+          handler: handleTransfer
+        - event: Unpaused(address)
+          handler: handleUnpaused
+      file: ./src/lot-passport.ts
+  - kind: ethereum
+    name: CertificateRegistry
+    network: base-sepolia
+    source:
+      address: "0x981dd026579114b620032d0fE82bb025e9F7E65C"
+      abi: CertificateRegistry
+      startBlock: 66136657
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - Certificate
+        - Account
+        - CertificateIssued
+        - CertificateRevoked
+        - CertificateTypeConfigured
+        - SplitLinked
+        - SplitterSet
+      abis:
+        - name: CertificateRegistry
+          file: ./abis/CertificateRegistry.json
+      eventHandlers:
+        - event: CertificateIssued(indexed uint256,indexed uint256,indexed
+            bytes32,address,uint64,bytes32)
+          handler: handleCertificateIssued
+        - event: CertificateRevoked(indexed uint256,indexed uint256,indexed address,bytes32)
+          handler: handleCertificateRevoked
+        - event: CertificateTypeConfigured(indexed bytes32,indexed bytes32)
+          handler: handleCertificateTypeConfigured
+        - event: SplitLinked(indexed uint256,indexed uint256)
+          handler: handleSplitLinked
+        - event: SplitterSet(address)
+          handler: handleSplitterSet
+      file: ./src/certificate-registry.ts
+  - kind: ethereum
+    name: SupplyChain
+    network: base-sepolia
+    source:
+      address: "0x0A1Ee8C9F14EB76b6b0Dc08Ee611B6C1F2072B52"
+      abi: SupplyChain
+      startBlock: 66136683
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - Lot
+        - Protocol
+        - CheckpointRecorded
+        - ConditionFlagged
+        - CustomsAuthoritySet
+        - CustomsHoldLifted
+        - CustomsHoldPlaced
+        - CustomsRequiredCertsUpdated
+        - CustomsStatusChanged
+        - DefaultToleranceUpdated
+        - DeliveryManagerSet
+        - GradeAttested
+        - GradeDeclared
+        - GradeDiscrepancy
+        - GradeDiscrepancyThresholdUpdated
+        - InspectionAssignerSet
+        - LotFlagged
+        - LotSplit
+        - MassBalanceMismatch
+        - SupplyChainModuleSet
+        - ParticipantAssigned
+        - ParticipantUnassigned
+        - SupplyChainPaused
+        - SupplyChainSplitterSet
+        - ToleranceUpdated
+        - SupplyChainUnpaused
+        - WeightRebaselined
+      abis:
+        - name: SupplyChain
+          file: ./abis/SupplyChain.json
+      eventHandlers:
+        - event: CheckpointRecorded(indexed uint256,indexed uint256,indexed
+            uint8,address,uint128,uint128,uint16,uint16,uint8,bytes32,bytes32)
+          handler: handleCheckpointRecorded
+        - event: ConditionFlagged(indexed uint256,indexed uint256,uint8,uint256)
+          handler: handleConditionFlagged
+        - event: CustomsAuthoritySet(indexed bytes32)
+          handler: handleCustomsAuthoritySet
+        - event: CustomsHoldLifted(indexed uint256,indexed address,bytes32)
+          handler: handleCustomsHoldLifted
+        - event: CustomsHoldPlaced(indexed uint256,indexed address,bytes32)
+          handler: handleCustomsHoldPlaced
+        - event: CustomsRequiredCertsUpdated(bytes32[])
+          handler: handleCustomsRequiredCertsUpdated
+        - event: CustomsStatusChanged(indexed uint256,uint8)
+          handler: handleCustomsStatusChanged
+        - event: DefaultToleranceUpdated(uint16,uint16)
+          handler: handleDefaultToleranceUpdated
+        - event: DeliveryManagerSet(address)
+          handler: handleDeliveryManagerSet
+        - event: GradeAttested(indexed uint256,indexed uint256,indexed address,uint16)
+          handler: handleGradeAttested
+        - event: GradeDeclared(indexed uint256,indexed address,uint16)
+          handler: handleGradeDeclared
+        - event: GradeDiscrepancy(indexed uint256,uint16,uint16)
+          handler: handleGradeDiscrepancy
+        - event: GradeDiscrepancyThresholdUpdated(uint16)
+          handler: handleGradeDiscrepancyThresholdUpdated
+        - event: InspectionAssignerSet(indexed address)
+          handler: handleInspectionAssignerSet
+        - event: LotFlagged(indexed uint256,indexed address,bytes32,uint256)
+          handler: handleLotFlagged
+        - event: LotSplit(indexed uint256,uint256[],uint128[],bytes32)
+          handler: handleLotSplit
+        - event: MassBalanceMismatch(indexed uint256,indexed uint256,uint128,uint128,uint256)
+          handler: handleMassBalanceMismatch
+        - event: ModuleSet(indexed address,bool)
+          handler: handleModuleSet
+        - event: ParticipantAssigned(indexed uint256,indexed address,indexed address)
+          handler: handleParticipantAssigned
+        - event: ParticipantUnassigned(indexed uint256,indexed address,indexed address)
+          handler: handleParticipantUnassigned
+        - event: Paused(address)
+          handler: handlePaused
+        - event: SplitterSet(indexed address,bool)
+          handler: handleSplitterSet
+        - event: ToleranceUpdated(indexed bytes32,uint16)
+          handler: handleToleranceUpdated
+        - event: Unpaused(address)
+          handler: handleUnpaused
+        - event: WeightRebaselined(indexed uint256,indexed address,uint128,bytes32)
+          handler: handleWeightRebaselined
+      file: ./src/supply-chain.ts
+  - kind: ethereum
+    name: DeliveryManager
+    network: base-sepolia
+    source:
+      address: "0xB1B315d3555b1ABc9636e404E6e82E1DD31197e0"
+      abi: DeliveryManager
+      startBlock: 66136784
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - Shipment
+        - Account
+        - DeliveryManagerCheckpointRecorded
+        - Dispatched
+        - EtaUpdated
+        - ExceptionReported
+        - HoldChoiceMade
+        - HoldResolved
+        - ReceiverNamed
+        - ShipmentArrived
+        - ShipmentCancelled
+        - ShipmentCreated
+        - ShipmentDelivered
+        - ShipmentPickedUp
+        - StaffDirectorySet
+      abis:
+        - name: DeliveryManager
+          file: ./abis/DeliveryManager.json
+      eventHandlers:
+        - event: CheckpointRecorded(indexed uint256,indexed address,bytes32,bytes32,uint64)
+          handler: handleCheckpointRecorded
+        - event: Dispatched(indexed uint256,indexed address,bytes32,bytes32,bytes32,uint128[])
+          handler: handleDispatched
+        - event: EtaUpdated(indexed uint256,uint64,bytes32)
+          handler: handleEtaUpdated
+        - event: ExceptionReported(indexed uint256,indexed uint8,indexed address,bytes32)
+          handler: handleExceptionReported
+        - event: HoldChoiceMade(indexed uint256,indexed address,uint8)
+          handler: handleHoldChoiceMade
+        - event: HoldResolved(indexed uint256,indexed address,bool,bytes32)
+          handler: handleHoldResolved
+        - event: ReceiverNamed(indexed uint256,bytes32)
+          handler: handleReceiverNamed
+        - event: ShipmentArrived(indexed uint256,uint64,bytes32)
+          handler: handleShipmentArrived
+        - event: ShipmentCancelled(indexed uint256,bytes32)
+          handler: handleShipmentCancelled
+        - event: ShipmentCreated(indexed uint256,indexed address,indexed
+            address,address,uint256[],uint64,bytes32,bytes32)
+          handler: handleShipmentCreated
+        - event: ShipmentDelivered(indexed uint256,uint64,bool,bytes32)
+          handler: handleShipmentDelivered
+        - event: ShipmentPickedUp(indexed uint256,uint64,bytes32)
+          handler: handleShipmentPickedUp
+        - event: StaffDirectorySet(address)
+          handler: handleStaffDirectorySet
+      file: ./src/delivery-manager.ts
+  - kind: ethereum
+    name: EscrowManager
+    network: base-sepolia
+    source:
+      address: "0xeBeee44aB3194Ec1B774E2be37ffEF115A84CE50"
+      abi: EscrowManager
+      startBlock: 66136752
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - Order
+        - Account
+        - DeliveryConfirmed
+        - DisputeOpened
+        - DisputeResolved
+        - DisputeResponded
+        - DisputeWindowUpdated
+        - DisputeWithdrawn
+        - EvidenceSubmitted
+        - FeeUpdated
+        - GoodsReturned
+        - MarketplaceSet
+        - OrderOpened
+        - OrderRefunded
+        - OrderSettled
+        - EscrowManagerPaused
+        - RequiredCertTypesUpdated
+        - ReturnAddressSet
+        - ReturnDefaulted
+        - ReturnRequired
+        - TitleFinalized
+        - TitlePending
+        - EscrowManagerUnpaused
+        - Withdrawn
+      abis:
+        - name: EscrowManager
+          file: ./abis/EscrowManager.json
+      eventHandlers:
+        - event: DeliveryConfirmed(indexed uint256,uint64)
+          handler: handleDeliveryConfirmed
+        - event: DisputeOpened(indexed uint256,bytes32,uint64)
+          handler: handleDisputeOpened
+        - event: DisputeResolved(indexed uint256,indexed uint8,uint8,uint256,uint256,bool)
+          handler: handleDisputeResolved
+        - event: DisputeResponded(indexed uint256,bytes32)
+          handler: handleDisputeResponded
+        - event: DisputeWindowUpdated(uint32)
+          handler: handleDisputeWindowUpdated
+        - event: DisputeWithdrawn(indexed uint256)
+          handler: handleDisputeWithdrawn
+        - event: EvidenceSubmitted(indexed uint256,indexed uint256,indexed
+            address,bool,uint32,bool,bytes32)
+          handler: handleEvidenceSubmitted
+        - event: FeeUpdated(uint16,address)
+          handler: handleFeeUpdated
+        - event: GoodsReturned(indexed uint256)
+          handler: handleGoodsReturned
+        - event: MarketplaceSet(indexed address)
+          handler: handleMarketplaceSet
+        - event: OrderOpened(indexed uint256,indexed uint256,indexed
+            address,address,address,uint256,uint256,uint64)
+          handler: handleOrderOpened
+        - event: OrderRefunded(indexed uint256,uint256)
+          handler: handleOrderRefunded
+        - event: OrderSettled(indexed uint256,uint256,uint256)
+          handler: handleOrderSettled
+        - event: Paused(address)
+          handler: handlePaused
+        - event: RequiredCertTypesUpdated(bytes32[])
+          handler: handleRequiredCertTypesUpdated
+        - event: ReturnAddressSet(indexed uint256,indexed address)
+          handler: handleReturnAddressSet
+        - event: ReturnDefaulted(indexed uint256)
+          handler: handleReturnDefaulted
+        - event: ReturnRequired(indexed uint256,uint64)
+          handler: handleReturnRequired
+        - event: TitleFinalized(indexed uint256,indexed uint256)
+          handler: handleTitleFinalized
+        - event: TitlePending(indexed uint256,indexed uint256)
+          handler: handleTitlePending
+        - event: Unpaused(address)
+          handler: handleUnpaused
+        - event: Withdrawn(indexed address,indexed address,uint256)
+          handler: handleWithdrawn
+      file: ./src/escrow-manager.ts
+  - kind: ethereum
+    name: Marketplace
+    network: base-sepolia
+    source:
+      address: "0x7ee3489516185473C8e1eC98A19f226e665fB2f8"
+      abi: Marketplace
+      startBlock: 66136824
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - Listing
+        - BuyRequest
+        - Order
+        - Account
+        - BuyRequestCancelled
+        - BuyRequestClaimed
+        - BuyRequestCreated
+        - EIP712DomainChanged
+        - ListingCreated
+        - ListingDelisted
+        - ListingSold
+        - ListingUpdated
+        - LotSplitForRequest
+        - OfferAccepted
+        - OfferNonceCancelled
+        - MarketplacePaused
+        - PreferredCurrencySet
+        - MarketplaceUnpaused
+        - MarketplaceWithdrawn
+      abis:
+        - name: Marketplace
+          file: ./abis/Marketplace.json
+      eventHandlers:
+        - event: BuyRequestCancelled(indexed uint256,uint256)
+          handler: handleBuyRequestCancelled
+        - event: BuyRequestClaimed(indexed uint256,indexed uint256,indexed
+            address,uint256,uint256,uint256,uint256)
+          handler: handleBuyRequestClaimed
+        - event: BuyRequestCreated(indexed uint256,indexed address,indexed
+            bytes32,address,uint128,uint128,uint256,uint16,uint64)
+          handler: handleBuyRequestCreated
+        - event: EIP712DomainChanged()
+          handler: handleEIP712DomainChanged
+        - event: ListingCreated(indexed uint256,indexed uint256,indexed
+            address,address,bytes32,uint8,uint256,uint32,uint64,bytes32)
+          handler: handleListingCreated
+        - event: ListingDelisted(indexed uint256,indexed uint256,indexed address)
+          handler: handleListingDelisted
+        - event: ListingSold(indexed uint256,indexed uint256,indexed
+            address,uint256,uint256,uint256)
+          handler: handleListingSold
+        - event: ListingUpdated(indexed
+            uint256,uint32,bytes32,uint8,uint256,uint256,uint32,uint64,bytes32)
+          handler: handleListingUpdated
+        - event: LotSplitForRequest(indexed uint256,indexed uint256,indexed uint256,uint128)
+          handler: handleLotSplitForRequest
+        - event: OfferAccepted(indexed bytes32,indexed uint256,indexed
+            address,address,uint256,uint256)
+          handler: handleOfferAccepted
+        - event: OfferNonceCancelled(indexed address,uint256)
+          handler: handleOfferNonceCancelled
+        - event: Paused(address)
+          handler: handlePaused
+        - event: PreferredCurrencySet(indexed address,indexed bytes32)
+          handler: handlePreferredCurrencySet
+        - event: Unpaused(address)
+          handler: handleUnpaused
+        - event: Withdrawn(indexed address,indexed address,uint256)
+          handler: handleWithdrawn
+      file: ./src/marketplace.ts
+  - kind: ethereum
+    name: CurrencyManager
+    network: base-sepolia
+    source:
+      address: "0xb1B8f334F9d78ad46762FD75049B591d00a7386f"
+      abi: CurrencyManager
+      startBlock: 66136715
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - CurrencySet
+        - SettlementTokenSet
+      abis:
+        - name: CurrencyManager
+          file: ./abis/CurrencyManager.json
+      eventHandlers:
+        - event: CurrencySet(indexed bytes32,uint8,address,uint32,bool)
+          handler: handleCurrencySet
+        - event: SettlementTokenSet(indexed address,indexed bytes32,uint8,bool)
+          handler: handleSettlementTokenSet
+      file: ./src/currency-manager.ts
+  - kind: ethereum
+    name: OracleRateFeed
+    network: base-sepolia
+    source:
+      address: "0xBa2015719c163C17C5e02Ea3C21C0e50dC556437"
+      abi: OracleRateFeed
+      startBlock: 66136854
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - MaxDeviationSet
+        - RatePosted
+      abis:
+        - name: OracleRateFeed
+          file: ./abis/OracleRateFeed.json
+      eventHandlers:
+        - event: MaxDeviationSet(uint16)
+          handler: handleMaxDeviationSet
+        - event: RatePosted(indexed uint80,int256,indexed address)
+          handler: handleRatePosted
+      file: ./src/oracle-rate-feed.ts
+  - kind: ethereum
+    name: MineralPriceOracle
+    network: base-sepolia
+    source:
+      address: "0x9B0B7Ea5E9149DB9f381ae2c0E265AbE39De62Af"
+      abi: MineralPriceOracle
+      startBlock: 66137133
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - FeedSet
+      abis:
+        - name: MineralPriceOracle
+          file: ./abis/MineralPriceOracle.json
+      eventHandlers:
+        - event: FeedSet(indexed bytes32,address,uint32,bytes32)
+          handler: handleFeedSet
+      file: ./src/mineral-price-oracle.ts
+  - kind: ethereum
+    name: LicenceRegistry
+    network: base-sepolia
+    source:
+      address: "0x7f550BbbA6CBD074c86Ea586FA1e612857E28b4D"
+      abi: LicenceRegistry
+      startBlock: 66136884
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - Licence
+        - Organization
+        - LicenceExpired
+        - LicenceExpiryReminder
+        - LicenceIssued
+        - LicenceReinstated
+        - LicenceRenewed
+        - LicenceRevoked
+        - LicenceSuspended
+        - ReminderThresholdsSet
+      abis:
+        - name: LicenceRegistry
+          file: ./abis/LicenceRegistry.json
+      eventHandlers:
+        - event: LicenceExpired(indexed uint256,indexed bytes32,uint64)
+          handler: handleLicenceExpired
+        - event: LicenceExpiryReminder(indexed uint256,indexed bytes32,uint64,uint64)
+          handler: handleLicenceExpiryReminder
+        - event: LicenceIssued(indexed uint256,indexed bytes32,indexed
+            bytes32,bytes32,uint64,uint64,bytes32)
+          handler: handleLicenceIssued
+        - event: LicenceReinstated(indexed uint256,indexed address,bytes32)
+          handler: handleLicenceReinstated
+        - event: LicenceRenewed(indexed uint256,uint64,bytes32)
+          handler: handleLicenceRenewed
+        - event: LicenceRevoked(indexed uint256,indexed address,bytes32)
+          handler: handleLicenceRevoked
+        - event: LicenceSuspended(indexed uint256,indexed address,bytes32)
+          handler: handleLicenceSuspended
+        - event: ReminderThresholdsSet(uint32[])
+          handler: handleReminderThresholdsSet
+      file: ./src/licence-registry.ts
+  - kind: ethereum
+    name: MineSiteRegistry
+    network: base-sepolia
+    source:
+      address: "0xc5F544e97A8cD63a19F6153961Eef66765fd310F"
+      abi: MineSiteRegistry
+      startBlock: 66136923
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - Concession
+        - Site
+        - SiteMineral
+        - Organization
+        - ConcessionGranted
+        - ConcessionRevoked
+        - ExtractionCeilingSet
+        - ExtractionLotted
+        - ExtractionRecorded
+        - ExtractionReduced
+        - MineSiteRegistryInspectionRegistrySet
+        - PassportSet
+        - ReserveDeclared
+        - ReserveVerified
+        - SafetyInspected
+        - SafetyMeasureRecorded
+        - SafetyPolicySet
+        - SiteLocationCorrected
+        - SiteOperationsSet
+        - SiteRegistered
+        - SiteStatusChanged
+        - SiteValidated
+        - MineSiteRegistryStaffDirectorySet
+        - ValidationRequiredSet
+      abis:
+        - name: MineSiteRegistry
+          file: ./abis/MineSiteRegistry.json
+      eventHandlers:
+        - event: ConcessionGranted(indexed uint256,indexed bytes32,indexed uint256,bytes32,bytes32)
+          handler: handleConcessionGranted
+        - event: ConcessionRevoked(indexed uint256,indexed address,bytes32)
+          handler: handleConcessionRevoked
+        - event: ExtractionCeilingSet(indexed uint256,indexed bytes32,uint128,bytes32)
+          handler: handleExtractionCeilingSet
+        - event: ExtractionLotted(indexed uint256,indexed bytes32,uint128)
+          handler: handleExtractionLotted
+        - event: ExtractionRecorded(indexed uint256,indexed bytes32,uint128,bytes32,indexed address)
+          handler: handleExtractionRecorded
+        - event: ExtractionReduced(indexed uint256,indexed bytes32,uint128,bytes32,indexed address)
+          handler: handleExtractionReduced
+        - event: InspectionRegistrySet(indexed address)
+          handler: handleInspectionRegistrySet
+        - event: PassportSet(indexed address)
+          handler: handlePassportSet
+        - event: ReserveDeclared(indexed uint256,indexed bytes32,uint128,bytes32,address)
+          handler: handleReserveDeclared
+        - event: ReserveVerified(indexed uint256,indexed bytes32,indexed address,bytes32)
+          handler: handleReserveVerified
+        - event: SafetyInspected(indexed uint256,indexed address,bool,bytes32)
+          handler: handleSafetyInspected
+        - event: SafetyMeasureRecorded(indexed uint256,indexed uint8,indexed address,bytes32)
+          handler: handleSafetyMeasureRecorded
+        - event: SafetyPolicySet(uint32,uint32)
+          handler: handleSafetyPolicySet
+        - event: SiteLocationCorrected(indexed
+            uint256,(int32,int32,int16,string,string,string,string,string),bytes32,indexed
+            address)
+          handler: handleSiteLocationCorrected
+        - event: SiteOperationsSet(address)
+          handler: handleSiteOperationsSet
+        - event: SiteRegistered(indexed uint256,indexed uint256,indexed
+            bytes32,bytes32,(int32,int32,int16,string,string,string,string,string),bytes32)
+          handler: handleSiteRegistered
+        - event: SiteStatusChanged(indexed uint256,uint8,indexed address,bytes32)
+          handler: handleSiteStatusChanged
+        - event: SiteValidated(indexed uint256,uint8,uint64,bytes32,indexed address)
+          handler: handleSiteValidated
+        - event: StaffDirectorySet(indexed address)
+          handler: handleStaffDirectorySet
+        - event: ValidationRequiredSet(bool)
+          handler: handleValidationRequiredSet
+      file: ./src/mine-site-registry.ts
+  - kind: ethereum
+    name: InspectionRegistry
+    network: base-sepolia
+    source:
+      address: "0x2995598088702E4f827019C1796DEEa54F619ce0"
+      abi: InspectionRegistry
+      startBlock: 66137258
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - AvailabilitySet
+        - DrawFailed
+        - DrawRequested
+        - InspectionAssigned
+        - InspectionCompleted
+        - InspectionDeclined
+        - InspectionWindowSet
+        - InspectorDeployed
+        - InspectorRemoved
+        - InspectorateSet
+        - SiteQcSet
+        - VrfConfigSet
+        - Inspector
+        - Inspection
+        - Organization
+        - Account
+        - Lot
+      abis:
+        - name: InspectionRegistry
+          file: ./abis/InspectionRegistry.json
+      eventHandlers:
+        - event: AvailabilitySet(indexed address,bool)
+          handler: handleAvailabilitySet
+        - event: DrawFailed(indexed uint256,indexed uint256)
+          handler: handleDrawFailed
+        - event: DrawRequested(indexed uint256,indexed uint256,indexed address)
+          handler: handleDrawRequested
+        - event: InspectionAssigned(indexed uint256,indexed address,indexed
+            address,bytes32,uint64,uint32)
+          handler: handleInspectionAssigned
+        - event: InspectionCompleted(indexed uint256,indexed address,uint32)
+          handler: handleInspectionCompleted
+        - event: InspectionDeclined(indexed uint256,indexed address,bytes32)
+          handler: handleInspectionDeclined
+        - event: InspectionWindowSet(uint32)
+          handler: handleInspectionWindowSet
+        - event: InspectorDeployed(indexed address,indexed bytes32,bytes32[],indexed address)
+          handler: handleInspectorDeployed
+        - event: InspectorRemoved(indexed address,indexed address,bytes32)
+          handler: handleInspectorRemoved
+        - event: InspectorateSet(indexed bytes32,uint8,indexed address)
+          handler: handleInspectorateSet
+        - event: SiteQcSet(indexed address)
+          handler: handleSiteQcSet
+        - event: VrfConfigSet(indexed address,bytes32,uint256)
+          handler: handleVrfConfigSet
+      file: ./src/inspection-registry.ts
+  - kind: ethereum
+    name: AuditRegistry
+    network: base-sepolia
+    source:
+      address: "0xEF5e70DDDDbaA55197F899BF02085C33879188e7"
+      abi: AuditRegistry
+      startBlock: 66137290
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - AccreditationSuspended
+        - AuditAccepted
+        - AuditCompleted
+        - AuditConsented
+        - AuditEnded
+        - AuditReported
+        - AuditRequested
+        - AuditorAccredited
+        - ConflictSet
+        - SchemeSet
+        - AuditScheme
+        - AuditorAccreditation
+        - AuditConflict
+        - AuditEngagement
+        - Organization
+      abis:
+        - name: AuditRegistry
+          file: ./abis/AuditRegistry.json
+      eventHandlers:
+        - event: AccreditationSuspended(indexed bytes32,indexed bytes32,bool,indexed
+            address,bytes32)
+          handler: handleAccreditationSuspended
+        - event: AuditAccepted(indexed uint256,indexed address)
+          handler: handleAuditAccepted
+        - event: AuditCompleted(indexed uint256,indexed bytes32,bool,bool,bytes32,uint64)
+          handler: handleAuditCompleted
+        - event: AuditConsented(indexed uint256,indexed address)
+          handler: handleAuditConsented
+        - event: AuditEnded(indexed uint256,uint8,indexed address)
+          handler: handleAuditEnded
+        - event: AuditReported(indexed uint256,bool,bytes32)
+          handler: handleAuditReported
+        - event: AuditRequested(indexed uint256,indexed bytes32,indexed bytes32,bytes32,address)
+          handler: handleAuditRequested
+        - event: AuditorAccredited(indexed bytes32,indexed bytes32,uint64,indexed address,bytes32)
+          handler: handleAuditorAccredited
+        - event: ConflictSet(indexed bytes32,indexed bytes32,bool,indexed address,bytes32)
+          handler: handleConflictSet
+        - event: SchemeSet(indexed bytes32,(bool,bool,uint8,bytes32,uint32,uint32))
+          handler: handleSchemeSet
+      file: ./src/audit-registry.ts
+  - kind: ethereum
+    name: WorkforceManager
+    network: base-sepolia
+    source:
+      address: "0xC3821FD40a2212D88aA1B5eaF21b9027B1938bd4"
+      abi: WorkforceManager
+      startBlock: 66136954
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - AttendanceRecorded
+        - CashPolicySet
+        - CashRiskFlagged
+        - PaymentAcknowledged
+        - PaymentDisputed
+        - PaymentRecorded
+        - PayrollEngineSet
+        - RoleAssigned
+        - RoleDefined
+        - WorkforceManagerSiteOperationsSet
+        - SiteSeatAssigned
+        - WalletChangeProposed
+        - WorkerAssigned
+        - WorkerRegistered
+        - WorkerStatusChanged
+        - WorkerWalletChanged
+        - Worker
+        - StaffRoleDefinition
+        - WorkerPayment
+        - Site
+        - Organization
+      abis:
+        - name: WorkforceManager
+          file: ./abis/WorkforceManager.json
+      eventHandlers:
+        - event: AttendanceRecorded(indexed bytes32,indexed uint256,indexed uint64,address)
+          handler: handleAttendanceRecorded
+        - event: CashPolicySet(uint256,uint32)
+          handler: handleCashPolicySet
+        - event: CashRiskFlagged(indexed uint256,indexed bytes32,uint256)
+          handler: handleCashRiskFlagged
+        - event: PaymentAcknowledged(indexed uint256,indexed address,bytes32)
+          handler: handlePaymentAcknowledged
+        - event: PaymentDisputed(indexed uint256,indexed address,bytes32)
+          handler: handlePaymentDisputed
+        - event: PaymentRecorded(indexed uint256,indexed bytes32,indexed
+            bytes32,uint8,uint8,bytes32,uint256,uint256,bytes32)
+          handler: handlePaymentRecorded
+        - event: PayrollEngineSet(address)
+          handler: handlePayrollEngineSet
+        - event: RoleAssigned(indexed bytes32,indexed bytes32,bool,indexed address)
+          handler: handleRoleAssigned
+        - event: RoleDefined(indexed bytes32,indexed bytes32,uint32)
+          handler: handleRoleDefined
+        - event: SiteOperationsSet(address)
+          handler: handleSiteOperationsSet
+        - event: SiteSeatAssigned(indexed uint256,indexed uint8,indexed bytes32,bytes32,address)
+          handler: handleSiteSeatAssigned
+        - event: WalletChangeProposed(indexed bytes32,address,indexed address)
+          handler: handleWalletChangeProposed
+        - event: WorkerAssigned(indexed bytes32,indexed uint256,indexed uint256)
+          handler: handleWorkerAssigned
+        - event: WorkerRegistered(indexed bytes32,indexed bytes32,address,indexed uint256)
+          handler: handleWorkerRegistered
+        - event: WorkerStatusChanged(indexed bytes32,bool)
+          handler: handleWorkerStatusChanged
+        - event: WorkerWalletChanged(indexed bytes32,address)
+          handler: handleWorkerWalletChanged
+      file: ./src/workforce-manager.ts
+  - kind: ethereum
+    name: SiteOperations
+    network: base-sepolia
+    source:
+      address: "0x407BAA253d1054340ec37FE4E1DB3b3989DbE331"
+      abi: SiteOperations
+      startBlock: 66136983
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - BudgetUpdated
+        - EmploymentEnded
+        - HireDecided
+        - HireSubmitted
+        - LotModulesSet
+        - LotQcRecorded
+        - LotRegisteredAtSite
+        - OutputVerified
+        - PositionClosed
+        - PositionDecided
+        - PositionRequested
+        - ReportInspected
+        - ReportSubmitted
+        - TerminationRequested
+        - TunnelStatusChanged
+        - VacancyOpened
+        - SiteReport
+        - ReportOutput
+        - Tunnel
+        - Position
+        - Hire
+        - SiteBudget
+        - Lot
+      abis:
+        - name: SiteOperations
+          file: ./abis/SiteOperations.json
+      eventHandlers:
+        - event: BudgetUpdated(indexed uint256,indexed bytes32,uint32,uint128,uint128,uint128)
+          handler: handleBudgetUpdated
+        - event: EmploymentEnded(indexed uint256,indexed address,bytes32)
+          handler: handleEmploymentEnded
+        - event: HireDecided(indexed uint256,bool,indexed address,bytes32)
+          handler: handleHireDecided
+        - event: HireSubmitted(indexed uint256,indexed uint256,indexed bytes32,address,bytes32)
+          handler: handleHireSubmitted
+        - event: LotModulesSet(address,address,address)
+          handler: handleLotModulesSet
+        - event: LotQcRecorded(indexed uint256,indexed uint256,indexed
+            address,uint8,uint128,uint16,bytes32)
+          handler: handleLotQcRecorded
+        - event: LotRegisteredAtSite(indexed uint256,indexed uint256,indexed
+            address,address,uint256)
+          handler: handleLotRegisteredAtSite
+        - event: OutputVerified(indexed uint256,indexed uint256,indexed bytes32,uint128,uint128)
+          handler: handleOutputVerified
+        - event: PositionClosed(indexed uint256,uint32,indexed address,bytes32)
+          handler: handlePositionClosed
+        - event: PositionDecided(indexed uint256,uint32,indexed address,bytes32)
+          handler: handlePositionDecided
+        - event: PositionRequested(indexed uint256,indexed uint256,indexed
+            bytes32,uint32,uint32,uint8,uint128)
+          handler: handlePositionRequested
+        - event: ReportInspected(indexed uint256,bool,indexed address,indexed bytes32,bytes32)
+          handler: handleReportInspected
+        - event: ReportSubmitted(indexed uint256,indexed uint256,indexed
+            address,uint8,uint64,uint64,bytes32)
+          handler: handleReportSubmitted
+        - event: TerminationRequested(indexed uint256,indexed address,bytes32)
+          handler: handleTerminationRequested
+        - event: TunnelStatusChanged(indexed uint256,indexed bytes32,uint8,uint8,indexed uint256)
+          handler: handleTunnelStatusChanged
+        - event: VacancyOpened(indexed uint256,uint64,bytes32)
+          handler: handleVacancyOpened
+      file: ./src/site-operations.ts
+  - kind: ethereum
+    name: PayrollEngine
+    network: base-sepolia
+    source:
+      address: "0x13a0E6c1B7C22A986BDcf40A49D9B8AEBEEA23fD"
+      abi: PayrollEngine
+      startBlock: 66137022
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - HolidaySet
+        - LeaveDecided
+        - LeaveRecorded
+        - LeaveRequested
+        - NoShowAlert
+        - OvertimeAuthorized
+        - PayPolicySet
+        - PeriodSettled
+        - RosterSet
+        - SalaryOwed
+        - SalaryPaid
+        - PayPolicy
+        - Holiday
+        - LeaveRequest
+        - PayPeriod
+        - Hire
+        - Organization
+      abis:
+        - name: PayrollEngine
+          file: ./abis/PayrollEngine.json
+      eventHandlers:
+        - event: HolidaySet(indexed bytes32,indexed uint64,bool)
+          handler: handleHolidaySet
+        - event: LeaveDecided(indexed uint256,bool,indexed address,bytes32)
+          handler: handleLeaveDecided
+        - event: LeaveRecorded(indexed uint256,indexed uint64,uint8,indexed address,bytes32)
+          handler: handleLeaveRecorded
+        - event: LeaveRequested(indexed uint256,indexed uint256,uint8,uint64[],bytes32)
+          handler: handleLeaveRequested
+        - event: NoShowAlert(indexed uint256,uint32,uint32)
+          handler: handleNoShowAlert
+        - event: OvertimeAuthorized(indexed uint256,indexed uint64,indexed address,bytes32)
+          handler: handleOvertimeAuthorized
+        - event: PayPolicySet(indexed
+            uint256,(address,uint8,uint8,uint8,uint16,uint16,uint16,address,address))
+          handler: handlePayPolicySet
+        - event: PeriodSettled(indexed uint256,indexed
+            uint32,(uint32,uint32,uint32,uint32,uint32,uint32,uint256,uint256,uint256,uint256))
+          handler: handlePeriodSettled
+        - event: RosterSet(indexed uint256,uint8,indexed address)
+          handler: handleRosterSet
+        - event: SalaryOwed(indexed uint256,uint256)
+          handler: handleSalaryOwed
+        - event: SalaryPaid(indexed uint256,indexed address,uint256,indexed uint256,bool)
+          handler: handleSalaryPaid
+      file: ./src/payroll-engine.ts
+  - kind: ethereum
+    name: LotTagRegistry
+    network: base-sepolia
+    source:
+      address: "0x7ef2e9C369622Ff5df2D1543A7A33Fe9E0551643"
+      abi: LotTagRegistry
+      startBlock: 66137061
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - SealBinderSet
+        - TagBound
+        - TagScanned
+        - TagVoided
+      abis:
+        - name: LotTagRegistry
+          file: ./abis/LotTagRegistry.json
+      eventHandlers:
+        - event: SealBinderSet(indexed address)
+          handler: handleSealBinderSet
+        - event: TagBound(indexed uint256,indexed bytes32,indexed address)
+          handler: handleTagBound
+        - event: TagScanned(indexed bytes32,indexed uint256,indexed address,uint8,bytes32,bytes32)
+          handler: handleTagScanned
+        - event: TagVoided(indexed uint256,indexed bytes32,indexed address,bytes32)
+          handler: handleTagVoided
+      file: ./src/lot-tag-registry.ts
+  - kind: ethereum
+    name: CargoTracker
+    network: base-sepolia
+    source:
+      address: "0xc2f879514bba4E4168C65114a5CeAEF85e66Ca5C"
+      abi: CargoTracker
+      startBlock: 66137104
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - MaxSilenceSet
+        - PositionReported
+        - RouteDeviationReported
+        - TamperAlert
+        - TrackerActiveSet
+        - TrackerAttached
+        - TrackerDetached
+        - TrackerRegistered
+      abis:
+        - name: CargoTracker
+          file: ./abis/CargoTracker.json
+      eventHandlers:
+        - event: MaxSilenceSet(uint32)
+          handler: handleMaxSilenceSet
+        - event: PositionReported(indexed uint256,indexed bytes32,int32,int32,uint64,uint8)
+          handler: handlePositionReported
+        - event: RouteDeviationReported(indexed uint256,indexed address,bytes32)
+          handler: handleRouteDeviationReported
+        - event: TamperAlert(indexed uint256,indexed bytes32,uint64)
+          handler: handleTamperAlert
+        - event: TrackerActiveSet(indexed bytes32,bool)
+          handler: handleTrackerActiveSet
+        - event: TrackerAttached(indexed uint256,indexed bytes32,bytes32,address)
+          handler: handleTrackerAttached
+        - event: TrackerDetached(indexed uint256,indexed bytes32)
+          handler: handleTrackerDetached
+        - event: TrackerRegistered(indexed bytes32,indexed address)
+          handler: handleTrackerRegistered
+      file: ./src/cargo-tracker.ts
+  - kind: ethereum
+    name: B2B
+    network: base-sepolia
+    source:
+      address: "0x8909e16d24b600eF182De7b6800660b982016b74"
+      abi: B2B
+      startBlock: 66137193
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - AdjustmentCleared
+        - AdjustmentConfirmed
+        - AdjustmentRequested
+        - AgreementActivated
+        - AgreementAmended
+        - AgreementClosed
+        - AgreementDeclined
+        - AgreementProposed
+        - AgreementSigned
+        - DeliveryAccepted
+        - DeliveryArrived
+        - DeliveryClosed
+        - DeliveryDispatched
+        - DeliveryDisputed
+        - DeliveryFunded
+        - DeliveryRejected
+        - DeliverySettled
+        - B2BPaused
+        - SettlementOffered
+        - TerminationRequestWithdrawn
+        - B2BTerminationRequested
+        - TransporterAccepted
+        - B2BUnpaused
+        - B2BWithdrawn
+        - SupplyAgreement
+        - SupplyDelivery
+        - Organization
+        - Account
+      abis:
+        - name: B2B
+          file: ./abis/B2B.json
+      eventHandlers:
+        - event: AdjustmentCleared(indexed uint256,indexed uint256,indexed address)
+          handler: handleAdjustmentCleared
+        - event: AdjustmentConfirmed(indexed uint256,indexed uint256)
+          handler: handleAdjustmentConfirmed
+        - event: AdjustmentRequested(indexed uint256,indexed uint256,uint8,uint128,uint256,uint64)
+          handler: handleAdjustmentRequested
+        - event: AgreementActivated(indexed uint256,uint32,uint64,uint64)
+          handler: handleAgreementActivated
+        - event: AgreementAmended(indexed uint256,uint32,indexed
+            address,(bytes32,uint128,uint16,uint16,uint256,uint32,uint32,uint32),bytes32)
+          handler: handleAgreementAmended
+        - event: AgreementClosed(indexed uint256,uint8,bool)
+          handler: handleAgreementClosed
+        - event: AgreementDeclined(indexed uint256,uint8,indexed address,bytes32)
+          handler: handleAgreementDeclined
+        - event: AgreementProposed(indexed uint256,indexed bytes32,indexed
+            bytes32,uint8,(bytes32,uint128,uint16,uint16,uint256,uint32,uint32,uint32),bytes32)
+          handler: handleAgreementProposed
+        - event: AgreementSigned(indexed uint256,uint32,uint8,indexed address)
+          handler: handleAgreementSigned
+        - event: DeliveryAccepted(indexed uint256,indexed uint256,uint256,uint256,uint256,bool)
+          handler: handleDeliveryAccepted
+        - event: DeliveryArrived(indexed uint256,indexed uint256,bool)
+          handler: handleDeliveryArrived
+        - event: DeliveryClosed(indexed uint256,indexed uint256,uint8,uint256)
+          handler: handleDeliveryClosed
+        - event: DeliveryDispatched(indexed uint256,indexed
+            uint256,uint256[],uint128,uint256,bytes32)
+          handler: handleDeliveryDispatched
+        - event: DeliveryDisputed(indexed uint256,indexed uint256,indexed address,bytes32)
+          handler: handleDeliveryDisputed
+        - event: DeliveryFunded(indexed uint256,indexed uint256,uint256,uint256)
+          handler: handleDeliveryFunded
+        - event: DeliveryRejected(indexed uint256,indexed uint256,uint256,bool)
+          handler: handleDeliveryRejected
+        - event: DeliverySettled(indexed uint256,indexed
+            uint256,uint256,uint256,bool,address,bytes32)
+          handler: handleDeliverySettled
+        - event: Paused(address)
+          handler: handlePaused
+        - event: SettlementOffered(indexed uint256,indexed uint256,uint8,uint256)
+          handler: handleSettlementOffered
+        - event: TerminationRequestWithdrawn(indexed uint256)
+          handler: handleTerminationRequestWithdrawn
+        - event: TerminationRequested(indexed uint256,uint8,bytes32)
+          handler: handleTerminationRequested
+        - event: TransporterAccepted(indexed uint256,uint32,indexed address)
+          handler: handleTransporterAccepted
+        - event: Unpaused(address)
+          handler: handleUnpaused
+        - event: Withdrawn(indexed address,indexed address,uint256)
+          handler: handleWithdrawn
+      file: ./src/b-2-b.ts
+  - kind: ethereum
+    name: B2BServices
+    network: base-sepolia
+    source:
+      address: "0xC05C8DCca0ACB35C3277D3bE4CA4486106F94843"
+      abi: B2BServices
+      startBlock: 66137225
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - B2BServicesAgreementClosed
+        - B2BServicesAgreementDeclined
+        - B2BServicesAgreementSigned
+        - JobAccepted
+        - JobClaimed
+        - JobClosed
+        - JobDisputed
+        - JobFunded
+        - JobSettled
+        - B2BServicesPaused
+        - ServiceActivated
+        - ServiceAmended
+        - ServiceProposed
+        - B2BServicesSettlementOffered
+        - B2BServicesTerminationRequestWithdrawn
+        - B2BServicesTerminationRequested
+        - B2BServicesUnpaused
+        - B2BServicesWithdrawn
+        - ServiceAgreement
+        - ServiceJob
+        - Organization
+        - Account
+      abis:
+        - name: B2BServices
+          file: ./abis/B2BServices.json
+      eventHandlers:
+        - event: AgreementClosed(indexed uint256,uint8,bool)
+          handler: handleAgreementClosed
+        - event: AgreementDeclined(indexed uint256,uint8,indexed address,bytes32)
+          handler: handleAgreementDeclined
+        - event: AgreementSigned(indexed uint256,uint32,uint8,indexed address)
+          handler: handleAgreementSigned
+        - event: JobAccepted(indexed uint256,indexed uint256,uint256,uint256,bool)
+          handler: handleJobAccepted
+        - event: JobClaimed(indexed uint256,indexed uint256,uint256[],uint128,uint256,bytes32)
+          handler: handleJobClaimed
+        - event: JobClosed(indexed uint256,indexed uint256,uint8,uint256)
+          handler: handleJobClosed
+        - event: JobDisputed(indexed uint256,indexed uint256,bytes32)
+          handler: handleJobDisputed
+        - event: JobFunded(indexed uint256,indexed uint256,uint256)
+          handler: handleJobFunded
+        - event: JobSettled(indexed uint256,indexed uint256,uint256,uint256,address,bytes32)
+          handler: handleJobSettled
+        - event: Paused(address)
+          handler: handlePaused
+        - event: ServiceActivated(indexed uint256,uint32,uint64,uint64)
+          handler: handleServiceActivated
+        - event: ServiceAmended(indexed uint256,uint32,indexed
+            address,(uint8,uint8,uint256,uint128,uint32,uint32,uint32),bytes32)
+          handler: handleServiceAmended
+        - event: ServiceProposed(indexed uint256,indexed bytes32,indexed
+            bytes32,(uint8,uint8,uint256,uint128,uint32,uint32,uint32),bytes32)
+          handler: handleServiceProposed
+        - event: SettlementOffered(indexed uint256,indexed uint256,uint8,uint256)
+          handler: handleSettlementOffered
+        - event: TerminationRequestWithdrawn(indexed uint256)
+          handler: handleTerminationRequestWithdrawn
+        - event: TerminationRequested(indexed uint256,uint8,bytes32)
+          handler: handleTerminationRequested
+        - event: Unpaused(address)
+          handler: handleUnpaused
+        - event: Withdrawn(indexed address,indexed address,uint256)
+          handler: handleWithdrawn
+      file: ./src/b-2-b-services.ts
+  - kind: ethereum
+    name: LotFinance
+    network: base-sepolia
+    source:
+      address: "0xc383CD4423C0D08123ac6c976E78B57D2166186F"
+      abi: LotFinance
+      startBlock: 66137317
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - Loan
+        - Cover
+        - Account
+        - CoverBound
+        - CoverRequestClosed
+        - CoverRequested
+        - LienReleased
+        - LoanFunded
+        - LoanRepayment
+        - LoanRequestClosed
+        - LoanRequested
+        - LoanSettledFromSale
+        - LotFinancePaused
+        - LotFinanceUnpaused
+      abis:
+        - name: LotFinance
+          file: ./abis/LotFinance.json
+      eventHandlers:
+        - event: CoverBound(indexed uint256,bytes32,uint64)
+          handler: handleCoverBound
+        - event: CoverRequestClosed(indexed uint256,uint8)
+          handler: handleCoverRequestClosed
+        - event: CoverRequested(indexed uint256,indexed uint256,indexed address,address,bytes32)
+          handler: handleCoverRequested
+        - event: LienReleased(indexed uint256,indexed uint256,uint8,bytes32)
+          handler: handleLienReleased
+        - event: LoanFunded(indexed uint256,uint64,bool)
+          handler: handleLoanFunded
+        - event: LoanRepayment(indexed uint256,indexed address,uint256,uint256)
+          handler: handleLoanRepayment
+        - event: LoanRequestClosed(indexed uint256,uint8)
+          handler: handleLoanRequestClosed
+        - event: LoanRequested(indexed uint256,indexed uint256,indexed
+            address,address,address,uint256,uint256,uint32)
+          handler: handleLoanRequested
+        - event: LoanSettledFromSale(indexed uint256,uint256,uint256)
+          handler: handleLoanSettledFromSale
+        - event: Paused(address)
+          handler: handlePaused
+        - event: Unpaused(address)
+          handler: handleUnpaused
+      file: ./src/lot-finance.ts

@@ -1,0 +1,864 @@
+[
+  {
+    "inputs": [
+      {
+        "internalType": "contract IMineNetRegistry",
+        "name": "registry_",
+        "type": "address"
+      },
+      {
+        "internalType": "contract ILotPassport",
+        "name": "passport_",
+        "type": "address"
+      },
+      {
+        "internalType": "contract ISupplyChain",
+        "name": "supplyChain_",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "constructor"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "tokenId", "type": "uint256" },
+      { "internalType": "uint256", "name": "shipmentId", "type": "uint256" }
+    ],
+    "name": "DeliveryManager__AlreadyInShipment",
+    "type": "error"
+  },
+  { "inputs": [], "name": "DeliveryManager__EmptyShipment", "type": "error" },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "shipmentId", "type": "uint256" },
+      { "internalType": "uint64", "name": "expiresAt", "type": "uint64" }
+    ],
+    "name": "DeliveryManager__HoldNotExpired",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "carrier", "type": "address" }
+    ],
+    "name": "DeliveryManager__InvalidCarrier",
+    "type": "error"
+  },
+  { "inputs": [], "name": "DeliveryManager__InvalidChoice", "type": "error" },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "consignee", "type": "address" }
+    ],
+    "name": "DeliveryManager__InvalidConsignee",
+    "type": "error"
+  },
+  {
+    "inputs": [{ "internalType": "uint64", "name": "eta", "type": "uint64" }],
+    "name": "DeliveryManager__InvalidEta",
+    "type": "error"
+  },
+  { "inputs": [], "name": "DeliveryManager__InvalidSeal", "type": "error" },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "shipmentId", "type": "uint256" },
+      {
+        "internalType": "enum DeliveryLib.ShipmentStatus",
+        "name": "status",
+        "type": "uint8"
+      }
+    ],
+    "name": "DeliveryManager__InvalidState",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "DeliveryManager__InvalidTransport",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "tokenId", "type": "uint256" },
+      { "internalType": "address", "name": "account", "type": "address" }
+    ],
+    "name": "DeliveryManager__NotCustodian",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "shipmentId", "type": "uint256" }
+    ],
+    "name": "DeliveryManager__NotOnHold",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "shipmentId", "type": "uint256" }
+    ],
+    "name": "DeliveryManager__OnHold",
+    "type": "error"
+  },
+  { "inputs": [], "name": "DeliveryManager__TooManyLots", "type": "error" },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "account", "type": "address" }
+    ],
+    "name": "DeliveryManager__Unauthorized",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "expected", "type": "uint256" },
+      { "internalType": "uint256", "name": "given", "type": "uint256" }
+    ],
+    "name": "DeliveryManager__WeightCountMismatch",
+    "type": "error"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "shipmentId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "reporter",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "locationHash",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "dataHash",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint64",
+        "name": "at",
+        "type": "uint64"
+      }
+    ],
+    "name": "CheckpointRecorded",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "shipmentId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "dispatchedBy",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "plateNo",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "driverRef",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "receiverRef",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint128[]",
+        "name": "weights",
+        "type": "uint128[]"
+      }
+    ],
+    "name": "Dispatched",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "shipmentId",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint64",
+        "name": "newEta",
+        "type": "uint64"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "reasonHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "EtaUpdated",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "shipmentId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "enum DeliveryLib.ExceptionKind",
+        "name": "kind",
+        "type": "uint8"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "reporter",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "evidenceHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "ExceptionReported",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "shipmentId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "party",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "enum DeliveryLib.HoldChoice",
+        "name": "choice",
+        "type": "uint8"
+      }
+    ],
+    "name": "HoldChoiceMade",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "shipmentId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "by",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "bool",
+        "name": "cancelled",
+        "type": "bool"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "resolutionHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "HoldResolved",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "shipmentId",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "receiverRef",
+        "type": "bytes32"
+      }
+    ],
+    "name": "ReceiverNamed",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "shipmentId",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint64",
+        "name": "at",
+        "type": "uint64"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "evidenceHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "ShipmentArrived",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "shipmentId",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "reasonHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "ShipmentCancelled",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "shipmentId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "shipper",
+        "type": "address"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "carrier",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "address",
+        "name": "consignee",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256[]",
+        "name": "tokenIds",
+        "type": "uint256[]"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint64",
+        "name": "eta",
+        "type": "uint64"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "sealId",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "routeHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "ShipmentCreated",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "shipmentId",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint64",
+        "name": "at",
+        "type": "uint64"
+      },
+      {
+        "indexed": false,
+        "internalType": "bool",
+        "name": "onTime",
+        "type": "bool"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "podHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "ShipmentDelivered",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "shipmentId",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint64",
+        "name": "at",
+        "type": "uint64"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "evidenceHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "ShipmentPickedUp",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": false,
+        "internalType": "address",
+        "name": "staffDirectory",
+        "type": "address"
+      }
+    ],
+    "name": "StaffDirectorySet",
+    "type": "event"
+  },
+  {
+    "inputs": [],
+    "name": "HOLD_TIMEOUT",
+    "outputs": [{ "internalType": "uint64", "name": "", "type": "uint64" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "MAX_LOTS_PER_SHIPMENT",
+    "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "tokenId", "type": "uint256" }
+    ],
+    "name": "activeShipmentOf",
+    "outputs": [
+      { "internalType": "uint256", "name": "shipmentId", "type": "uint256" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "shipmentId", "type": "uint256" },
+      { "internalType": "bytes32", "name": "reasonHash", "type": "bytes32" }
+    ],
+    "name": "cancelShipment",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "carrier", "type": "address" }
+    ],
+    "name": "carrierStats",
+    "outputs": [
+      { "internalType": "uint32", "name": "delivered", "type": "uint32" },
+      { "internalType": "uint32", "name": "onTime", "type": "uint32" },
+      { "internalType": "uint32", "name": "exceptions", "type": "uint32" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "shipmentId", "type": "uint256" },
+      {
+        "internalType": "enum DeliveryLib.HoldChoice",
+        "name": "choice",
+        "type": "uint8"
+      }
+    ],
+    "name": "chooseHoldOutcome",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "shipmentId", "type": "uint256" },
+      { "internalType": "uint128[]", "name": "weights", "type": "uint128[]" },
+      { "internalType": "bytes32", "name": "sealId", "type": "bytes32" },
+      {
+        "internalType": "enum SupplyChainLib.Condition",
+        "name": "condition",
+        "type": "uint8"
+      },
+      { "internalType": "bytes32", "name": "podHash", "type": "bytes32" }
+    ],
+    "name": "confirmDelivery",
+    "outputs": [{ "internalType": "bool", "name": "ok", "type": "bool" }],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "shipmentId", "type": "uint256" },
+      { "internalType": "uint128[]", "name": "weights", "type": "uint128[]" },
+      { "internalType": "bytes32", "name": "sealId", "type": "bytes32" },
+      { "internalType": "bytes32", "name": "evidenceHash", "type": "bytes32" }
+    ],
+    "name": "confirmPickup",
+    "outputs": [{ "internalType": "bool", "name": "ok", "type": "bool" }],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256[]", "name": "tokenIds", "type": "uint256[]" },
+      { "internalType": "address", "name": "carrier", "type": "address" },
+      { "internalType": "address", "name": "consignee", "type": "address" },
+      { "internalType": "uint64", "name": "eta", "type": "uint64" },
+      { "internalType": "bytes32", "name": "sealId", "type": "bytes32" },
+      { "internalType": "bytes32", "name": "routeHash", "type": "bytes32" }
+    ],
+    "name": "createShipment",
+    "outputs": [
+      { "internalType": "uint256", "name": "shipmentId", "type": "uint256" }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "components": [
+          {
+            "internalType": "uint256[]",
+            "name": "tokenIds",
+            "type": "uint256[]"
+          },
+          { "internalType": "address", "name": "carrier", "type": "address" },
+          { "internalType": "address", "name": "consignee", "type": "address" },
+          { "internalType": "uint64", "name": "eta", "type": "uint64" },
+          { "internalType": "bytes32", "name": "sealId", "type": "bytes32" },
+          { "internalType": "bytes32", "name": "routeHash", "type": "bytes32" },
+          { "internalType": "bytes32", "name": "plateNo", "type": "bytes32" },
+          { "internalType": "bytes32", "name": "driverRef", "type": "bytes32" },
+          {
+            "internalType": "bytes32",
+            "name": "receiverRef",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "uint128[]",
+            "name": "weights",
+            "type": "uint128[]"
+          }
+        ],
+        "internalType": "struct DeliveryLib.DispatchInput",
+        "name": "d",
+        "type": "tuple"
+      }
+    ],
+    "name": "dispatch",
+    "outputs": [
+      { "internalType": "uint256", "name": "shipmentId", "type": "uint256" }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "shipmentId", "type": "uint256" }
+    ],
+    "name": "expireHold",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "shipmentId", "type": "uint256" }
+    ],
+    "name": "getShipment",
+    "outputs": [
+      {
+        "components": [
+          { "internalType": "address", "name": "shipper", "type": "address" },
+          { "internalType": "address", "name": "carrier", "type": "address" },
+          { "internalType": "address", "name": "consignee", "type": "address" },
+          { "internalType": "uint64", "name": "createdAt", "type": "uint64" },
+          { "internalType": "uint64", "name": "eta", "type": "uint64" },
+          { "internalType": "uint64", "name": "pickedUpAt", "type": "uint64" },
+          { "internalType": "uint64", "name": "arrivedAt", "type": "uint64" },
+          { "internalType": "uint64", "name": "deliveredAt", "type": "uint64" },
+          { "internalType": "uint64", "name": "heldAt", "type": "uint64" },
+          {
+            "internalType": "enum DeliveryLib.ShipmentStatus",
+            "name": "status",
+            "type": "uint8"
+          },
+          { "internalType": "bool", "name": "onHold", "type": "bool" },
+          {
+            "internalType": "enum DeliveryLib.HoldChoice",
+            "name": "shipperChoice",
+            "type": "uint8"
+          },
+          {
+            "internalType": "enum DeliveryLib.HoldChoice",
+            "name": "consigneeChoice",
+            "type": "uint8"
+          },
+          {
+            "internalType": "uint32",
+            "name": "exceptionCount",
+            "type": "uint32"
+          },
+          {
+            "internalType": "uint32",
+            "name": "checkpointCount",
+            "type": "uint32"
+          },
+          { "internalType": "bytes32", "name": "sealId", "type": "bytes32" },
+          { "internalType": "bytes32", "name": "routeHash", "type": "bytes32" },
+          { "internalType": "bytes32", "name": "podHash", "type": "bytes32" }
+        ],
+        "internalType": "struct DeliveryLib.Shipment",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "shipmentId", "type": "uint256" }
+    ],
+    "name": "lotsOf",
+    "outputs": [
+      { "internalType": "uint256[]", "name": "", "type": "uint256[]" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "shipmentId", "type": "uint256" },
+      { "internalType": "bytes32", "name": "evidenceHash", "type": "bytes32" }
+    ],
+    "name": "markArrived",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "carrier", "type": "address" }
+    ],
+    "name": "onTimeRateBps",
+    "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "passport",
+    "outputs": [
+      { "internalType": "contract ILotPassport", "name": "", "type": "address" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "shipmentId", "type": "uint256" },
+      { "internalType": "bytes32", "name": "locationHash", "type": "bytes32" },
+      { "internalType": "bytes32", "name": "dataHash", "type": "bytes32" }
+    ],
+    "name": "recordCheckpoint",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "registry",
+    "outputs": [
+      {
+        "internalType": "contract IMineNetRegistry",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "shipmentId", "type": "uint256" },
+      {
+        "internalType": "enum DeliveryLib.ExceptionKind",
+        "name": "kind",
+        "type": "uint8"
+      },
+      { "internalType": "bytes32", "name": "evidenceHash", "type": "bytes32" }
+    ],
+    "name": "reportException",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "shipmentId", "type": "uint256" },
+      { "internalType": "bool", "name": "cancel", "type": "bool" },
+      { "internalType": "bytes32", "name": "resolutionHash", "type": "bytes32" }
+    ],
+    "name": "resolveHold",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "shipmentId", "type": "uint256" },
+      { "internalType": "bytes32", "name": "receiverRef", "type": "bytes32" }
+    ],
+    "name": "setReceiver",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "contract IStaffDirectory",
+        "name": "staff_",
+        "type": "address"
+      }
+    ],
+    "name": "setStaffDirectory",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "staffDirectory",
+    "outputs": [
+      {
+        "internalType": "contract IStaffDirectory",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "supplyChain",
+    "outputs": [
+      { "internalType": "contract ISupplyChain", "name": "", "type": "address" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "shipmentId", "type": "uint256" }
+    ],
+    "name": "transportOf",
+    "outputs": [
+      { "internalType": "bytes32", "name": "plateNo", "type": "bytes32" },
+      { "internalType": "bytes32", "name": "driverRef", "type": "bytes32" },
+      { "internalType": "bytes32", "name": "receiverRef", "type": "bytes32" },
+      { "internalType": "address", "name": "dispatchedBy", "type": "address" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "shipmentId", "type": "uint256" },
+      { "internalType": "uint64", "name": "newEta", "type": "uint64" },
+      { "internalType": "bytes32", "name": "reasonHash", "type": "bytes32" }
+    ],
+    "name": "updateEta",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  }
+]

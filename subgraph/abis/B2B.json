@@ -1,0 +1,2142 @@
+[
+  {
+    "inputs": [
+      {
+        "internalType": "contract IMineNetRegistry",
+        "name": "registry_",
+        "type": "address"
+      },
+      {
+        "internalType": "contract ICurrencyManager",
+        "name": "currencies_",
+        "type": "address"
+      },
+      {
+        "internalType": "contract ILotPassport",
+        "name": "passport_",
+        "type": "address"
+      },
+      {
+        "internalType": "contract ISupplyChain",
+        "name": "supplyChain_",
+        "type": "address"
+      },
+      {
+        "internalType": "contract IDeliveryManager",
+        "name": "deliveryManager_",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "constructor"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint32", "name": "inFlight", "type": "uint32" }
+    ],
+    "name": "B2B__DeliveriesInFlight",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "index", "type": "uint256" }
+    ],
+    "name": "B2B__InvalidAdjustment",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "counterparty", "type": "address" }
+    ],
+    "name": "B2B__InvalidCounterparty",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "index", "type": "uint256" },
+      {
+        "internalType": "enum B2BLib.DeliveryStatus",
+        "name": "status",
+        "type": "uint8"
+      }
+    ],
+    "name": "B2B__InvalidDeliveryStatus",
+    "type": "error"
+  },
+  { "inputs": [], "name": "B2B__InvalidLots", "type": "error" },
+  { "inputs": [], "name": "B2B__InvalidSchedule", "type": "error" },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "amount", "type": "uint256" },
+      { "internalType": "uint256", "name": "max", "type": "uint256" }
+    ],
+    "name": "B2B__InvalidSettlement",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" },
+      {
+        "internalType": "enum B2BLib.AgreementStatus",
+        "name": "status",
+        "type": "uint8"
+      }
+    ],
+    "name": "B2B__InvalidStatus",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" }
+    ],
+    "name": "B2B__InvalidTermination",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint32", "name": "count", "type": "uint32" },
+      { "internalType": "uint16", "name": "required", "type": "uint16" }
+    ],
+    "name": "B2B__NoCause",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "index", "type": "uint256" }
+    ],
+    "name": "B2B__NotArrived",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "account", "type": "address" }
+    ],
+    "name": "B2B__NotAuthorized",
+    "type": "error"
+  },
+  { "inputs": [], "name": "B2B__NotEscrowed", "type": "error" },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "index", "type": "uint256" }
+    ],
+    "name": "B2B__NotFlagged",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" },
+      { "internalType": "address", "name": "account", "type": "address" }
+    ],
+    "name": "B2B__NotParty",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "account", "type": "address" }
+    ],
+    "name": "B2B__NotRegistryAdmin",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "account", "type": "address" }
+    ],
+    "name": "B2B__NotTransporter",
+    "type": "error"
+  },
+  { "inputs": [], "name": "B2B__NothingToWithdraw", "type": "error" },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" }
+    ],
+    "name": "B2B__ProposalExpired",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint128", "name": "weight", "type": "uint128" },
+      { "internalType": "uint128", "name": "min", "type": "uint128" },
+      { "internalType": "uint128", "name": "max", "type": "uint128" }
+    ],
+    "name": "B2B__QuantityOutOfTolerance",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "index", "type": "uint256" },
+      { "internalType": "uint64", "name": "endsAt", "type": "uint64" }
+    ],
+    "name": "B2B__ReviewPeriodOpen",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "index", "type": "uint256" }
+    ],
+    "name": "B2B__ReviewPeriodOver",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "index", "type": "uint256" },
+      { "internalType": "uint64", "name": "availableAt", "type": "uint64" }
+    ],
+    "name": "B2B__TooEarly",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" }
+    ],
+    "name": "B2B__UnknownAgreement",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" },
+      { "internalType": "uint256", "name": "index", "type": "uint256" }
+    ],
+    "name": "B2B__UnknownDelivery",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint32", "name": "current", "type": "uint32" },
+      { "internalType": "uint32", "name": "given", "type": "uint32" }
+    ],
+    "name": "B2B__VersionMismatch",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" },
+      { "internalType": "address", "name": "account", "type": "address" }
+    ],
+    "name": "B2B__WrongSide",
+    "type": "error"
+  },
+  { "inputs": [], "name": "EnforcedPause", "type": "error" },
+  { "inputs": [], "name": "ExpectedPause", "type": "error" },
+  { "inputs": [], "name": "ReentrancyGuardReentrantCall", "type": "error" },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "token", "type": "address" }
+    ],
+    "name": "SafeERC20FailedOperation",
+    "type": "error"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "agreementId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "index",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "by",
+        "type": "address"
+      }
+    ],
+    "name": "AdjustmentCleared",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "agreementId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "index",
+        "type": "uint256"
+      }
+    ],
+    "name": "AdjustmentConfirmed",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "agreementId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "index",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "enum B2BLib.Side",
+        "name": "side",
+        "type": "uint8"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint128",
+        "name": "quantity",
+        "type": "uint128"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "pricePerKg",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint64",
+        "name": "dueAt",
+        "type": "uint64"
+      }
+    ],
+    "name": "AdjustmentRequested",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "agreementId",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "version",
+        "type": "uint32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint64",
+        "name": "firstDueAt",
+        "type": "uint64"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint64",
+        "name": "lastDueAt",
+        "type": "uint64"
+      }
+    ],
+    "name": "AgreementActivated",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "agreementId",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "version",
+        "type": "uint32"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "by",
+        "type": "address"
+      },
+      {
+        "components": [
+          {
+            "internalType": "bytes32",
+            "name": "mineralType",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "uint128",
+            "name": "quantityPerDelivery",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint16",
+            "name": "quantityToleranceBps",
+            "type": "uint16"
+          },
+          { "internalType": "uint16", "name": "minGradeBps", "type": "uint16" },
+          {
+            "internalType": "uint256",
+            "name": "pricePerKg",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint32",
+            "name": "totalDeliveries",
+            "type": "uint32"
+          },
+          {
+            "internalType": "uint32",
+            "name": "deliveryInterval",
+            "type": "uint32"
+          },
+          {
+            "internalType": "uint32",
+            "name": "firstDeliveryOffset",
+            "type": "uint32"
+          }
+        ],
+        "indexed": false,
+        "internalType": "struct B2BLib.SupplyTerms",
+        "name": "supply",
+        "type": "tuple"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "termsHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "AgreementAmended",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "agreementId",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "enum B2BLib.AgreementStatus",
+        "name": "status",
+        "type": "uint8"
+      },
+      {
+        "indexed": false,
+        "internalType": "bool",
+        "name": "forCause",
+        "type": "bool"
+      }
+    ],
+    "name": "AgreementClosed",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "agreementId",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "enum B2BLib.AgreementStatus",
+        "name": "status",
+        "type": "uint8"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "by",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "reasonHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "AgreementDeclined",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "agreementId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "proposerOrg",
+        "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "counterpartyOrg",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "enum B2BLib.Side",
+        "name": "seller",
+        "type": "uint8"
+      },
+      {
+        "components": [
+          {
+            "internalType": "bytes32",
+            "name": "mineralType",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "uint128",
+            "name": "quantityPerDelivery",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint16",
+            "name": "quantityToleranceBps",
+            "type": "uint16"
+          },
+          { "internalType": "uint16", "name": "minGradeBps", "type": "uint16" },
+          {
+            "internalType": "uint256",
+            "name": "pricePerKg",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint32",
+            "name": "totalDeliveries",
+            "type": "uint32"
+          },
+          {
+            "internalType": "uint32",
+            "name": "deliveryInterval",
+            "type": "uint32"
+          },
+          {
+            "internalType": "uint32",
+            "name": "firstDeliveryOffset",
+            "type": "uint32"
+          }
+        ],
+        "indexed": false,
+        "internalType": "struct B2BLib.SupplyTerms",
+        "name": "supply",
+        "type": "tuple"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "termsHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "AgreementProposed",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "agreementId",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "version",
+        "type": "uint32"
+      },
+      {
+        "indexed": false,
+        "internalType": "enum B2BLib.Side",
+        "name": "side",
+        "type": "uint8"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "signer",
+        "type": "address"
+      }
+    ],
+    "name": "AgreementSigned",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "agreementId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "index",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "goodsPaid",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "buyerRefund",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "transportFee",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "bool",
+        "name": "automatic",
+        "type": "bool"
+      }
+    ],
+    "name": "DeliveryAccepted",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "agreementId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "index",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "bool",
+        "name": "onTime",
+        "type": "bool"
+      }
+    ],
+    "name": "DeliveryArrived",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "agreementId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "index",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "enum B2BLib.DeliveryStatus",
+        "name": "status",
+        "type": "uint8"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "refund",
+        "type": "uint256"
+      }
+    ],
+    "name": "DeliveryClosed",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "agreementId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "index",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256[]",
+        "name": "tokenIds",
+        "type": "uint256[]"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint128",
+        "name": "deliveredQty",
+        "type": "uint128"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "shipmentId",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "evidenceHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "DeliveryDispatched",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "agreementId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "index",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "by",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "reasonHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "DeliveryDisputed",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "agreementId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "index",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "goodsAmount",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "transportFee",
+        "type": "uint256"
+      }
+    ],
+    "name": "DeliveryFunded",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "agreementId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "index",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "tokenId",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "bool",
+        "name": "feePaid",
+        "type": "bool"
+      }
+    ],
+    "name": "DeliveryRejected",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "agreementId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "index",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "goodsPaid",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "buyerRefund",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "bool",
+        "name": "titleTransferred",
+        "type": "bool"
+      },
+      {
+        "indexed": false,
+        "internalType": "address",
+        "name": "arbiter",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "awardHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "DeliverySettled",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": false,
+        "internalType": "address",
+        "name": "account",
+        "type": "address"
+      }
+    ],
+    "name": "Paused",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "agreementId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "index",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "enum B2BLib.Side",
+        "name": "side",
+        "type": "uint8"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "goodsAmount",
+        "type": "uint256"
+      }
+    ],
+    "name": "SettlementOffered",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "agreementId",
+        "type": "uint256"
+      }
+    ],
+    "name": "TerminationRequestWithdrawn",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "agreementId",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "enum B2BLib.Side",
+        "name": "side",
+        "type": "uint8"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "reasonHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "TerminationRequested",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "agreementId",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "version",
+        "type": "uint32"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "transporter",
+        "type": "address"
+      }
+    ],
+    "name": "TransporterAccepted",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": false,
+        "internalType": "address",
+        "name": "account",
+        "type": "address"
+      }
+    ],
+    "name": "Unpaused",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "contract IERC20",
+        "name": "token",
+        "type": "address"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "account",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "amount",
+        "type": "uint256"
+      }
+    ],
+    "name": "Withdrawn",
+    "type": "event"
+  },
+  {
+    "inputs": [],
+    "name": "INSPECTION_GRACE",
+    "outputs": [{ "internalType": "uint64", "name": "", "type": "uint64" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "MAX_DELIVERIES",
+    "outputs": [{ "internalType": "uint32", "name": "", "type": "uint32" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "MAX_DELIVERY_INTERVAL",
+    "outputs": [{ "internalType": "uint32", "name": "", "type": "uint32" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "MAX_FIRST_DELIVERY_OFFSET",
+    "outputs": [{ "internalType": "uint32", "name": "", "type": "uint32" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "MAX_LOTS_PER_DELIVERY",
+    "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "MAX_PROPOSAL_DURATION",
+    "outputs": [{ "internalType": "uint64", "name": "", "type": "uint64" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "MAX_QUANTITY_TOLERANCE_BPS",
+    "outputs": [{ "internalType": "uint16", "name": "", "type": "uint16" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "MAX_REVIEW_PERIOD",
+    "outputs": [{ "internalType": "uint32", "name": "", "type": "uint32" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "MIN_DELIVERY_INTERVAL",
+    "outputs": [{ "internalType": "uint32", "name": "", "type": "uint32" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "MIN_REVIEW_PERIOD",
+    "outputs": [{ "internalType": "uint32", "name": "", "type": "uint32" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "NEGOTIATION_PERIOD",
+    "outputs": [{ "internalType": "uint64", "name": "", "type": "uint64" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "REFUND_GRACE",
+    "outputs": [{ "internalType": "uint64", "name": "", "type": "uint64" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" },
+      { "internalType": "uint32", "name": "version", "type": "uint32" }
+    ],
+    "name": "acceptAsTransporter",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" },
+      { "internalType": "uint256", "name": "index", "type": "uint256" }
+    ],
+    "name": "acceptDelivery",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "orgId", "type": "bytes32" }
+    ],
+    "name": "agreementsOf",
+    "outputs": [
+      { "internalType": "uint256[]", "name": "", "type": "uint256[]" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" },
+      {
+        "components": [
+          {
+            "internalType": "enum B2BLib.Side",
+            "name": "seller",
+            "type": "uint8"
+          },
+          {
+            "components": [
+              {
+                "internalType": "bytes32",
+                "name": "mineralType",
+                "type": "bytes32"
+              },
+              {
+                "internalType": "uint128",
+                "name": "quantityPerDelivery",
+                "type": "uint128"
+              },
+              {
+                "internalType": "uint16",
+                "name": "quantityToleranceBps",
+                "type": "uint16"
+              },
+              {
+                "internalType": "uint16",
+                "name": "minGradeBps",
+                "type": "uint16"
+              },
+              {
+                "internalType": "uint256",
+                "name": "pricePerKg",
+                "type": "uint256"
+              },
+              {
+                "internalType": "uint32",
+                "name": "totalDeliveries",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint32",
+                "name": "deliveryInterval",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint32",
+                "name": "firstDeliveryOffset",
+                "type": "uint32"
+              }
+            ],
+            "internalType": "struct B2BLib.SupplyTerms",
+            "name": "supply",
+            "type": "tuple"
+          },
+          {
+            "components": [
+              {
+                "internalType": "address",
+                "name": "transporter",
+                "type": "address"
+              },
+              {
+                "internalType": "uint32",
+                "name": "distanceKm",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint256",
+                "name": "feePerKm",
+                "type": "uint256"
+              }
+            ],
+            "internalType": "struct B2BLib.TransportTerms",
+            "name": "transport",
+            "type": "tuple"
+          },
+          {
+            "internalType": "bool",
+            "name": "inspectionRequired",
+            "type": "bool"
+          },
+          { "internalType": "address", "name": "arbiter", "type": "address" },
+          {
+            "internalType": "contract IERC20",
+            "name": "paymentToken",
+            "type": "address"
+          },
+          {
+            "internalType": "uint32",
+            "name": "reviewPeriod",
+            "type": "uint32"
+          },
+          { "internalType": "uint16", "name": "maxMissed", "type": "uint16" },
+          {
+            "internalType": "uint64",
+            "name": "proposalExpiresAt",
+            "type": "uint64"
+          },
+          { "internalType": "bytes32", "name": "termsHash", "type": "bytes32" }
+        ],
+        "internalType": "struct B2BLib.Terms",
+        "name": "terms",
+        "type": "tuple"
+      }
+    ],
+    "name": "amend",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" },
+      { "internalType": "uint256", "name": "index", "type": "uint256" }
+    ],
+    "name": "amountDue",
+    "outputs": [
+      { "internalType": "uint256", "name": "goodsAmount", "type": "uint256" },
+      { "internalType": "uint256", "name": "transportFee", "type": "uint256" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" },
+      { "internalType": "uint256", "name": "index", "type": "uint256" },
+      { "internalType": "uint256", "name": "goodsAmount", "type": "uint256" },
+      { "internalType": "bytes32", "name": "awardHash", "type": "bytes32" }
+    ],
+    "name": "arbitrate",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "contract IERC20", "name": "token", "type": "address" },
+      { "internalType": "address", "name": "account", "type": "address" }
+    ],
+    "name": "claimable",
+    "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" },
+      { "internalType": "uint256", "name": "index", "type": "uint256" }
+    ],
+    "name": "clearAdjustment",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" },
+      { "internalType": "uint256", "name": "index", "type": "uint256" }
+    ],
+    "name": "closeMissed",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" },
+      { "internalType": "uint256", "name": "index", "type": "uint256" }
+    ],
+    "name": "confirmAdjustment",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" },
+      { "internalType": "uint256", "name": "index", "type": "uint256" }
+    ],
+    "name": "confirmArrival",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" }
+    ],
+    "name": "confirmTermination",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "currencies",
+    "outputs": [
+      {
+        "internalType": "contract ICurrencyManager",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" },
+      { "internalType": "bytes32", "name": "reasonHash", "type": "bytes32" }
+    ],
+    "name": "decline",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" },
+      { "internalType": "bytes32", "name": "reasonHash", "type": "bytes32" }
+    ],
+    "name": "declineAsTransporter",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "deliveryManager",
+    "outputs": [
+      {
+        "internalType": "contract IDeliveryManager",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" },
+      { "internalType": "uint256", "name": "index", "type": "uint256" },
+      { "internalType": "uint256[]", "name": "tokenIds", "type": "uint256[]" },
+      { "internalType": "uint256", "name": "shipmentId", "type": "uint256" },
+      { "internalType": "bytes32", "name": "evidenceHash", "type": "bytes32" }
+    ],
+    "name": "dispatchDelivery",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" },
+      { "internalType": "uint256", "name": "index", "type": "uint256" }
+    ],
+    "name": "fundDelivery",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" },
+      { "internalType": "uint256", "name": "index", "type": "uint256" }
+    ],
+    "name": "getAdjustment",
+    "outputs": [
+      {
+        "components": [
+          { "internalType": "bool", "name": "pending", "type": "bool" },
+          { "internalType": "enum B2BLib.Side", "name": "by", "type": "uint8" },
+          { "internalType": "uint64", "name": "dueAt", "type": "uint64" },
+          { "internalType": "uint128", "name": "quantity", "type": "uint128" },
+          { "internalType": "uint256", "name": "pricePerKg", "type": "uint256" }
+        ],
+        "internalType": "struct B2BLib.Adjustment",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" }
+    ],
+    "name": "getAgreement",
+    "outputs": [
+      {
+        "components": [
+          {
+            "internalType": "enum B2BLib.AgreementStatus",
+            "name": "status",
+            "type": "uint8"
+          },
+          {
+            "internalType": "enum B2BLib.Side",
+            "name": "seller",
+            "type": "uint8"
+          },
+          { "internalType": "uint32", "name": "version", "type": "uint32" },
+          { "internalType": "bool", "name": "proposerSigned", "type": "bool" },
+          {
+            "internalType": "bool",
+            "name": "counterpartySigned",
+            "type": "bool"
+          },
+          {
+            "internalType": "bool",
+            "name": "transporterAccepted",
+            "type": "bool"
+          },
+          {
+            "internalType": "bool",
+            "name": "terminationRequested",
+            "type": "bool"
+          },
+          {
+            "internalType": "enum B2BLib.Side",
+            "name": "terminationRequestedBy",
+            "type": "uint8"
+          },
+          {
+            "internalType": "uint32",
+            "name": "reviewPeriod",
+            "type": "uint32"
+          },
+          { "internalType": "uint16", "name": "maxMissed", "type": "uint16" },
+          {
+            "internalType": "uint64",
+            "name": "proposalExpiresAt",
+            "type": "uint64"
+          },
+          { "internalType": "uint64", "name": "activatedAt", "type": "uint64" },
+          {
+            "components": [
+              { "internalType": "bytes32", "name": "orgId", "type": "bytes32" },
+              {
+                "internalType": "address",
+                "name": "account",
+                "type": "address"
+              }
+            ],
+            "internalType": "struct B2BLib.Party",
+            "name": "proposer",
+            "type": "tuple"
+          },
+          {
+            "components": [
+              { "internalType": "bytes32", "name": "orgId", "type": "bytes32" },
+              {
+                "internalType": "address",
+                "name": "account",
+                "type": "address"
+              }
+            ],
+            "internalType": "struct B2BLib.Party",
+            "name": "counterparty",
+            "type": "tuple"
+          },
+          {
+            "components": [
+              {
+                "internalType": "bytes32",
+                "name": "mineralType",
+                "type": "bytes32"
+              },
+              {
+                "internalType": "uint128",
+                "name": "quantityPerDelivery",
+                "type": "uint128"
+              },
+              {
+                "internalType": "uint16",
+                "name": "quantityToleranceBps",
+                "type": "uint16"
+              },
+              {
+                "internalType": "uint16",
+                "name": "minGradeBps",
+                "type": "uint16"
+              },
+              {
+                "internalType": "uint256",
+                "name": "pricePerKg",
+                "type": "uint256"
+              },
+              {
+                "internalType": "uint32",
+                "name": "totalDeliveries",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint32",
+                "name": "deliveryInterval",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint32",
+                "name": "firstDeliveryOffset",
+                "type": "uint32"
+              }
+            ],
+            "internalType": "struct B2BLib.SupplyTerms",
+            "name": "supply",
+            "type": "tuple"
+          },
+          {
+            "components": [
+              {
+                "internalType": "address",
+                "name": "transporter",
+                "type": "address"
+              },
+              {
+                "internalType": "uint32",
+                "name": "distanceKm",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint256",
+                "name": "feePerKm",
+                "type": "uint256"
+              }
+            ],
+            "internalType": "struct B2BLib.TransportTerms",
+            "name": "transport",
+            "type": "tuple"
+          },
+          {
+            "internalType": "bool",
+            "name": "inspectionRequired",
+            "type": "bool"
+          },
+          { "internalType": "address", "name": "arbiter", "type": "address" },
+          {
+            "internalType": "contract IERC20",
+            "name": "paymentToken",
+            "type": "address"
+          },
+          {
+            "components": [
+              {
+                "internalType": "uint32",
+                "name": "accepted",
+                "type": "uint32"
+              },
+              { "internalType": "uint32", "name": "settled", "type": "uint32" },
+              {
+                "internalType": "uint32",
+                "name": "rejected",
+                "type": "uint32"
+              },
+              { "internalType": "uint32", "name": "missed", "type": "uint32" },
+              {
+                "internalType": "uint32",
+                "name": "defaulted",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint32",
+                "name": "cancelled",
+                "type": "uint32"
+              },
+              { "internalType": "uint32", "name": "onTime", "type": "uint32" },
+              { "internalType": "uint32", "name": "funded", "type": "uint32" },
+              {
+                "internalType": "uint32",
+                "name": "inFlight",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint256",
+                "name": "gramsDelivered",
+                "type": "uint256"
+              }
+            ],
+            "internalType": "struct B2BLib.Progress",
+            "name": "progress",
+            "type": "tuple"
+          },
+          { "internalType": "bytes32", "name": "termsHash", "type": "bytes32" }
+        ],
+        "internalType": "struct B2BLib.Agreement",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" },
+      { "internalType": "uint256", "name": "offset", "type": "uint256" },
+      { "internalType": "uint256", "name": "limit", "type": "uint256" }
+    ],
+    "name": "getDeliveries",
+    "outputs": [
+      {
+        "components": [
+          {
+            "internalType": "enum B2BLib.DeliveryStatus",
+            "name": "status",
+            "type": "uint8"
+          },
+          { "internalType": "bool", "name": "adjusted", "type": "bool" },
+          { "internalType": "bool", "name": "onTime", "type": "bool" },
+          { "internalType": "uint64", "name": "dueAt", "type": "uint64" },
+          {
+            "internalType": "uint64",
+            "name": "dispatchedAt",
+            "type": "uint64"
+          },
+          { "internalType": "uint64", "name": "arrivedAt", "type": "uint64" },
+          { "internalType": "uint128", "name": "quantity", "type": "uint128" },
+          {
+            "internalType": "uint128",
+            "name": "deliveredQty",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint256",
+            "name": "pricePerKg",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "goodsFunded",
+            "type": "uint256"
+          },
+          { "internalType": "uint256", "name": "feeFunded", "type": "uint256" },
+          {
+            "internalType": "uint256",
+            "name": "shipmentId",
+            "type": "uint256"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "evidenceHash",
+            "type": "bytes32"
+          }
+        ],
+        "internalType": "struct B2BLib.Delivery[]",
+        "name": "page",
+        "type": "tuple[]"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" },
+      { "internalType": "uint256", "name": "index", "type": "uint256" }
+    ],
+    "name": "getDelivery",
+    "outputs": [
+      {
+        "components": [
+          {
+            "internalType": "enum B2BLib.DeliveryStatus",
+            "name": "status",
+            "type": "uint8"
+          },
+          { "internalType": "bool", "name": "adjusted", "type": "bool" },
+          { "internalType": "bool", "name": "onTime", "type": "bool" },
+          { "internalType": "uint64", "name": "dueAt", "type": "uint64" },
+          {
+            "internalType": "uint64",
+            "name": "dispatchedAt",
+            "type": "uint64"
+          },
+          { "internalType": "uint64", "name": "arrivedAt", "type": "uint64" },
+          { "internalType": "uint128", "name": "quantity", "type": "uint128" },
+          {
+            "internalType": "uint128",
+            "name": "deliveredQty",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint256",
+            "name": "pricePerKg",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "goodsFunded",
+            "type": "uint256"
+          },
+          { "internalType": "uint256", "name": "feeFunded", "type": "uint256" },
+          {
+            "internalType": "uint256",
+            "name": "shipmentId",
+            "type": "uint256"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "evidenceHash",
+            "type": "bytes32"
+          }
+        ],
+        "internalType": "struct B2BLib.Delivery",
+        "name": "d",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" },
+      { "internalType": "uint256", "name": "index", "type": "uint256" }
+    ],
+    "name": "getDispute",
+    "outputs": [
+      {
+        "components": [
+          { "internalType": "uint64", "name": "openedAt", "type": "uint64" },
+          { "internalType": "bool", "name": "payerOffered", "type": "bool" },
+          { "internalType": "bool", "name": "payeeOffered", "type": "bool" },
+          {
+            "internalType": "uint256",
+            "name": "payerOffer",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "payeeOffer",
+            "type": "uint256"
+          },
+          { "internalType": "bytes32", "name": "reasonHash", "type": "bytes32" }
+        ],
+        "internalType": "struct B2BLib.DeliveryDispute",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "tokenId", "type": "uint256" }
+    ],
+    "name": "lotCommitted",
+    "outputs": [{ "internalType": "bool", "name": "", "type": "bool" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" },
+      { "internalType": "uint256", "name": "index", "type": "uint256" }
+    ],
+    "name": "lotsOf",
+    "outputs": [
+      { "internalType": "uint256[]", "name": "", "type": "uint256[]" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" },
+      { "internalType": "uint256", "name": "index", "type": "uint256" }
+    ],
+    "name": "markDefaulted",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" },
+      { "internalType": "uint256", "name": "index", "type": "uint256" },
+      { "internalType": "uint256", "name": "goodsAmount", "type": "uint256" }
+    ],
+    "name": "offerSettlement",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "passport",
+    "outputs": [
+      { "internalType": "contract ILotPassport", "name": "", "type": "address" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "pause",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "paused",
+    "outputs": [{ "internalType": "bool", "name": "", "type": "bool" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "orgId", "type": "bytes32" }
+    ],
+    "name": "performanceOf",
+    "outputs": [
+      {
+        "components": [
+          {
+            "internalType": "uint32",
+            "name": "deliveriesMade",
+            "type": "uint32"
+          },
+          {
+            "internalType": "uint32",
+            "name": "onTimeDeliveries",
+            "type": "uint32"
+          },
+          {
+            "internalType": "uint32",
+            "name": "deliveriesMissed",
+            "type": "uint32"
+          },
+          {
+            "internalType": "uint32",
+            "name": "deliveriesRejected",
+            "type": "uint32"
+          },
+          {
+            "internalType": "uint32",
+            "name": "fundingDefaults",
+            "type": "uint32"
+          },
+          {
+            "internalType": "uint32",
+            "name": "disputesLost",
+            "type": "uint32"
+          },
+          {
+            "internalType": "uint256",
+            "name": "gramsSupplied",
+            "type": "uint256"
+          }
+        ],
+        "internalType": "struct B2BLib.Performance",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "counterparty", "type": "address" },
+      {
+        "components": [
+          {
+            "internalType": "enum B2BLib.Side",
+            "name": "seller",
+            "type": "uint8"
+          },
+          {
+            "components": [
+              {
+                "internalType": "bytes32",
+                "name": "mineralType",
+                "type": "bytes32"
+              },
+              {
+                "internalType": "uint128",
+                "name": "quantityPerDelivery",
+                "type": "uint128"
+              },
+              {
+                "internalType": "uint16",
+                "name": "quantityToleranceBps",
+                "type": "uint16"
+              },
+              {
+                "internalType": "uint16",
+                "name": "minGradeBps",
+                "type": "uint16"
+              },
+              {
+                "internalType": "uint256",
+                "name": "pricePerKg",
+                "type": "uint256"
+              },
+              {
+                "internalType": "uint32",
+                "name": "totalDeliveries",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint32",
+                "name": "deliveryInterval",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint32",
+                "name": "firstDeliveryOffset",
+                "type": "uint32"
+              }
+            ],
+            "internalType": "struct B2BLib.SupplyTerms",
+            "name": "supply",
+            "type": "tuple"
+          },
+          {
+            "components": [
+              {
+                "internalType": "address",
+                "name": "transporter",
+                "type": "address"
+              },
+              {
+                "internalType": "uint32",
+                "name": "distanceKm",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint256",
+                "name": "feePerKm",
+                "type": "uint256"
+              }
+            ],
+            "internalType": "struct B2BLib.TransportTerms",
+            "name": "transport",
+            "type": "tuple"
+          },
+          {
+            "internalType": "bool",
+            "name": "inspectionRequired",
+            "type": "bool"
+          },
+          { "internalType": "address", "name": "arbiter", "type": "address" },
+          {
+            "internalType": "contract IERC20",
+            "name": "paymentToken",
+            "type": "address"
+          },
+          {
+            "internalType": "uint32",
+            "name": "reviewPeriod",
+            "type": "uint32"
+          },
+          { "internalType": "uint16", "name": "maxMissed", "type": "uint16" },
+          {
+            "internalType": "uint64",
+            "name": "proposalExpiresAt",
+            "type": "uint64"
+          },
+          { "internalType": "bytes32", "name": "termsHash", "type": "bytes32" }
+        ],
+        "internalType": "struct B2BLib.Terms",
+        "name": "terms",
+        "type": "tuple"
+      }
+    ],
+    "name": "propose",
+    "outputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "registry",
+    "outputs": [
+      {
+        "internalType": "contract IMineNetRegistry",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" },
+      { "internalType": "uint256", "name": "index", "type": "uint256" },
+      { "internalType": "bytes32", "name": "reasonHash", "type": "bytes32" }
+    ],
+    "name": "rejectDelivery",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" },
+      { "internalType": "uint256", "name": "index", "type": "uint256" }
+    ],
+    "name": "rejectFlaggedDelivery",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" },
+      { "internalType": "uint256", "name": "index", "type": "uint256" }
+    ],
+    "name": "releaseAfterReview",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" },
+      { "internalType": "uint256", "name": "index", "type": "uint256" },
+      { "internalType": "uint128", "name": "quantity", "type": "uint128" },
+      { "internalType": "uint256", "name": "pricePerKg", "type": "uint256" },
+      { "internalType": "uint64", "name": "dueAt", "type": "uint64" }
+    ],
+    "name": "requestAdjustment",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" },
+      { "internalType": "bytes32", "name": "reasonHash", "type": "bytes32" }
+    ],
+    "name": "requestTermination",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" },
+      { "internalType": "uint32", "name": "version", "type": "uint32" }
+    ],
+    "name": "sign",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "supplyChain",
+    "outputs": [
+      { "internalType": "contract ISupplyChain", "name": "", "type": "address" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" },
+      { "internalType": "bytes32", "name": "reasonHash", "type": "bytes32" }
+    ],
+    "name": "terminateForCause",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "totalAgreements",
+    "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "unpause",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "contract IERC20", "name": "token", "type": "address" }
+    ],
+    "name": "withdraw",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "agreementId", "type": "uint256" }
+    ],
+    "name": "withdrawTerminationRequest",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  }
+]

@@ -233,3 +233,3741 @@ type RoleRevokedByAuthority @entity(immutable: true) {
   blockTimestamp: BigInt!
   transactionHash: Bytes!
 }
+type Approval @entity(immutable: true) {
+  id: Bytes!
+  owner: Bytes! # address
+  approved: Bytes! # address
+  tokenId: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ApprovalForAll @entity(immutable: true) {
+  id: Bytes!
+  owner: Bytes! # address
+  operator: Bytes! # address
+  approved: Boolean! # bool
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type CustodyChanged @entity(immutable: true) {
+  id: Bytes!
+  tokenId: BigInt! # uint256
+  from: Bytes! # address
+  to: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type EscrowLockChanged @entity(immutable: true) {
+  id: Bytes!
+  tokenId: BigInt! # uint256
+  locked: Boolean! # bool
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type EscrowSet @entity(immutable: true) {
+  id: Bytes!
+  escrow: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type FinancingSet @entity(immutable: true) {
+  id: Bytes!
+  financing: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type FlagRaised @entity(immutable: true) {
+  id: Bytes!
+  flagId: BigInt! # uint256
+  tokenId: BigInt! # uint256
+  raisedBy: Bytes! # address
+  evidenceHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type FlagResolved @entity(immutable: true) {
+  id: Bytes!
+  flagId: BigInt! # uint256
+  tokenId: BigInt! # uint256
+  status: Int! # uint8
+  resolutionHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type InspectionRegistrySet @entity(immutable: true) {
+  id: Bytes!
+  inspectionRegistry: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type LockerSet @entity(immutable: true) {
+  id: Bytes!
+  locker: Bytes! # address
+  enabled: Boolean! # bool
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type LotRegistered @entity(immutable: true) {
+  id: Bytes!
+  tokenId: BigInt! # uint256
+  lotId: Bytes! # bytes32
+  miner: Bytes! # address
+  quantity: BigInt! # uint128
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type LotSiteRecorded @entity(immutable: true) {
+  id: Bytes!
+  tokenId: BigInt! # uint256
+  siteId: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type LotStatusChanged @entity(immutable: true) {
+  id: Bytes!
+  tokenId: BigInt! # uint256
+  status: Int! # uint8
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ModuleSet @entity(immutable: true) {
+  id: Bytes!
+  module: Bytes! # address
+  enabled: Boolean! # bool
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type PassportEventRecorded @entity(immutable: true) {
+  id: Bytes!
+  tokenId: BigInt! # uint256
+  index: BigInt! # uint256
+  eventType: Int! # uint8
+  actor: Bytes! # address
+  counterparty: Bytes! # address
+  dataHash: Bytes! # bytes32
+  corrects: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type Paused @entity(immutable: true) {
+  id: Bytes!
+  account: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type SiteRegistrySet @entity(immutable: true) {
+  id: Bytes!
+  siteRegistry: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type Transfer @entity(immutable: true) {
+  id: Bytes!
+  from: Bytes! # address
+  to: Bytes! # address
+  tokenId: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type Unpaused @entity(immutable: true) {
+  id: Bytes!
+  account: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+type CertificateIssued @entity(immutable: true) {
+  id: Bytes!
+  certId: BigInt! # uint256
+  tokenId: BigInt! # uint256
+  certType: Bytes! # bytes32
+  issuer: Bytes! # address
+  expiresAt: BigInt! # uint64
+  docHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type CertificateRevoked @entity(immutable: true) {
+  id: Bytes!
+  certId: BigInt! # uint256
+  tokenId: BigInt! # uint256
+  by: Bytes! # address
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type CertificateTypeConfigured @entity(immutable: true) {
+  id: Bytes!
+  certType: Bytes! # bytes32
+  issuerRole: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type SplitLinked @entity(immutable: true) {
+  id: Bytes!
+  childId: BigInt! # uint256
+  parentId: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type SplitterSet @entity(immutable: true) {
+  id: Bytes!
+  splitter: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+type CheckpointRecorded @entity(immutable: true) {
+  id: Bytes!
+  tokenId: BigInt! # uint256
+  index: BigInt! # uint256
+  cpType: Int! # uint8
+  signer: Bytes! # address
+  measuredQty: BigInt! # uint128
+  referenceQty: BigInt! # uint128
+  hopDeviationBps: Int! # uint16
+  cumulativeDeviationBps: Int! # uint16
+  condition: Int! # uint8
+  evidenceHash: Bytes! # bytes32
+  locationHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ConditionFlagged @entity(immutable: true) {
+  id: Bytes!
+  tokenId: BigInt! # uint256
+  index: BigInt! # uint256
+  condition: Int! # uint8
+  flagId: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type CustomsAuthoritySet @entity(immutable: true) {
+  id: Bytes!
+  orgId: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type CustomsHoldLifted @entity(immutable: true) {
+  id: Bytes!
+  tokenId: BigInt! # uint256
+  by: Bytes! # address
+  resolutionHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type CustomsHoldPlaced @entity(immutable: true) {
+  id: Bytes!
+  tokenId: BigInt! # uint256
+  by: Bytes! # address
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type CustomsRequiredCertsUpdated @entity(immutable: true) {
+  id: Bytes!
+  certTypes: [Bytes!]! # bytes32[]
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type CustomsStatusChanged @entity(immutable: true) {
+  id: Bytes!
+  tokenId: BigInt! # uint256
+  status: Int! # uint8
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type DefaultToleranceUpdated @entity(immutable: true) {
+  id: Bytes!
+  hopToleranceBps: Int! # uint16
+  cumulativeToleranceBps: Int! # uint16
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type DeliveryManagerSet @entity(immutable: true) {
+  id: Bytes!
+  deliveryManager: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type GradeAttested @entity(immutable: true) {
+  id: Bytes!
+  tokenId: BigInt! # uint256
+  index: BigInt! # uint256
+  inspector: Bytes! # address
+  gradeBps: Int! # uint16
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type GradeDeclared @entity(immutable: true) {
+  id: Bytes!
+  tokenId: BigInt! # uint256
+  owner: Bytes! # address
+  gradeBps: Int! # uint16
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type GradeDiscrepancy @entity(immutable: true) {
+  id: Bytes!
+  tokenId: BigInt! # uint256
+  declaredBps: Int! # uint16
+  attestedBps: Int! # uint16
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type GradeDiscrepancyThresholdUpdated @entity(immutable: true) {
+  id: Bytes!
+  thresholdBps: Int! # uint16
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type InspectionAssignerSet @entity(immutable: true) {
+  id: Bytes!
+  assigner: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type LotFlagged @entity(immutable: true) {
+  id: Bytes!
+  tokenId: BigInt! # uint256
+  by: Bytes! # address
+  reasonHash: Bytes! # bytes32
+  flagId: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type LotSplit @entity(immutable: true) {
+  id: Bytes!
+  parentId: BigInt! # uint256
+  childIds: [BigInt!]! # uint256[]
+  weights: [BigInt!]! # uint128[]
+  splitHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type MassBalanceMismatch @entity(immutable: true) {
+  id: Bytes!
+  tokenId: BigInt! # uint256
+  index: BigInt! # uint256
+  referenceQty: BigInt! # uint128
+  measuredQty: BigInt! # uint128
+  flagId: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type SupplyChainModuleSet @entity(immutable: true) {
+  id: Bytes!
+  module: Bytes! # address
+  enabled: Boolean! # bool
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ParticipantAssigned @entity(immutable: true) {
+  id: Bytes!
+  tokenId: BigInt! # uint256
+  account: Bytes! # address
+  by: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ParticipantUnassigned @entity(immutable: true) {
+  id: Bytes!
+  tokenId: BigInt! # uint256
+  account: Bytes! # address
+  by: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type SupplyChainPaused @entity(immutable: true) {
+  id: Bytes!
+  account: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type SupplyChainSplitterSet @entity(immutable: true) {
+  id: Bytes!
+  splitter: Bytes! # address
+  enabled: Boolean! # bool
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ToleranceUpdated @entity(immutable: true) {
+  id: Bytes!
+  mineralType: Bytes! # bytes32
+  toleranceBps: Int! # uint16
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type SupplyChainUnpaused @entity(immutable: true) {
+  id: Bytes!
+  account: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type WeightRebaselined @entity(immutable: true) {
+  id: Bytes!
+  tokenId: BigInt! # uint256
+  regulator: Bytes! # address
+  newQty: BigInt! # uint128
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+type DeliveryManagerCheckpointRecorded @entity(immutable: true) {
+  id: Bytes!
+  shipmentId: BigInt! # uint256
+  reporter: Bytes! # address
+  locationHash: Bytes! # bytes32
+  dataHash: Bytes! # bytes32
+  at: BigInt! # uint64
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type Dispatched @entity(immutable: true) {
+  id: Bytes!
+  shipmentId: BigInt! # uint256
+  dispatchedBy: Bytes! # address
+  plateNo: Bytes! # bytes32
+  driverRef: Bytes! # bytes32
+  receiverRef: Bytes! # bytes32
+  weights: [BigInt!]! # uint128[]
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type EtaUpdated @entity(immutable: true) {
+  id: Bytes!
+  shipmentId: BigInt! # uint256
+  newEta: BigInt! # uint64
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ExceptionReported @entity(immutable: true) {
+  id: Bytes!
+  shipmentId: BigInt! # uint256
+  kind: Int! # uint8
+  reporter: Bytes! # address
+  evidenceHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type HoldChoiceMade @entity(immutable: true) {
+  id: Bytes!
+  shipmentId: BigInt! # uint256
+  party: Bytes! # address
+  choice: Int! # uint8
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type HoldResolved @entity(immutable: true) {
+  id: Bytes!
+  shipmentId: BigInt! # uint256
+  by: Bytes! # address
+  cancelled: Boolean! # bool
+  resolutionHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ReceiverNamed @entity(immutable: true) {
+  id: Bytes!
+  shipmentId: BigInt! # uint256
+  receiverRef: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ShipmentArrived @entity(immutable: true) {
+  id: Bytes!
+  shipmentId: BigInt! # uint256
+  at: BigInt! # uint64
+  evidenceHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ShipmentCancelled @entity(immutable: true) {
+  id: Bytes!
+  shipmentId: BigInt! # uint256
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ShipmentCreated @entity(immutable: true) {
+  id: Bytes!
+  shipmentId: BigInt! # uint256
+  shipper: Bytes! # address
+  carrier: Bytes! # address
+  consignee: Bytes! # address
+  tokenIds: [BigInt!]! # uint256[]
+  eta: BigInt! # uint64
+  sealId: Bytes! # bytes32
+  routeHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ShipmentDelivered @entity(immutable: true) {
+  id: Bytes!
+  shipmentId: BigInt! # uint256
+  at: BigInt! # uint64
+  onTime: Boolean! # bool
+  podHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ShipmentPickedUp @entity(immutable: true) {
+  id: Bytes!
+  shipmentId: BigInt! # uint256
+  at: BigInt! # uint64
+  evidenceHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type StaffDirectorySet @entity(immutable: true) {
+  id: Bytes!
+  staffDirectory: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+type DeliveryConfirmed @entity(immutable: true) {
+  id: Bytes!
+  orderId: BigInt! # uint256
+  deliveredAt: BigInt! # uint64
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type DisputeOpened @entity(immutable: true) {
+  id: Bytes!
+  orderId: BigInt! # uint256
+  claimHash: Bytes! # bytes32
+  evidenceDeadline: BigInt! # uint64
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type DisputeResolved @entity(immutable: true) {
+  id: Bytes!
+  orderId: BigInt! # uint256
+  verdict: Int! # uint8
+  winner: Int! # uint8
+  buyerRefund: BigInt! # uint256
+  sellerAmount: BigInt! # uint256
+  lotToBuyer: Boolean! # bool
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type DisputeResponded @entity(immutable: true) {
+  id: Bytes!
+  orderId: BigInt! # uint256
+  responseHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type DisputeWindowUpdated @entity(immutable: true) {
+  id: Bytes!
+  disputeWindow: BigInt! # uint32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type DisputeWithdrawn @entity(immutable: true) {
+  id: Bytes!
+  orderId: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type EvidenceSubmitted @entity(immutable: true) {
+  id: Bytes!
+  orderId: BigInt! # uint256
+  index: BigInt! # uint256
+  by: Bytes! # address
+  onChain: Boolean! # bool
+  checkpointIndex: BigInt! # uint32
+  independent: Boolean! # bool
+  docHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type FeeUpdated @entity(immutable: true) {
+  id: Bytes!
+  feeBps: Int! # uint16
+  treasury: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type GoodsReturned @entity(immutable: true) {
+  id: Bytes!
+  orderId: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type MarketplaceSet @entity(immutable: true) {
+  id: Bytes!
+  marketplace: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type OrderOpened @entity(immutable: true) {
+  id: Bytes!
+  orderId: BigInt! # uint256
+  tokenId: BigInt! # uint256
+  buyer: Bytes! # address
+  seller: Bytes! # address
+  paymentToken: Bytes! # address
+  amount: BigInt! # uint256
+  usdValue: BigInt! # uint256
+  deliveryDeadline: BigInt! # uint64
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type OrderRefunded @entity(immutable: true) {
+  id: Bytes!
+  orderId: BigInt! # uint256
+  amount: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type OrderSettled @entity(immutable: true) {
+  id: Bytes!
+  orderId: BigInt! # uint256
+  sellerAmount: BigInt! # uint256
+  fee: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type EscrowManagerPaused @entity(immutable: true) {
+  id: Bytes!
+  account: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type RequiredCertTypesUpdated @entity(immutable: true) {
+  id: Bytes!
+  certTypes: [Bytes!]! # bytes32[]
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ReturnAddressSet @entity(immutable: true) {
+  id: Bytes!
+  orderId: BigInt! # uint256
+  custodian: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ReturnDefaulted @entity(immutable: true) {
+  id: Bytes!
+  orderId: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ReturnRequired @entity(immutable: true) {
+  id: Bytes!
+  orderId: BigInt! # uint256
+  returnDeadline: BigInt! # uint64
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type TitleFinalized @entity(immutable: true) {
+  id: Bytes!
+  orderId: BigInt! # uint256
+  tokenId: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type TitlePending @entity(immutable: true) {
+  id: Bytes!
+  orderId: BigInt! # uint256
+  tokenId: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type EscrowManagerUnpaused @entity(immutable: true) {
+  id: Bytes!
+  account: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type Withdrawn @entity(immutable: true) {
+  id: Bytes!
+  token: Bytes! # address
+  account: Bytes! # address
+  amount: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+type BuyRequestCancelled @entity(immutable: true) {
+  id: Bytes!
+  requestId: BigInt! # uint256
+  refund: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type BuyRequestClaimed @entity(immutable: true) {
+  id: Bytes!
+  requestId: BigInt! # uint256
+  tokenId: BigInt! # uint256
+  seller: Bytes! # address
+  pricePerKg: BigInt! # uint256
+  total: BigInt! # uint256
+  refund: BigInt! # uint256
+  orderId: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type BuyRequestCreated @entity(immutable: true) {
+  id: Bytes!
+  requestId: BigInt! # uint256
+  buyer: Bytes! # address
+  mineralType: Bytes! # bytes32
+  paymentToken: Bytes! # address
+  minQty: BigInt! # uint128
+  maxQty: BigInt! # uint128
+  maxPricePerKg: BigInt! # uint256
+  minGradeBps: Int! # uint16
+  expiresAt: BigInt! # uint64
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type EIP712DomainChanged @entity(immutable: true) {
+  id: Bytes!
+
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ListingCreated @entity(immutable: true) {
+  id: Bytes!
+  listingId: BigInt! # uint256
+  tokenId: BigInt! # uint256
+  seller: Bytes! # address
+  paymentToken: Bytes! # address
+  priceCurrency: Bytes! # bytes32
+  priceModel: Int! # uint8
+  price: BigInt! # uint256
+  deliveryWindow: BigInt! # uint32
+  expiresAt: BigInt! # uint64
+  termsHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ListingDelisted @entity(immutable: true) {
+  id: Bytes!
+  listingId: BigInt! # uint256
+  tokenId: BigInt! # uint256
+  by: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ListingSold @entity(immutable: true) {
+  id: Bytes!
+  listingId: BigInt! # uint256
+  tokenId: BigInt! # uint256
+  buyer: Bytes! # address
+  total: BigInt! # uint256
+  usdValue: BigInt! # uint256
+  orderId: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ListingUpdated @entity(immutable: true) {
+  id: Bytes!
+  listingId: BigInt! # uint256
+  version: BigInt! # uint32
+  priceCurrency: Bytes! # bytes32
+  priceModel: Int! # uint8
+  oldPrice: BigInt! # uint256
+  newPrice: BigInt! # uint256
+  deliveryWindow: BigInt! # uint32
+  expiresAt: BigInt! # uint64
+  termsHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type LotSplitForRequest @entity(immutable: true) {
+  id: Bytes!
+  requestId: BigInt! # uint256
+  parentId: BigInt! # uint256
+  soldId: BigInt! # uint256
+  weight: BigInt! # uint128
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type OfferAccepted @entity(immutable: true) {
+  id: Bytes!
+  offerHash: Bytes! # bytes32
+  tokenId: BigInt! # uint256
+  seller: Bytes! # address
+  buyer: Bytes! # address
+  amount: BigInt! # uint256
+  orderId: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type OfferNonceCancelled @entity(immutable: true) {
+  id: Bytes!
+  account: Bytes! # address
+  nonce: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type MarketplacePaused @entity(immutable: true) {
+  id: Bytes!
+  account: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type PreferredCurrencySet @entity(immutable: true) {
+  id: Bytes!
+  account: Bytes! # address
+  currency: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type MarketplaceUnpaused @entity(immutable: true) {
+  id: Bytes!
+  account: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type MarketplaceWithdrawn @entity(immutable: true) {
+  id: Bytes!
+  token: Bytes! # address
+  account: Bytes! # address
+  amount: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+type CurrencySet @entity(immutable: true) {
+  id: Bytes!
+  code: Bytes! # bytes32
+  decimals: Int! # uint8
+  usdFeed: Bytes! # address
+  maxStaleness: BigInt! # uint32
+  enabled: Boolean! # bool
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type SettlementTokenSet @entity(immutable: true) {
+  id: Bytes!
+  token: Bytes! # address
+  currency: Bytes! # bytes32
+  decimals: Int! # uint8
+  enabled: Boolean! # bool
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+type MaxDeviationSet @entity(immutable: true) {
+  id: Bytes!
+  maxDeviationBps: Int! # uint16
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type RatePosted @entity(immutable: true) {
+  id: Bytes!
+  roundId: BigInt! # uint80
+  answer: BigInt! # int256
+  reporter: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+type FeedSet @entity(immutable: true) {
+  id: Bytes!
+  mineralType: Bytes! # bytes32
+  feed: Bytes! # address
+  maxStaleness: BigInt! # uint32
+  unit: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+type LicenceExpired @entity(immutable: true) {
+  id: Bytes!
+  licenceId: BigInt! # uint256
+  orgId: Bytes! # bytes32
+  validUntil: BigInt! # uint64
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type LicenceExpiryReminder @entity(immutable: true) {
+  id: Bytes!
+  licenceId: BigInt! # uint256
+  orgId: Bytes! # bytes32
+  validUntil: BigInt! # uint64
+  secondsLeft: BigInt! # uint64
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type LicenceIssued @entity(immutable: true) {
+  id: Bytes!
+  licenceId: BigInt! # uint256
+  orgId: Bytes! # bytes32
+  licenceType: Bytes! # bytes32
+  authority: Bytes! # bytes32
+  validFrom: BigInt! # uint64
+  validUntil: BigInt! # uint64
+  docHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type LicenceReinstated @entity(immutable: true) {
+  id: Bytes!
+  licenceId: BigInt! # uint256
+  by: Bytes! # address
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type LicenceRenewed @entity(immutable: true) {
+  id: Bytes!
+  licenceId: BigInt! # uint256
+  validUntil: BigInt! # uint64
+  docHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type LicenceRevoked @entity(immutable: true) {
+  id: Bytes!
+  licenceId: BigInt! # uint256
+  by: Bytes! # address
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type LicenceSuspended @entity(immutable: true) {
+  id: Bytes!
+  licenceId: BigInt! # uint256
+  by: Bytes! # address
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ReminderThresholdsSet @entity(immutable: true) {
+  id: Bytes!
+  thresholds: [BigInt!]! # uint32[]
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+type ConcessionGranted @entity(immutable: true) {
+  id: Bytes!
+  concessionId: BigInt! # uint256
+  orgId: Bytes! # bytes32
+  licenceId: BigInt! # uint256
+  areaHash: Bytes! # bytes32
+  docHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ConcessionRevoked @entity(immutable: true) {
+  id: Bytes!
+  concessionId: BigInt! # uint256
+  by: Bytes! # address
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ExtractionCeilingSet @entity(immutable: true) {
+  id: Bytes!
+  siteId: BigInt! # uint256
+  mineralType: Bytes! # bytes32
+  ceiling: BigInt! # uint128
+  docHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ExtractionLotted @entity(immutable: true) {
+  id: Bytes!
+  siteId: BigInt! # uint256
+  mineralType: Bytes! # bytes32
+  quantity: BigInt! # uint128
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ExtractionRecorded @entity(immutable: true) {
+  id: Bytes!
+  siteId: BigInt! # uint256
+  mineralType: Bytes! # bytes32
+  quantity: BigInt! # uint128
+  evidenceHash: Bytes! # bytes32
+  by: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ExtractionReduced @entity(immutable: true) {
+  id: Bytes!
+  siteId: BigInt! # uint256
+  mineralType: Bytes! # bytes32
+  quantity: BigInt! # uint128
+  reasonHash: Bytes! # bytes32
+  by: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type MineSiteRegistryInspectionRegistrySet @entity(immutable: true) {
+  id: Bytes!
+  inspections: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type PassportSet @entity(immutable: true) {
+  id: Bytes!
+  passport: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ReserveDeclared @entity(immutable: true) {
+  id: Bytes!
+  siteId: BigInt! # uint256
+  mineralType: Bytes! # bytes32
+  estimatedQty: BigInt! # uint128
+  reportHash: Bytes! # bytes32
+  by: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ReserveVerified @entity(immutable: true) {
+  id: Bytes!
+  siteId: BigInt! # uint256
+  mineralType: Bytes! # bytes32
+  by: Bytes! # address
+  reportHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type SafetyInspected @entity(immutable: true) {
+  id: Bytes!
+  siteId: BigInt! # uint256
+  inspector: Bytes! # address
+  passed: Boolean! # bool
+  reportHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type SafetyMeasureRecorded @entity(immutable: true) {
+  id: Bytes!
+  siteId: BigInt! # uint256
+  measure: Int! # uint8
+  by: Bytes! # address
+  evidenceHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type SafetyPolicySet @entity(immutable: true) {
+  id: Bytes!
+  gracePeriod: BigInt! # uint32
+  recheckInterval: BigInt! # uint32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type SiteLocationCorrected @entity(immutable: true) {
+  id: Bytes!
+  siteId: BigInt! # uint256
+  location_latitude: Int! # int32
+  location_longitude: Int! # int32
+  location_elevation: Int! # int16
+  location_province: String! # string
+  location_district: String! # string
+  location_sector: String! # string
+  location_cell: String! # string
+  location_village: String! # string
+  surveyHash: Bytes! # bytes32
+  by: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type SiteOperationsSet @entity(immutable: true) {
+  id: Bytes!
+  siteOperations: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type SiteRegistered @entity(immutable: true) {
+  id: Bytes!
+  siteId: BigInt! # uint256
+  concessionId: BigInt! # uint256
+  orgId: Bytes! # bytes32
+  siteRef: Bytes! # bytes32
+  location_latitude: Int! # int32
+  location_longitude: Int! # int32
+  location_elevation: Int! # int16
+  location_province: String! # string
+  location_district: String! # string
+  location_sector: String! # string
+  location_cell: String! # string
+  location_village: String! # string
+  surveyHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type SiteStatusChanged @entity(immutable: true) {
+  id: Bytes!
+  siteId: BigInt! # uint256
+  status: Int! # uint8
+  by: Bytes! # address
+  evidenceHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type SiteValidated @entity(immutable: true) {
+  id: Bytes!
+  siteId: BigInt! # uint256
+  status: Int! # uint8
+  validUntil: BigInt! # uint64
+  reportHash: Bytes! # bytes32
+  regulator: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type MineSiteRegistryStaffDirectorySet @entity(immutable: true) {
+  id: Bytes!
+  staff: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ValidationRequiredSet @entity(immutable: true) {
+  id: Bytes!
+  required: Boolean! # bool
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+type AvailabilitySet @entity(immutable: true) {
+  id: Bytes!
+  inspector: Bytes! # address
+  available: Boolean! # bool
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type DrawFailed @entity(immutable: true) {
+  id: Bytes!
+  tokenId: BigInt! # uint256
+  requestId: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type DrawRequested @entity(immutable: true) {
+  id: Bytes!
+  tokenId: BigInt! # uint256
+  requestId: BigInt! # uint256
+  requestedBy: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type InspectionAssigned @entity(immutable: true) {
+  id: Bytes!
+  tokenId: BigInt! # uint256
+  inspector: Bytes! # address
+  requestedBy: Bytes! # address
+  coverage: Bytes! # bytes32
+  dueBy: BigInt! # uint64
+  round: BigInt! # uint32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type InspectionCompleted @entity(immutable: true) {
+  id: Bytes!
+  tokenId: BigInt! # uint256
+  inspector: Bytes! # address
+  round: BigInt! # uint32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type InspectionDeclined @entity(immutable: true) {
+  id: Bytes!
+  tokenId: BigInt! # uint256
+  inspector: Bytes! # address
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type InspectionWindowSet @entity(immutable: true) {
+  id: Bytes!
+  inspectionWindow: BigInt! # uint32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type InspectorDeployed @entity(immutable: true) {
+  id: Bytes!
+  inspector: Bytes! # address
+  inspectorateOrg: Bytes! # bytes32
+  coverage: [Bytes!]! # bytes32[]
+  by: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type InspectorRemoved @entity(immutable: true) {
+  id: Bytes!
+  inspector: Bytes! # address
+  by: Bytes! # address
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type InspectorateSet @entity(immutable: true) {
+  id: Bytes!
+  orgId: Bytes! # bytes32
+  kind: Int! # uint8
+  by: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type SiteQcSet @entity(immutable: true) {
+  id: Bytes!
+  qc: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type VrfConfigSet @entity(immutable: true) {
+  id: Bytes!
+  coordinator: Bytes! # address
+  keyHash: Bytes! # bytes32
+  subId: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+type AccreditationSuspended @entity(immutable: true) {
+  id: Bytes!
+  auditorOrg: Bytes! # bytes32
+  scheme: Bytes! # bytes32
+  suspended: Boolean! # bool
+  by: Bytes! # address
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type AuditAccepted @entity(immutable: true) {
+  id: Bytes!
+  engagementId: BigInt! # uint256
+  leadAuditor: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type AuditCompleted @entity(immutable: true) {
+  id: Bytes!
+  engagementId: BigInt! # uint256
+  subjectOrg: Bytes! # bytes32
+  passed: Boolean! # bool
+  approved: Boolean! # bool
+  summaryHash: Bytes! # bytes32
+  certifiedUntil: BigInt! # uint64
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type AuditConsented @entity(immutable: true) {
+  id: Bytes!
+  engagementId: BigInt! # uint256
+  by: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type AuditEnded @entity(immutable: true) {
+  id: Bytes!
+  engagementId: BigInt! # uint256
+  status: Int! # uint8
+  by: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type AuditReported @entity(immutable: true) {
+  id: Bytes!
+  engagementId: BigInt! # uint256
+  passed: Boolean! # bool
+  reportHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type AuditRequested @entity(immutable: true) {
+  id: Bytes!
+  engagementId: BigInt! # uint256
+  scheme: Bytes! # bytes32
+  subjectOrg: Bytes! # bytes32
+  auditorOrg: Bytes! # bytes32
+  requestedBy: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type AuditorAccredited @entity(immutable: true) {
+  id: Bytes!
+  auditorOrg: Bytes! # bytes32
+  scheme: Bytes! # bytes32
+  expiresAt: BigInt! # uint64
+  by: Bytes! # address
+  docHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ConflictSet @entity(immutable: true) {
+  id: Bytes!
+  auditorOrg: Bytes! # bytes32
+  subjectOrg: Bytes! # bytes32
+  conflicted: Boolean! # bool
+  by: Bytes! # address
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type SchemeSet @entity(immutable: true) {
+  id: Bytes!
+  scheme: Bytes! # bytes32
+  config_enabled: Boolean! # bool
+  config_reviewRequired: Boolean! # bool
+  config_maxConsecutive: Int! # uint8
+  config_accreditorOrg: Bytes! # bytes32
+  config_validity: BigInt! # uint32
+  config_coolingOff: BigInt! # uint32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+type AttendanceRecorded @entity(immutable: true) {
+  id: Bytes!
+  workerId: Bytes! # bytes32
+  siteId: BigInt! # uint256
+  day: BigInt! # uint64
+  by: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type CashPolicySet @entity(immutable: true) {
+  id: Bytes!
+  cashLimitUsd: BigInt! # uint256
+  ackWindow: BigInt! # uint32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type CashRiskFlagged @entity(immutable: true) {
+  id: Bytes!
+  paymentId: BigInt! # uint256
+  orgId: Bytes! # bytes32
+  usdValue: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type PaymentAcknowledged @entity(immutable: true) {
+  id: Bytes!
+  paymentId: BigInt! # uint256
+  by: Bytes! # address
+  receiptHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type PaymentDisputed @entity(immutable: true) {
+  id: Bytes!
+  paymentId: BigInt! # uint256
+  by: Bytes! # address
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type PaymentRecorded @entity(immutable: true) {
+  id: Bytes!
+  paymentId: BigInt! # uint256
+  orgId: Bytes! # bytes32
+  payeeId: Bytes! # bytes32
+  category: Int! # uint8
+  method: Int! # uint8
+  currency: Bytes! # bytes32
+  amount: BigInt! # uint256
+  usdValue: BigInt! # uint256
+  paymentRef: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type PayrollEngineSet @entity(immutable: true) {
+  id: Bytes!
+  engine: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type RoleAssigned @entity(immutable: true) {
+  id: Bytes!
+  workerId: Bytes! # bytes32
+  roleId: Bytes! # bytes32
+  allSites: Boolean! # bool
+  by: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type RoleDefined @entity(immutable: true) {
+  id: Bytes!
+  orgId: Bytes! # bytes32
+  roleId: Bytes! # bytes32
+  permissions: BigInt! # uint32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type WorkforceManagerSiteOperationsSet @entity(immutable: true) {
+  id: Bytes!
+  siteOperations: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type SiteSeatAssigned @entity(immutable: true) {
+  id: Bytes!
+  siteId: BigInt! # uint256
+  seat: Int! # uint8
+  workerId: Bytes! # bytes32
+  previous: Bytes! # bytes32
+  by: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type WalletChangeProposed @entity(immutable: true) {
+  id: Bytes!
+  workerId: Bytes! # bytes32
+  wallet: Bytes! # address
+  by: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type WorkerAssigned @entity(immutable: true) {
+  id: Bytes!
+  workerId: Bytes! # bytes32
+  fromSite: BigInt! # uint256
+  toSite: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type WorkerRegistered @entity(immutable: true) {
+  id: Bytes!
+  workerId: Bytes! # bytes32
+  orgId: Bytes! # bytes32
+  wallet: Bytes! # address
+  siteId: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type WorkerStatusChanged @entity(immutable: true) {
+  id: Bytes!
+  workerId: Bytes! # bytes32
+  active: Boolean! # bool
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type WorkerWalletChanged @entity(immutable: true) {
+  id: Bytes!
+  workerId: Bytes! # bytes32
+  wallet: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+type BudgetUpdated @entity(immutable: true) {
+  id: Bytes!
+  siteId: BigInt! # uint256
+  currency: Bytes! # bytes32
+  headcount: BigInt! # uint32
+  monthlyPayroll: BigInt! # uint128
+  plannedMonthlyPayroll: BigInt! # uint128
+  onboardingCosts: BigInt! # uint128
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type EmploymentEnded @entity(immutable: true) {
+  id: Bytes!
+  hireId: BigInt! # uint256
+  by: Bytes! # address
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type HireDecided @entity(immutable: true) {
+  id: Bytes!
+  hireId: BigInt! # uint256
+  approved: Boolean! # bool
+  by: Bytes! # address
+  noteHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type HireSubmitted @entity(immutable: true) {
+  id: Bytes!
+  hireId: BigInt! # uint256
+  positionId: BigInt! # uint256
+  workerId: Bytes! # bytes32
+  by: Bytes! # address
+  contractHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type LotModulesSet @entity(immutable: true) {
+  id: Bytes!
+  passport: Bytes! # address
+  supplyChain: Bytes! # address
+  tags: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type LotQcRecorded @entity(immutable: true) {
+  id: Bytes!
+  tokenId: BigInt! # uint256
+  siteId: BigInt! # uint256
+  inspector: Bytes! # address
+  result: Int! # uint8
+  scaleQty: BigInt! # uint128
+  gradeBps: Int! # uint16
+  reportHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type LotRegisteredAtSite @entity(immutable: true) {
+  id: Bytes!
+  tokenId: BigInt! # uint256
+  siteId: BigInt! # uint256
+  company: Bytes! # address
+  registrar: Bytes! # address
+  seals: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type OutputVerified @entity(immutable: true) {
+  id: Bytes!
+  reportId: BigInt! # uint256
+  siteId: BigInt! # uint256
+  mineralType: Bytes! # bytes32
+  estimated: BigInt! # uint128
+  verified: BigInt! # uint128
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type PositionClosed @entity(immutable: true) {
+  id: Bytes!
+  positionId: BigInt! # uint256
+  releasedSlots: BigInt! # uint32
+  by: Bytes! # address
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type PositionDecided @entity(immutable: true) {
+  id: Bytes!
+  positionId: BigInt! # uint256
+  approvedHeadcount: BigInt! # uint32
+  by: Bytes! # address
+  noteHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type PositionRequested @entity(immutable: true) {
+  id: Bytes!
+  positionId: BigInt! # uint256
+  siteId: BigInt! # uint256
+  title: Bytes! # bytes32
+  available: BigInt! # uint32
+  headcount: BigInt! # uint32
+  basis: Int! # uint8
+  rate: BigInt! # uint128
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ReportInspected @entity(immutable: true) {
+  id: Bytes!
+  reportId: BigInt! # uint256
+  truthful: Boolean! # bool
+  inspector: Bytes! # address
+  inspectorId: Bytes! # bytes32
+  findingsHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ReportSubmitted @entity(immutable: true) {
+  id: Bytes!
+  reportId: BigInt! # uint256
+  siteId: BigInt! # uint256
+  by: Bytes! # address
+  kind: Int! # uint8
+  periodStart: BigInt! # uint64
+  periodEnd: BigInt! # uint64
+  reportHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type TerminationRequested @entity(immutable: true) {
+  id: Bytes!
+  hireId: BigInt! # uint256
+  by: Bytes! # address
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type TunnelStatusChanged @entity(immutable: true) {
+  id: Bytes!
+  siteId: BigInt! # uint256
+  tunnelId: Bytes! # bytes32
+  from: Int! # uint8
+  to: Int! # uint8
+  reportId: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type VacancyOpened @entity(immutable: true) {
+  id: Bytes!
+  positionId: BigInt! # uint256
+  closesAt: BigInt! # uint64
+  advertHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+type HolidaySet @entity(immutable: true) {
+  id: Bytes!
+  orgId: Bytes! # bytes32
+  day: BigInt! # uint64
+  holiday: Boolean! # bool
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type LeaveDecided @entity(immutable: true) {
+  id: Bytes!
+  requestId: BigInt! # uint256
+  approved: Boolean! # bool
+  by: Bytes! # address
+  noteHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type LeaveRecorded @entity(immutable: true) {
+  id: Bytes!
+  hireId: BigInt! # uint256
+  day: BigInt! # uint64
+  leaveType: Int! # uint8
+  by: Bytes! # address
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type LeaveRequested @entity(immutable: true) {
+  id: Bytes!
+  requestId: BigInt! # uint256
+  hireId: BigInt! # uint256
+  leaveType: Int! # uint8
+  dayList: [BigInt!]! # uint64[]
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type NoShowAlert @entity(immutable: true) {
+  id: Bytes!
+  hireId: BigInt! # uint256
+  inPeriod: BigInt! # uint32
+  total: BigInt! # uint32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type OvertimeAuthorized @entity(immutable: true) {
+  id: Bytes!
+  hireId: BigInt! # uint256
+  day: BigInt! # uint64
+  by: Bytes! # address
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type PayPolicySet @entity(immutable: true) {
+  id: Bytes!
+  siteId: BigInt! # uint256
+  policy_payer: Bytes! # address
+  policy_workdays: Int! # uint8
+  policy_graceDays: Int! # uint8
+  policy_noShowAlert: Int! # uint8
+  policy_absencePenaltyBps: Int! # uint16
+  policy_restDayOvertimeBps: Int! # uint16
+  policy_holidayOvertimeBps: Int! # uint16
+  policy_primary: Bytes! # address
+  policy_secondary: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type PeriodSettled @entity(immutable: true) {
+  id: Bytes!
+  hireId: BigInt! # uint256
+  period: BigInt! # uint32
+  pay_worked: BigInt! # uint32
+  pay_restOvertime: BigInt! # uint32
+  pay_holidayOvertime: BigInt! # uint32
+  pay_paidLeave: BigInt! # uint32
+  pay_excused: BigInt! # uint32
+  pay_unexcused: BigInt! # uint32
+  pay_gross: BigInt! # uint256
+  pay_deductions: BigInt! # uint256
+  pay_penalty: BigInt! # uint256
+  pay_net: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type RosterSet @entity(immutable: true) {
+  id: Bytes!
+  hireId: BigInt! # uint256
+  workdays: Int! # uint8
+  by: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type SalaryOwed @entity(immutable: true) {
+  id: Bytes!
+  hireId: BigInt! # uint256
+  owed: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type SalaryPaid @entity(immutable: true) {
+  id: Bytes!
+  hireId: BigInt! # uint256
+  token: Bytes! # address
+  amount: BigInt! # uint256
+  paymentId: BigInt! # uint256
+  fallback_: Boolean! # bool
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+type SealBinderSet @entity(immutable: true) {
+  id: Bytes!
+  binder: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type TagBound @entity(immutable: true) {
+  id: Bytes!
+  tokenId: BigInt! # uint256
+  tagHash: Bytes! # bytes32
+  by: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type TagScanned @entity(immutable: true) {
+  id: Bytes!
+  tagHash: Bytes! # bytes32
+  tokenId: BigInt! # uint256
+  scanner: Bytes! # address
+  result: Int! # uint8
+  ocrHash: Bytes! # bytes32
+  locationHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type TagVoided @entity(immutable: true) {
+  id: Bytes!
+  tokenId: BigInt! # uint256
+  tagHash: Bytes! # bytes32
+  by: Bytes! # address
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+type MaxSilenceSet @entity(immutable: true) {
+  id: Bytes!
+  maxSilence: BigInt! # uint32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type PositionReported @entity(immutable: true) {
+  id: Bytes!
+  shipmentId: BigInt! # uint256
+  trackerId: Bytes! # bytes32
+  latE6: Int! # int32
+  lonE6: Int! # int32
+  recordedAt: BigInt! # uint64
+  alerts: Int! # uint8
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type RouteDeviationReported @entity(immutable: true) {
+  id: Bytes!
+  shipmentId: BigInt! # uint256
+  oracle: Bytes! # address
+  evidenceHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type TamperAlert @entity(immutable: true) {
+  id: Bytes!
+  shipmentId: BigInt! # uint256
+  trackerId: Bytes! # bytes32
+  recordedAt: BigInt! # uint64
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type TrackerActiveSet @entity(immutable: true) {
+  id: Bytes!
+  trackerId: Bytes! # bytes32
+  active: Boolean! # bool
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type TrackerAttached @entity(immutable: true) {
+  id: Bytes!
+  shipmentId: BigInt! # uint256
+  trackerId: Bytes! # bytes32
+  sealId: Bytes! # bytes32
+  by: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type TrackerDetached @entity(immutable: true) {
+  id: Bytes!
+  shipmentId: BigInt! # uint256
+  trackerId: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type TrackerRegistered @entity(immutable: true) {
+  id: Bytes!
+  trackerId: Bytes! # bytes32
+  device: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+type AdjustmentCleared @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  index: BigInt! # uint256
+  by: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type AdjustmentConfirmed @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  index: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type AdjustmentRequested @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  index: BigInt! # uint256
+  side: Int! # uint8
+  quantity: BigInt! # uint128
+  pricePerKg: BigInt! # uint256
+  dueAt: BigInt! # uint64
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type AgreementActivated @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  version: BigInt! # uint32
+  firstDueAt: BigInt! # uint64
+  lastDueAt: BigInt! # uint64
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type AgreementAmended @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  version: BigInt! # uint32
+  by: Bytes! # address
+  supply_mineralType: Bytes! # bytes32
+  supply_quantityPerDelivery: BigInt! # uint128
+  supply_quantityToleranceBps: Int! # uint16
+  supply_minGradeBps: Int! # uint16
+  supply_pricePerKg: BigInt! # uint256
+  supply_totalDeliveries: BigInt! # uint32
+  supply_deliveryInterval: BigInt! # uint32
+  supply_firstDeliveryOffset: BigInt! # uint32
+  termsHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type AgreementClosed @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  status: Int! # uint8
+  forCause: Boolean! # bool
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type AgreementDeclined @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  status: Int! # uint8
+  by: Bytes! # address
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type AgreementProposed @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  proposerOrg: Bytes! # bytes32
+  counterpartyOrg: Bytes! # bytes32
+  seller: Int! # uint8
+  supply_mineralType: Bytes! # bytes32
+  supply_quantityPerDelivery: BigInt! # uint128
+  supply_quantityToleranceBps: Int! # uint16
+  supply_minGradeBps: Int! # uint16
+  supply_pricePerKg: BigInt! # uint256
+  supply_totalDeliveries: BigInt! # uint32
+  supply_deliveryInterval: BigInt! # uint32
+  supply_firstDeliveryOffset: BigInt! # uint32
+  termsHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type AgreementSigned @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  version: BigInt! # uint32
+  side: Int! # uint8
+  signer: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type DeliveryAccepted @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  index: BigInt! # uint256
+  goodsPaid: BigInt! # uint256
+  buyerRefund: BigInt! # uint256
+  transportFee: BigInt! # uint256
+  automatic: Boolean! # bool
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type DeliveryArrived @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  index: BigInt! # uint256
+  onTime: Boolean! # bool
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type DeliveryClosed @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  index: BigInt! # uint256
+  status: Int! # uint8
+  refund: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type DeliveryDispatched @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  index: BigInt! # uint256
+  tokenIds: [BigInt!]! # uint256[]
+  deliveredQty: BigInt! # uint128
+  shipmentId: BigInt! # uint256
+  evidenceHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type DeliveryDisputed @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  index: BigInt! # uint256
+  by: Bytes! # address
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type DeliveryFunded @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  index: BigInt! # uint256
+  goodsAmount: BigInt! # uint256
+  transportFee: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type DeliveryRejected @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  index: BigInt! # uint256
+  tokenId: BigInt! # uint256
+  feePaid: Boolean! # bool
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type DeliverySettled @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  index: BigInt! # uint256
+  goodsPaid: BigInt! # uint256
+  buyerRefund: BigInt! # uint256
+  titleTransferred: Boolean! # bool
+  arbiter: Bytes! # address
+  awardHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type B2BPaused @entity(immutable: true) {
+  id: Bytes!
+  account: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type SettlementOffered @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  index: BigInt! # uint256
+  side: Int! # uint8
+  goodsAmount: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type TerminationRequestWithdrawn @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type B2BTerminationRequested @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  side: Int! # uint8
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type TransporterAccepted @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  version: BigInt! # uint32
+  transporter: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type B2BUnpaused @entity(immutable: true) {
+  id: Bytes!
+  account: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type B2BWithdrawn @entity(immutable: true) {
+  id: Bytes!
+  token: Bytes! # address
+  account: Bytes! # address
+  amount: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+type B2BServicesAgreementClosed @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  status: Int! # uint8
+  forCause: Boolean! # bool
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type B2BServicesAgreementDeclined @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  status: Int! # uint8
+  by: Bytes! # address
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type B2BServicesAgreementSigned @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  version: BigInt! # uint32
+  side: Int! # uint8
+  signer: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type JobAccepted @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  index: BigInt! # uint256
+  amount: BigInt! # uint256
+  refund: BigInt! # uint256
+  automatic: Boolean! # bool
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type JobClaimed @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  index: BigInt! # uint256
+  refs: [BigInt!]! # uint256[]
+  units: BigInt! # uint128
+  amount: BigInt! # uint256
+  evidenceHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type JobClosed @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  index: BigInt! # uint256
+  status: Int! # uint8
+  refund: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type JobDisputed @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  index: BigInt! # uint256
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type JobFunded @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  index: BigInt! # uint256
+  amount: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type JobSettled @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  index: BigInt! # uint256
+  amount: BigInt! # uint256
+  refund: BigInt! # uint256
+  arbiter: Bytes! # address
+  awardHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type B2BServicesPaused @entity(immutable: true) {
+  id: Bytes!
+  account: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ServiceActivated @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  version: BigInt! # uint32
+  firstDueAt: BigInt! # uint64
+  lastDueAt: BigInt! # uint64
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ServiceAmended @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  version: BigInt! # uint32
+  by: Bytes! # address
+  service_kind: Int! # uint8
+  service_provider: Int! # uint8
+  service_ratePerUnit: BigInt! # uint256
+  service_maxUnitsPerJob: BigInt! # uint128
+  service_totalJobs: BigInt! # uint32
+  service_jobInterval: BigInt! # uint32
+  service_firstJobOffset: BigInt! # uint32
+  termsHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type ServiceProposed @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  proposerOrg: Bytes! # bytes32
+  counterpartyOrg: Bytes! # bytes32
+  service_kind: Int! # uint8
+  service_provider: Int! # uint8
+  service_ratePerUnit: BigInt! # uint256
+  service_maxUnitsPerJob: BigInt! # uint128
+  service_totalJobs: BigInt! # uint32
+  service_jobInterval: BigInt! # uint32
+  service_firstJobOffset: BigInt! # uint32
+  termsHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type B2BServicesSettlementOffered @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  index: BigInt! # uint256
+  side: Int! # uint8
+  goodsAmount: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type B2BServicesTerminationRequestWithdrawn @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type B2BServicesTerminationRequested @entity(immutable: true) {
+  id: Bytes!
+  agreementId: BigInt! # uint256
+  side: Int! # uint8
+  reasonHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type B2BServicesUnpaused @entity(immutable: true) {
+  id: Bytes!
+  account: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type B2BServicesWithdrawn @entity(immutable: true) {
+  id: Bytes!
+  token: Bytes! # address
+  account: Bytes! # address
+  amount: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+type CoverBound @entity(immutable: true) {
+  id: Bytes!
+  coverId: BigInt! # uint256
+  policyHash: Bytes! # bytes32
+  coverUntil: BigInt! # uint64
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type CoverRequestClosed @entity(immutable: true) {
+  id: Bytes!
+  coverId: BigInt! # uint256
+  status: Int! # uint8
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type CoverRequested @entity(immutable: true) {
+  id: Bytes!
+  coverId: BigInt! # uint256
+  tokenId: BigInt! # uint256
+  holder: Bytes! # address
+  insurer: Bytes! # address
+  requestHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type LienReleased @entity(immutable: true) {
+  id: Bytes!
+  loanId: BigInt! # uint256
+  tokenId: BigInt! # uint256
+  status: Int! # uint8
+  proofHash: Bytes! # bytes32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type LoanFunded @entity(immutable: true) {
+  id: Bytes!
+  loanId: BigInt! # uint256
+  dueDate: BigInt! # uint64
+  disbursedOnChain: Boolean! # bool
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type LoanRepayment @entity(immutable: true) {
+  id: Bytes!
+  loanId: BigInt! # uint256
+  payer: Bytes! # address
+  amount: BigInt! # uint256
+  outstanding: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type LoanRequestClosed @entity(immutable: true) {
+  id: Bytes!
+  loanId: BigInt! # uint256
+  status: Int! # uint8
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type LoanRequested @entity(immutable: true) {
+  id: Bytes!
+  loanId: BigInt! # uint256
+  tokenId: BigInt! # uint256
+  borrower: Bytes! # address
+  lender: Bytes! # address
+  token: Bytes! # address
+  principal: BigInt! # uint256
+  amountDue: BigInt! # uint256
+  term: BigInt! # uint32
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type LoanSettledFromSale @entity(immutable: true) {
+  id: Bytes!
+  loanId: BigInt! # uint256
+  repaid: BigInt! # uint256
+  shortfall: BigInt! # uint256
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type LotFinancePaused @entity(immutable: true) {
+  id: Bytes!
+  account: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+type LotFinanceUnpaused @entity(immutable: true) {
+  id: Bytes!
+  account: Bytes! # address
+  blockNumber: BigInt!
+  blockTimestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+# ============================================================================
+# State entities: the CURRENT state of accounts, organisations and lots, kept
+# up to date by the handlers. The immutable entities above stay as the full
+# event log; these answer "what is true now".
+# ============================================================================
+
+"""
+A wallet known to MineNet: onboarded participant, or any address that owned
+or held a lot.
+"""
+type Account @entity(immutable: false) {
+  "Wallet address"
+  id: Bytes!
+  organization: Organization
+  "Role ids held (bytes32), from RoleGranted / RoleRevoked"
+  roles: [Bytes!]!
+  "Readable role names, e.g. MINER, REGULATOR (hex when unknown)"
+  roleNames: [String!]!
+  onboarded: Boolean!
+  onboardedAt: BigInt
+  suspended: Boolean!
+  licenceHash: Bytes
+  licenceExpiry: BigInt
+  lotsOwned: [Lot!]! @derivedFrom(field: "owner")
+  lotsInCustody: [Lot!]! @derivedFrom(field: "custodian")
+  lotsRegistered: [Lot!]! @derivedFrom(field: "miner")
+  roleRequests: [RoleRequest!]! @derivedFrom(field: "account")
+  createdAt: BigInt!
+  updatedAt: BigInt!
+}
+
+"An organisation (company, regulator, inspectorate...), keyed by its bytes32 orgId."
+type Organization @entity(immutable: false) {
+  "orgId (bytes32)"
+  id: Bytes!
+  "Account that registered the company (null for orgs only seen through onboarding)"
+  admin: Account
+  role: Bytes
+  roleName: String
+  registered: Boolean!
+  suspended: Boolean!
+  payout: Bytes
+  members: [Account!]! @derivedFrom(field: "organization")
+  "STATE_INSPECTORATE | TRACEABILITY_OPERATOR (null = not an inspectorate)"
+  inspectorateKind: String
+  workers: [Worker!]! @derivedFrom(field: "organization")
+  inspectors: [Inspector!]! @derivedFrom(field: "inspectorate")
+  auditsAsSubject: [AuditEngagement!]! @derivedFrom(field: "subject")
+  auditsAsAuditor: [AuditEngagement!]! @derivedFrom(field: "auditor")
+  createdAt: BigInt!
+  updatedAt: BigInt!
+}
+
+"A request by a participant for an extra role, decided by the role's authority."
+type RoleRequest @entity(immutable: false) {
+  "account ++ role"
+  id: Bytes!
+  account: Account!
+  role: Bytes!
+  roleName: String!
+  authority: Bytes!
+  "PENDING | APPROVED | REJECTED | CANCELLED"
+  status: String!
+  evidenceHash: Bytes!
+  decidedBy: Bytes
+  "decisionHash on approval, reasonHash on rejection"
+  decisionHash: Bytes
+  requestedAt: BigInt!
+  decidedAt: BigInt
+}
+
+"A mineral lot (LotPassport ERC-721 token) and its current state."
+type Lot @entity(immutable: false) {
+  "tokenId"
+  id: String!
+  tokenId: BigInt!
+  "Backend lot id (bytes32) — matches MineralLot.lotIdBytes32 in the API"
+  lotId: Bytes!
+  mineralType: Bytes
+  mineralName: String
+  "Current quantity in grams (re-baselined by regulators)"
+  quantity: BigInt!
+  registeredQuantity: BigInt!
+  "REGISTERED | INSPECTED | REJECTED | CONSUMED"
+  status: String!
+  miner: Account
+  owner: Account!
+  custodian: Account
+  siteId: BigInt
+  site: Site
+  regulatorHold: Boolean!
+  openFlags: Int!
+  "True while the lot can't move: regulator hold or any open flag"
+  frozen: Boolean!
+  escrowLocked: Boolean!
+  "NONE | DECLARED | RELEASED | EXITED"
+  customsStatus: String!
+  customsHold: Boolean!
+  declaredGradeBps: Int
+  attestedGradeBps: Int
+  parent: Lot
+  children: [Lot!]! @derivedFrom(field: "parent")
+  history: [PassportEntry!]! @derivedFrom(field: "lot")
+  flags: [LotFlag!]! @derivedFrom(field: "lot")
+  certificates: [Certificate!]! @derivedFrom(field: "lot")
+  listings: [Listing!]! @derivedFrom(field: "lot")
+  orders: [Order!]! @derivedFrom(field: "lot")
+  shipments: [Shipment!]! @derivedFrom(field: "lots")
+  loans: [Loan!]! @derivedFrom(field: "lot")
+  covers: [Cover!]! @derivedFrom(field: "lot")
+  "Staff member who registered the lot at its site (SiteOperations)"
+  registrar: Bytes
+  seals: BigInt
+  "Site QC: CLEARED | HELD (null = no site QC yet)"
+  siteQc: String
+  siteQcScaleQty: BigInt
+  siteQcGradeBps: Int
+  siteQcBy: Bytes
+  siteQcReportHash: Bytes
+  currentInspection: Inspection
+  inspections: [Inspection!]! @derivedFrom(field: "lot")
+  supplyDeliveries: [SupplyDelivery!]! @derivedFrom(field: "lots")
+  registeredAt: BigInt!
+  updatedAt: BigInt!
+}
+
+"One entry of a lot's on-chain passport history."
+type PassportEntry @entity(immutable: true) {
+  "tokenId-index"
+  id: String!
+  lot: Lot!
+  index: BigInt!
+  eventType: Int!
+  "REGISTRATION, DOCUMENT, INSPECTION, OWNERSHIP_TRANSFER, CUSTODY_*, FLAG_*, FROZEN, ..."
+  eventName: String!
+  actor: Bytes!
+  counterparty: Bytes!
+  "Evidence anchor: resolve with GET /api/v1/evidence/resolve/{dataHash}"
+  dataHash: Bytes!
+  "Correction: corrected index + 1. Inspection: 1 pass / 0 fail. Flags: the flag id"
+  corrects: BigInt!
+  timestamp: BigInt!
+  transactionHash: Bytes!
+}
+
+"A flag raised on a lot (open flags freeze it)."
+type LotFlag @entity(immutable: false) {
+  "flagId"
+  id: String!
+  lot: Lot!
+  raisedBy: Bytes!
+  evidenceHash: Bytes!
+  "OPEN | DISMISSED | UPHELD"
+  status: String!
+  resolutionHash: Bytes
+  raisedAt: BigInt!
+  resolvedAt: BigInt
+}
+
+"Network-wide counters (single row, id \"minenet\")."
+type Protocol @entity(immutable: false) {
+  id: String!
+  accounts: Int!
+  organizations: Int!
+  lots: Int!
+  "Sum of quantities at registration, in grams"
+  gramsRegistered: BigInt!
+  openFlags: Int!
+  frozenLots: Int!
+}
+
+# ---------------------------------------------------------------------------
+# Marketplace and escrow
+# ---------------------------------------------------------------------------
+
+"A lot listed for sale on the Marketplace."
+type Listing @entity(immutable: false) {
+  "listingId"
+  id: String!
+  lot: Lot!
+  seller: Account!
+  paymentToken: Bytes!
+  "bytes32 currency code, decoded (e.g. USD, RWF)"
+  priceCurrency: String!
+  "FIXED_TOTAL | PER_KILOGRAM"
+  priceModel: String!
+  price: BigInt!
+  deliveryWindow: BigInt!
+  expiresAt: BigInt!
+  termsHash: Bytes!
+  version: Int!
+  "ACTIVE | DELISTED | SOLD (an ACTIVE listing past expiresAt can no longer be bought)"
+  status: String!
+  buyer: Account
+  soldTotal: BigInt
+  soldUsdValue: BigInt
+  order: Order
+  createdAt: BigInt!
+  updatedAt: BigInt!
+}
+
+"A buyer's standing request for a mineral, filled by a seller's lot."
+type BuyRequest @entity(immutable: false) {
+  "requestId"
+  id: String!
+  buyer: Account!
+  mineralType: Bytes!
+  mineralName: String!
+  paymentToken: Bytes!
+  minQuantity: BigInt!
+  maxQuantity: BigInt!
+  maxPricePerKg: BigInt!
+  minGradeBps: Int!
+  expiresAt: BigInt!
+  "OPEN | FILLED | CANCELLED"
+  status: String!
+  lot: Lot
+  seller: Account
+  pricePerKg: BigInt
+  total: BigInt
+  refund: BigInt
+  order: Order
+  createdAt: BigInt!
+  updatedAt: BigInt!
+}
+
+"An escrowed sale (EscrowManager order)."
+type Order @entity(immutable: false) {
+  "orderId"
+  id: String!
+  lot: Lot!
+  buyer: Account!
+  seller: Account!
+  paymentToken: Bytes!
+  amount: BigInt!
+  usdValue: BigInt!
+  deliveryDeadline: BigInt!
+  "ACTIVE | DISPUTED | SETTLED | REFUNDED | RESOLVED | AWAITING_RETURN"
+  status: String!
+  "How the order was opened: LISTING | BUY_REQUEST | OFFER (null until the Marketplace event is seen)"
+  source: String
+  deliveredAt: BigInt
+  sellerAmount: BigInt
+  fee: BigInt
+  refunded: BigInt
+  disputeClaimHash: Bytes
+  disputeEvidenceDeadline: BigInt
+  disputeVerdict: Int
+  disputeWinner: Int
+  lotToBuyer: Boolean
+  returnDeadline: BigInt
+  titlePending: Boolean!
+  titleFinalized: Boolean!
+  evidenceCount: Int!
+  createdAt: BigInt!
+  updatedAt: BigInt!
+}
+
+# ---------------------------------------------------------------------------
+# Logistics
+# ---------------------------------------------------------------------------
+
+"A shipment of one or more lots (DeliveryManager)."
+type Shipment @entity(immutable: false) {
+  "shipmentId"
+  id: String!
+  shipper: Account!
+  carrier: Account!
+  consignee: Account!
+  lots: [Lot!]!
+  sealId: Bytes!
+  routeHash: Bytes!
+  eta: BigInt!
+  "CREATED | IN_TRANSIT | ARRIVED | DELIVERED | CANCELLED"
+  status: String!
+  onHold: Boolean!
+  exceptionCount: Int!
+  "DELAY | DAMAGE | LOSS | TAMPER | ROUTE_DEVIATION | WEIGHT_MISMATCH | SEAL_MISMATCH | OTHER"
+  lastException: String
+  checkpointCount: Int!
+  plateNo: Bytes
+  driverRef: Bytes
+  receiverRef: Bytes
+  dispatchedWeights: [BigInt!]
+  pickedUpAt: BigInt
+  arrivedAt: BigInt
+  deliveredAt: BigInt
+  deliveredOnTime: Boolean
+  podHash: Bytes
+  cancelReasonHash: Bytes
+  createdAt: BigInt!
+  updatedAt: BigInt!
+}
+
+# ---------------------------------------------------------------------------
+# Compliance
+# ---------------------------------------------------------------------------
+
+"A certificate attached to a lot (ICGLR, export permit, royalty receipt, assay)."
+type Certificate @entity(immutable: false) {
+  "certId"
+  id: String!
+  lot: Lot!
+  certType: Bytes!
+  certTypeName: String!
+  issuer: Account!
+  expiresAt: BigInt!
+  docHash: Bytes!
+  revoked: Boolean!
+  revokedBy: Bytes
+  revokeReasonHash: Bytes
+  issuedAt: BigInt!
+  revokedAt: BigInt
+}
+
+"A licence held by an organisation (LicenceRegistry)."
+type Licence @entity(immutable: false) {
+  "licenceId"
+  id: String!
+  organization: Organization!
+  licenceType: Bytes!
+  licenceTypeName: String!
+  authority: Bytes!
+  validFrom: BigInt!
+  validUntil: BigInt!
+  docHash: Bytes!
+  "VALID | EXPIRING_SOON | EXPIRED | SUSPENDED | REVOKED"
+  status: String!
+  lastReasonHash: Bytes
+  concessions: [Concession!]! @derivedFrom(field: "licence")
+  issuedAt: BigInt!
+  updatedAt: BigInt!
+}
+
+"A mining concession granted to an organisation under a licence."
+type Concession @entity(immutable: false) {
+  "concessionId"
+  id: String!
+  organization: Organization!
+  licence: Licence!
+  areaHash: Bytes!
+  docHash: Bytes!
+  revoked: Boolean!
+  revokeReasonHash: Bytes
+  sites: [Site!]! @derivedFrom(field: "concession")
+  grantedAt: BigInt!
+  updatedAt: BigInt!
+}
+
+"A mine site (MineSiteRegistry)."
+type Site @entity(immutable: false) {
+  "siteId"
+  id: String!
+  concession: Concession!
+  organization: Organization!
+  siteRef: Bytes!
+  "Degrees x 1e6"
+  latitude: Int!
+  longitude: Int!
+  elevation: Int!
+  province: String!
+  district: String!
+  sector: String!
+  cell: String!
+  village: String!
+  surveyHash: Bytes!
+  "ACTIVE | DORMANT | CLOSED | SUSPENDED"
+  status: String!
+  "UNVALIDATED | GREEN | YELLOW | RED (ICGLR site validation)"
+  validation: String!
+  validUntil: BigInt
+  lastSafetyInspectionPassed: Boolean
+  lastSafetyInspectionAt: BigInt
+  minerals: [SiteMineral!]! @derivedFrom(field: "site")
+  lots: [Lot!]! @derivedFrom(field: "site")
+  "Leadership seats appointed by the company (null = vacant)"
+  manager: Worker
+  hr: Worker
+  inspector: Worker
+  workers: [Worker!]! @derivedFrom(field: "site")
+  reports: [SiteReport!]! @derivedFrom(field: "site")
+  tunnels: [Tunnel!]! @derivedFrom(field: "site")
+  positions: [Position!]! @derivedFrom(field: "site")
+  hires: [Hire!]! @derivedFrom(field: "site")
+  budgets: [SiteBudget!]! @derivedFrom(field: "site")
+  registeredAt: BigInt!
+  updatedAt: BigInt!
+}
+
+"Extraction totals for one mineral at one site, in grams."
+type SiteMineral @entity(immutable: false) {
+  "siteId-mineralType"
+  id: String!
+  site: Site!
+  mineralType: Bytes!
+  mineralName: String!
+  extracted: BigInt!
+  "Extracted quantity already turned into lots"
+  lotted: BigInt!
+  ceiling: BigInt
+  declaredReserve: BigInt
+  reserveVerified: Boolean!
+  updatedAt: BigInt!
+}
+
+# ---------------------------------------------------------------------------
+# Finance
+# ---------------------------------------------------------------------------
+
+"A loan secured on a lot (LotFinance)."
+type Loan @entity(immutable: false) {
+  "loanId"
+  id: String!
+  lot: Lot!
+  borrower: Account!
+  lender: Account!
+  token: Bytes!
+  principal: BigInt!
+  amountDue: BigInt!
+  outstanding: BigInt!
+  repaid: BigInt!
+  term: BigInt!
+  dueDate: BigInt
+  disbursedOnChain: Boolean
+  "REQUESTED | ACTIVE | REPAID | SETTLED_FROM_SALE | RELEASED | DECLINED | CANCELLED"
+  status: String!
+  shortfall: BigInt
+  createdAt: BigInt!
+  updatedAt: BigInt!
+}
+
+"Insurance cover on a lot (LotFinance)."
+type Cover @entity(immutable: false) {
+  "coverId"
+  id: String!
+  lot: Lot!
+  holder: Account!
+  insurer: Account!
+  requestHash: Bytes!
+  policyHash: Bytes
+  coverUntil: BigInt
+  "REQUESTED | BOUND | DECLINED | CANCELLED"
+  status: String!
+  createdAt: BigInt!
+  updatedAt: BigInt!
+}
+
+# ---------------------------------------------------------------------------
+# Workforce (WorkforceManager)
+# ---------------------------------------------------------------------------
+
+"A worker employed by a company (opaque bytes32 worker id)."
+type Worker @entity(immutable: false) {
+  "workerId"
+  id: Bytes!
+  organization: Organization!
+  wallet: Bytes!
+  "Wallet change proposed by the company, waiting for the worker"
+  pendingWallet: Bytes
+  "Current work site (null = not assigned)"
+  site: Site
+  active: Boolean!
+  "Staff role id (bytes32; null = no role)"
+  staffRole: Bytes
+  staffRoleAllSites: Boolean!
+  daysWorked: Int!
+  "Last day with recorded attendance (unix time / 1 day)"
+  lastAttendanceDay: BigInt
+  hires: [Hire!]! @derivedFrom(field: "worker")
+  payments: [WorkerPayment!]! @derivedFrom(field: "worker")
+  registeredAt: BigInt!
+  updatedAt: BigInt!
+}
+
+"A company's definition of a staff role."
+type StaffRoleDefinition @entity(immutable: false) {
+  "orgId ++ roleId"
+  id: Bytes!
+  organization: Organization!
+  roleId: Bytes!
+  "Permission bit flags"
+  permissions: BigInt!
+  updatedAt: BigInt!
+}
+
+"A payment recorded by a company (salary, supplier, contractor)."
+type WorkerPayment @entity(immutable: false) {
+  "paymentId"
+  id: String!
+  organization: Organization!
+  "Worker id, or an opaque supplier / contractor reference"
+  payeeId: Bytes!
+  "Set when payeeId is a known worker"
+  worker: Worker
+  "SALARY | SUPPLIER | CONTRACTOR | OTHER"
+  category: String!
+  "MOBILE_MONEY | BANK_TRANSFER | CASH | STABLECOIN | OTHER"
+  method: String!
+  "CONFIRMED | PENDING_ACK | ACKNOWLEDGED | DISPUTED"
+  status: String!
+  "Cash above the platform limit"
+  cashRisk: Boolean!
+  currency: String!
+  amount: BigInt!
+  "USD value, 6 decimals (0 if no rate was available)"
+  usdValue: BigInt!
+  paymentRef: Bytes!
+  receiptHash: Bytes
+  acknowledgedBy: Bytes
+  disputedBy: Bytes
+  disputeReasonHash: Bytes
+  recordedAt: BigInt!
+  updatedAt: BigInt!
+}
+
+# ---------------------------------------------------------------------------
+# Site operations (SiteOperations): reports, tunnels, positions, hires, budget
+# ---------------------------------------------------------------------------
+
+"A shift log or period report filed for a site and checked by the site inspector."
+type SiteReport @entity(immutable: false) {
+  "reportId"
+  id: String!
+  site: Site!
+  submittedBy: Bytes!
+  "PERIOD | SHIFT"
+  kind: String!
+  periodStart: BigInt!
+  periodEnd: BigInt!
+  reportHash: Bytes!
+  "SUBMITTED | ACCEPTED | REJECTED"
+  status: String!
+  inspectedBy: Bytes
+  inspectorId: Bytes
+  findingsHash: Bytes
+  outputs: [ReportOutput!]! @derivedFrom(field: "report")
+  submittedAt: BigInt!
+  inspectedAt: BigInt
+}
+
+"Verified output of one mineral in an inspected report, in grams."
+type ReportOutput @entity(immutable: true) {
+  "reportId-logIndex"
+  id: String!
+  report: SiteReport!
+  site: Site!
+  mineralType: Bytes!
+  mineralName: String!
+  estimated: BigInt!
+  verified: BigInt!
+  timestamp: BigInt!
+}
+
+"A tunnel or shaft at a site, as last confirmed by an accepted report."
+type Tunnel @entity(immutable: false) {
+  "siteId-tunnelId"
+  id: String!
+  site: Site!
+  tunnelId: Bytes!
+  tunnelName: String!
+  "ACTIVE | INACTIVE | CLOSED"
+  status: String!
+  lastReport: SiteReport!
+  updatedAt: BigInt!
+}
+
+"A staffing request (position) filed by site HR and decided by the company."
+type Position @entity(immutable: false) {
+  "positionId"
+  id: String!
+  site: Site!
+  title: String!
+  "Workers the site already had in this job when requested"
+  available: Int!
+  requestedHeadcount: Int!
+  "Approved headcount (null until decided; 0 = rejected)"
+  approvedHeadcount: Int
+  "DAILY | MONTHLY"
+  basis: String!
+  rate: BigInt!
+  "REQUESTED | APPROVED | REJECTED | OPEN | FILLED | CLOSED"
+  status: String!
+  filled: Int!
+  pending: Int!
+  requestedBy: Bytes!
+  decidedBy: Bytes
+  decisionNoteHash: Bytes
+  advertClosesAt: BigInt
+  advertHash: Bytes
+  closeReasonHash: Bytes
+  hires: [Hire!]! @derivedFrom(field: "position")
+  createdAt: BigInt!
+  updatedAt: BigInt!
+}
+
+"One person hired (or proposed) for a position, with their payroll totals."
+type Hire @entity(immutable: false) {
+  "hireId"
+  id: String!
+  position: Position!
+  site: Site!
+  "The worker (registered in WorkforceManager when the hire is approved)"
+  worker: Worker
+  workerId: Bytes!
+  "PENDING | ACTIVE | REJECTED | ENDED"
+  status: String!
+  submittedBy: Bytes!
+  contractHash: Bytes!
+  decidedBy: Bytes
+  decisionNoteHash: Bytes
+  terminationRequested: Boolean!
+  terminationReasonHash: Bytes
+  "Personal working-day mask (bit 0 = Monday; 0 = site standard)"
+  roster: Int!
+  settledPeriods: Int!
+  "Unexcused absences so far (from the last no-show alert)"
+  unexcusedAbsences: Int!
+  noShowAlerts: Int!
+  "Sums over settled periods, in the position's currency"
+  totalGross: BigInt!
+  totalNet: BigInt!
+  "Settled pay that could not be paid yet, in the position's currency"
+  owed: BigInt!
+  salaryPayments: Int!
+  periods: [PayPeriod!]! @derivedFrom(field: "hire")
+  leaveRequests: [LeaveRequest!]! @derivedFrom(field: "hire")
+  submittedAt: BigInt!
+  startedAt: BigInt
+  endedAt: BigInt
+  updatedAt: BigInt!
+}
+
+"A site's estimated monthly budget in one currency."
+type SiteBudget @entity(immutable: false) {
+  "siteId-currency"
+  id: String!
+  site: Site!
+  currency: String!
+  headcount: Int!
+  monthlyPayroll: BigInt!
+  plannedMonthlyPayroll: BigInt!
+  onboardingCosts: BigInt!
+  updatedAt: BigInt!
+}
+
+# ---------------------------------------------------------------------------
+# Payroll (PayrollEngine)
+# ---------------------------------------------------------------------------
+
+"How a site pays its workers."
+type PayPolicy @entity(immutable: false) {
+  "siteId"
+  id: String!
+  site: Site!
+  payer: Bytes!
+  "Working days, bit 0 = Monday ... bit 6 = Sunday"
+  workdays: Int!
+  graceDays: Int!
+  noShowAlert: Int!
+  absencePenaltyBps: Int!
+  restDayOvertimeBps: Int!
+  holidayOvertimeBps: Int!
+  primaryToken: Bytes!
+  secondaryToken: Bytes!
+  updatedAt: BigInt!
+}
+
+"A public holiday declared by a company for all its sites."
+type Holiday @entity(immutable: false) {
+  "orgId-day"
+  id: String!
+  organization: Organization!
+  "Unix time / 1 day"
+  day: BigInt!
+  holiday: Boolean!
+  updatedAt: BigInt!
+}
+
+"A worker's leave request."
+type LeaveRequest @entity(immutable: false) {
+  "requestId"
+  id: String!
+  hire: Hire!
+  "EXCUSED | ANNUAL | SICK | MATERNITY"
+  leaveType: String!
+  days: [BigInt!]!
+  reasonHash: Bytes!
+  "PENDING | APPROVED | REJECTED"
+  status: String!
+  decidedBy: Bytes
+  decisionNoteHash: Bytes
+  requestedAt: BigInt!
+  decidedAt: BigInt
+}
+
+"The outcome of one settled pay period."
+type PayPeriod @entity(immutable: true) {
+  "hireId-period"
+  id: String!
+  hire: Hire!
+  period: Int!
+  worked: Int!
+  restOvertime: Int!
+  holidayOvertime: Int!
+  paidLeave: Int!
+  excused: Int!
+  unexcused: Int!
+  gross: BigInt!
+  deductions: BigInt!
+  penalty: BigInt!
+  net: BigInt!
+  settledAt: BigInt!
+}
+
+# ---------------------------------------------------------------------------
+# Inspections (InspectionRegistry)
+# ---------------------------------------------------------------------------
+
+"An inspector deployed by an inspectorate."
+type Inspector @entity(immutable: false) {
+  "Inspector wallet"
+  id: Bytes!
+  account: Account!
+  inspectorate: Organization
+  "Mineral or region codes the inspector covers"
+  coverage: [Bytes!]!
+  enrolled: Boolean!
+  available: Boolean!
+  activeAssignments: Int!
+  completed: Int!
+  declined: Int!
+  removeReasonHash: Bytes
+  assignments: [Inspection!]! @derivedFrom(field: "inspector")
+  deployedAt: BigInt!
+  updatedAt: BigInt!
+}
+
+"One inspection round of a lot (a randomly drawn inspector)."
+type Inspection @entity(immutable: false) {
+  "tokenId-round"
+  id: String!
+  lot: Lot!
+  inspector: Inspector!
+  requestedBy: Bytes!
+  coverage: Bytes!
+  round: Int!
+  dueBy: BigInt!
+  "ASSIGNED | COMPLETED | DECLINED | EXPIRED (reassigned without a result)"
+  status: String!
+  declineReasonHash: Bytes
+  assignedAt: BigInt!
+  closedAt: BigInt
+}
+
+# ---------------------------------------------------------------------------
+# Audits (AuditRegistry)
+# ---------------------------------------------------------------------------
+
+"An audit scheme (e.g. OECD due diligence, ICGLR)."
+type AuditScheme @entity(immutable: false) {
+  "scheme id (bytes32)"
+  id: Bytes!
+  name: String!
+  enabled: Boolean!
+  reviewRequired: Boolean!
+  maxConsecutive: Int!
+  accreditor: Organization!
+  "Seconds a passed audit certifies the company"
+  validity: BigInt!
+  coolingOff: BigInt!
+  engagements: [AuditEngagement!]! @derivedFrom(field: "scheme")
+  updatedAt: BigInt!
+}
+
+"An audit firm's accreditation for a scheme."
+type AuditorAccreditation @entity(immutable: false) {
+  "auditorOrg ++ scheme"
+  id: Bytes!
+  auditor: Organization!
+  scheme: AuditScheme!
+  expiresAt: BigInt!
+  suspended: Boolean!
+  accreditedBy: Bytes!
+  docHash: Bytes!
+  lastReasonHash: Bytes
+  updatedAt: BigInt!
+}
+
+"A declared conflict of interest between an audit firm and a company."
+type AuditConflict @entity(immutable: false) {
+  "auditorOrg ++ subjectOrg"
+  id: Bytes!
+  auditor: Organization!
+  subject: Organization!
+  conflicted: Boolean!
+  declaredBy: Bytes!
+  reasonHash: Bytes!
+  updatedAt: BigInt!
+}
+
+"An audit engagement."
+type AuditEngagement @entity(immutable: false) {
+  "engagementId"
+  id: String!
+  scheme: AuditScheme!
+  subject: Organization!
+  auditor: Organization!
+  requestedBy: Bytes!
+  leadAuditor: Bytes
+  "REQUESTED | FIELDWORK | IN_REVIEW | COMPLETED | DECLINED | CANCELLED | LAPSED"
+  status: String!
+  subjectConsented: Boolean!
+  passed: Boolean
+  approved: Boolean
+  reportHash: Bytes
+  summaryHash: Bytes
+  "When the certification ends (0 when not certified)"
+  certifiedUntil: BigInt
+  endedBy: Bytes
+  requestedAt: BigInt!
+  completedAt: BigInt
+  updatedAt: BigInt!
+}
+
+# ---------------------------------------------------------------------------
+# B2B: recurring supply agreements (B2B) and service agreements (B2BServices)
+# ---------------------------------------------------------------------------
+
+"A recurring mineral supply agreement between two organisations."
+type SupplyAgreement @entity(immutable: false) {
+  "agreementId"
+  id: String!
+  proposerOrg: Organization!
+  counterpartyOrg: Organization!
+  proposer: Account!
+  "PROPOSER | COUNTERPARTY"
+  seller: String!
+  mineralType: Bytes!
+  mineralName: String!
+  "Grams per delivery"
+  quantityPerDelivery: BigInt!
+  quantityToleranceBps: Int!
+  minGradeBps: Int!
+  pricePerKg: BigInt!
+  totalDeliveries: Int!
+  "Seconds between deliveries"
+  deliveryInterval: BigInt!
+  firstDeliveryOffset: BigInt!
+  termsHash: Bytes!
+  version: Int!
+  proposerSigned: Boolean!
+  counterpartySigned: Boolean!
+  transporter: Bytes
+  transporterAccepted: Boolean!
+  "PROPOSED | ACTIVE | COMPLETED | TERMINATED | REJECTED | WITHDRAWN"
+  status: String!
+  firstDueAt: BigInt
+  lastDueAt: BigInt
+  terminationRequested: Boolean!
+  "PROPOSER | COUNTERPARTY"
+  terminationRequestedBy: String
+  terminationReasonHash: Bytes
+  closedForCause: Boolean
+  declinedBy: Bytes
+  declineReasonHash: Bytes
+  accepted: Int!
+  settled: Int!
+  rejected: Int!
+  missed: Int!
+  defaulted: Int!
+  cancelled: Int!
+  onTime: Int!
+  gramsDelivered: BigInt!
+  deliveries: [SupplyDelivery!]! @derivedFrom(field: "agreement")
+  createdAt: BigInt!
+  updatedAt: BigInt!
+}
+
+"One scheduled delivery of a supply agreement."
+type SupplyDelivery @entity(immutable: false) {
+  "agreementId-index"
+  id: String!
+  agreement: SupplyAgreement!
+  index: BigInt!
+  "SCHEDULED | FUNDED | DISPATCHED | ARRIVED | ACCEPTED | DISPUTED | SETTLED | REJECTED | MISSED | DEFAULTED | CANCELLED"
+  status: String!
+  goodsFunded: BigInt
+  transportFee: BigInt
+  lots: [Lot!]!
+  deliveredQty: BigInt
+  shipmentId: BigInt
+  evidenceHash: Bytes
+  onTime: Boolean
+  goodsPaid: BigInt
+  buyerRefund: BigInt
+  automaticAcceptance: Boolean
+  rejectedLot: Lot
+  feePaid: Boolean
+  disputedBy: Bytes
+  disputeReasonHash: Bytes
+  proposerOffer: BigInt
+  counterpartyOffer: BigInt
+  titleTransferred: Boolean
+  arbiter: Bytes
+  awardHash: Bytes
+  "Refund on close (missed, defaulted, cancelled)"
+  refund: BigInt
+  adjustmentPending: Boolean!
+  "PROPOSER | COUNTERPARTY"
+  adjustmentRequestedBy: String
+  adjustedQuantity: BigInt
+  adjustedPricePerKg: BigInt
+  adjustedDueAt: BigInt
+  updatedAt: BigInt!
+}
+
+"A recurring service agreement (haulage, storage, assay, security...)."
+type ServiceAgreement @entity(immutable: false) {
+  "agreementId"
+  id: String!
+  proposerOrg: Organization!
+  counterpartyOrg: Organization!
+  proposer: Account!
+  "HAULAGE | STORAGE | TOLL_PROCESSING | ... | OTHER"
+  kind: String!
+  "Side that provides the service: PROPOSER | COUNTERPARTY"
+  provider: String!
+  ratePerUnit: BigInt!
+  maxUnitsPerJob: BigInt!
+  totalJobs: Int!
+  jobInterval: BigInt!
+  firstJobOffset: BigInt!
+  termsHash: Bytes!
+  version: Int!
+  proposerSigned: Boolean!
+  counterpartySigned: Boolean!
+  "PROPOSED | ACTIVE | COMPLETED | TERMINATED | REJECTED | WITHDRAWN"
+  status: String!
+  firstDueAt: BigInt
+  lastDueAt: BigInt
+  terminationRequested: Boolean!
+  terminationRequestedBy: String
+  terminationReasonHash: Bytes
+  closedForCause: Boolean
+  declinedBy: Bytes
+  declineReasonHash: Bytes
+  accepted: Int!
+  settled: Int!
+  missed: Int!
+  defaulted: Int!
+  cancelled: Int!
+  unitsBilled: BigInt!
+  jobs: [ServiceJob!]! @derivedFrom(field: "agreement")
+  createdAt: BigInt!
+  updatedAt: BigInt!
+}
+
+"One scheduled job of a service agreement."
+type ServiceJob @entity(immutable: false) {
+  "agreementId-index"
+  id: String!
+  agreement: ServiceAgreement!
+  index: BigInt!
+  "SCHEDULED | FUNDED | CLAIMED | ACCEPTED | DISPUTED | SETTLED | MISSED | DEFAULTED | CANCELLED"
+  status: String!
+  funded: BigInt
+  "Lot, shipment or other references the claim covers"
+  refs: [BigInt!]
+  units: BigInt
+  amount: BigInt
+  evidenceHash: Bytes
+  paid: BigInt
+  refund: BigInt
+  automaticAcceptance: Boolean
+  disputeReasonHash: Bytes
+  proposerOffer: BigInt
+  counterpartyOffer: BigInt
+  arbiter: Bytes
+  awardHash: Bytes
+  updatedAt: BigInt!
+}

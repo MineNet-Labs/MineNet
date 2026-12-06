@@ -32,3 +32,8 @@ typechain-types
 
 # Hardhat files
 cache
+
+# Matchstick (graph test -d) artifacts
+tests/.bin/
+tests/.docker/
+tests/.latest.json

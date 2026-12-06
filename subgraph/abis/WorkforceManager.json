@@ -1,0 +1,1274 @@
+[
+  {
+    "inputs": [
+      {
+        "internalType": "contract IMineNetRegistry",
+        "name": "registry_",
+        "type": "address"
+      },
+      {
+        "internalType": "contract ISiteRegistry",
+        "name": "sites_",
+        "type": "address"
+      },
+      {
+        "internalType": "contract ICurrencyManager",
+        "name": "currencies_",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "constructor"
+  },
+  { "inputs": [], "name": "ReentrancyGuardReentrantCall", "type": "error" },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "token", "type": "address" }
+    ],
+    "name": "SafeERC20FailedOperation",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" }
+    ],
+    "name": "WorkforceManager__CannotHoldSeat",
+    "type": "error"
+  },
+  { "inputs": [], "name": "WorkforceManager__InvalidAmount", "type": "error" },
+  {
+    "inputs": [{ "internalType": "uint64", "name": "day", "type": "uint64" }],
+    "name": "WorkforceManager__InvalidDay",
+    "type": "error"
+  },
+  { "inputs": [], "name": "WorkforceManager__InvalidMethod", "type": "error" },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "paymentId", "type": "uint256" },
+      {
+        "internalType": "enum WorkforceLib.PaymentStatus",
+        "name": "status",
+        "type": "uint8"
+      }
+    ],
+    "name": "WorkforceManager__InvalidPaymentStatus",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint32", "name": "permissions", "type": "uint32" }
+    ],
+    "name": "WorkforceManager__InvalidPermissions",
+    "type": "error"
+  },
+  { "inputs": [], "name": "WorkforceManager__InvalidPolicy", "type": "error" },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "roleId", "type": "bytes32" }
+    ],
+    "name": "WorkforceManager__InvalidRole",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "WorkforceManager__InvalidWorkerId",
+    "type": "error"
+  },
+  { "inputs": [], "name": "WorkforceManager__LengthMismatch", "type": "error" },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "payeeId", "type": "bytes32" }
+    ],
+    "name": "WorkforceManager__NoWallet",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" }
+    ],
+    "name": "WorkforceManager__NoWalletChange",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" },
+      { "internalType": "uint256", "name": "siteId", "type": "uint256" }
+    ],
+    "name": "WorkforceManager__NotAtSite",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "paymentId", "type": "uint256" },
+      { "internalType": "address", "name": "account", "type": "address" }
+    ],
+    "name": "WorkforceManager__NotPayee",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "account", "type": "address" }
+    ],
+    "name": "WorkforceManager__NotRegistryAdmin",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "account", "type": "address" }
+    ],
+    "name": "WorkforceManager__NotSiteOperations",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" }
+    ],
+    "name": "WorkforceManager__NotYourWorker",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "account", "type": "address" },
+      { "internalType": "uint256", "name": "siteId", "type": "uint256" }
+    ],
+    "name": "WorkforceManager__OutOfScope",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" }
+    ],
+    "name": "WorkforceManager__ProtectedWorker",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "siteId", "type": "uint256" },
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" }
+    ],
+    "name": "WorkforceManager__SeatConflict",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" }
+    ],
+    "name": "WorkforceManager__SelfPayment",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "siteId", "type": "uint256" }
+    ],
+    "name": "WorkforceManager__SiteNotOfOrg",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "account", "type": "address" }
+    ],
+    "name": "WorkforceManager__Unauthorized",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "currency", "type": "bytes32" }
+    ],
+    "name": "WorkforceManager__UnknownCurrency",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "paymentId", "type": "uint256" }
+    ],
+    "name": "WorkforceManager__UnknownPayment",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" }
+    ],
+    "name": "WorkforceManager__UnknownWorker",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "wallet", "type": "address" },
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" }
+    ],
+    "name": "WorkforceManager__WalletInUse",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" }
+    ],
+    "name": "WorkforceManager__WorkerExists",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" }
+    ],
+    "name": "WorkforceManager__WorkerInactive",
+    "type": "error"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "workerId",
+        "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "siteId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint64",
+        "name": "day",
+        "type": "uint64"
+      },
+      {
+        "indexed": false,
+        "internalType": "address",
+        "name": "by",
+        "type": "address"
+      }
+    ],
+    "name": "AttendanceRecorded",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "cashLimitUsd",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "ackWindow",
+        "type": "uint32"
+      }
+    ],
+    "name": "CashPolicySet",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "paymentId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "orgId",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "usdValue",
+        "type": "uint256"
+      }
+    ],
+    "name": "CashRiskFlagged",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "paymentId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "by",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "receiptHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "PaymentAcknowledged",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "paymentId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "by",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "reasonHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "PaymentDisputed",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "paymentId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "orgId",
+        "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "payeeId",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "enum WorkforceLib.PaymentCategory",
+        "name": "category",
+        "type": "uint8"
+      },
+      {
+        "indexed": false,
+        "internalType": "enum WorkforceLib.PaymentMethod",
+        "name": "method",
+        "type": "uint8"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "currency",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "amount",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "usdValue",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "paymentRef",
+        "type": "bytes32"
+      }
+    ],
+    "name": "PaymentRecorded",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": false,
+        "internalType": "address",
+        "name": "engine",
+        "type": "address"
+      }
+    ],
+    "name": "PayrollEngineSet",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "workerId",
+        "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "roleId",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "bool",
+        "name": "allSites",
+        "type": "bool"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "by",
+        "type": "address"
+      }
+    ],
+    "name": "RoleAssigned",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "orgId",
+        "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "roleId",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "permissions",
+        "type": "uint32"
+      }
+    ],
+    "name": "RoleDefined",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": false,
+        "internalType": "address",
+        "name": "siteOperations",
+        "type": "address"
+      }
+    ],
+    "name": "SiteOperationsSet",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "siteId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "enum StaffLib.SiteSeat",
+        "name": "seat",
+        "type": "uint8"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "workerId",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "previous",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "address",
+        "name": "by",
+        "type": "address"
+      }
+    ],
+    "name": "SiteSeatAssigned",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "workerId",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "address",
+        "name": "wallet",
+        "type": "address"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "by",
+        "type": "address"
+      }
+    ],
+    "name": "WalletChangeProposed",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "workerId",
+        "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "fromSite",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "toSite",
+        "type": "uint256"
+      }
+    ],
+    "name": "WorkerAssigned",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "workerId",
+        "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "orgId",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "address",
+        "name": "wallet",
+        "type": "address"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "siteId",
+        "type": "uint256"
+      }
+    ],
+    "name": "WorkerRegistered",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "workerId",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "bool",
+        "name": "active",
+        "type": "bool"
+      }
+    ],
+    "name": "WorkerStatusChanged",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "workerId",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "address",
+        "name": "wallet",
+        "type": "address"
+      }
+    ],
+    "name": "WorkerWalletChanged",
+    "type": "event"
+  },
+  {
+    "inputs": [],
+    "name": "MAX_ATTENDANCE_BACKDATE",
+    "outputs": [{ "internalType": "uint64", "name": "", "type": "uint64" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "MAX_PAYROLL_BATCH",
+    "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "ackWindow",
+    "outputs": [{ "internalType": "uint32", "name": "", "type": "uint32" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "paymentId", "type": "uint256" },
+      { "internalType": "bytes32", "name": "receiptHash", "type": "bytes32" }
+    ],
+    "name": "acknowledgePayment",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "siteId", "type": "uint256" },
+      {
+        "internalType": "enum StaffLib.SiteSeat",
+        "name": "seat",
+        "type": "uint8"
+      },
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" }
+    ],
+    "name": "appointSiteSeat",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" },
+      { "internalType": "bytes32", "name": "roleId", "type": "bytes32" },
+      { "internalType": "bool", "name": "allSites", "type": "bool" }
+    ],
+    "name": "assignRole",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" },
+      { "internalType": "uint256", "name": "siteId", "type": "uint256" }
+    ],
+    "name": "assignSite",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" },
+      { "internalType": "uint64", "name": "fromDay", "type": "uint64" },
+      { "internalType": "uint256", "name": "days_", "type": "uint256" }
+    ],
+    "name": "attendanceMask",
+    "outputs": [
+      { "internalType": "uint256", "name": "mask", "type": "uint256" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" },
+      { "internalType": "uint64", "name": "day", "type": "uint64" }
+    ],
+    "name": "attendedOn",
+    "outputs": [{ "internalType": "bool", "name": "", "type": "bool" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "cashLimitUsd",
+    "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "orgId", "type": "bytes32" }
+    ],
+    "name": "cashShareBps",
+    "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" },
+      { "internalType": "address", "name": "wallet", "type": "address" }
+    ],
+    "name": "confirmWalletChange",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "currencies",
+    "outputs": [
+      {
+        "internalType": "contract ICurrencyManager",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "roleId", "type": "bytes32" },
+      { "internalType": "uint32", "name": "permissions", "type": "uint32" }
+    ],
+    "name": "defineRole",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "orgId", "type": "bytes32" }
+    ],
+    "name": "definedRoles",
+    "outputs": [
+      { "internalType": "bytes32[]", "name": "", "type": "bytes32[]" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "paymentId", "type": "uint256" },
+      { "internalType": "bytes32", "name": "reasonHash", "type": "bytes32" }
+    ],
+    "name": "disputePayment",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "paymentId", "type": "uint256" }
+    ],
+    "name": "getPayment",
+    "outputs": [
+      {
+        "components": [
+          { "internalType": "bytes32", "name": "orgId", "type": "bytes32" },
+          { "internalType": "bytes32", "name": "payeeId", "type": "bytes32" },
+          {
+            "internalType": "address",
+            "name": "payeeWallet",
+            "type": "address"
+          },
+          {
+            "internalType": "enum WorkforceLib.PaymentCategory",
+            "name": "category",
+            "type": "uint8"
+          },
+          {
+            "internalType": "enum WorkforceLib.PaymentMethod",
+            "name": "method",
+            "type": "uint8"
+          },
+          {
+            "internalType": "enum WorkforceLib.PaymentStatus",
+            "name": "status",
+            "type": "uint8"
+          },
+          { "internalType": "bool", "name": "cashRisk", "type": "bool" },
+          { "internalType": "bytes32", "name": "currency", "type": "bytes32" },
+          { "internalType": "uint256", "name": "amount", "type": "uint256" },
+          { "internalType": "uint256", "name": "usdValue", "type": "uint256" },
+          {
+            "internalType": "bytes32",
+            "name": "paymentRef",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "receiptHash",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "address",
+            "name": "recordedBy",
+            "type": "address"
+          },
+          { "internalType": "uint64", "name": "paidAt", "type": "uint64" }
+        ],
+        "internalType": "struct WorkforceLib.Payment",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" }
+    ],
+    "name": "getWorker",
+    "outputs": [
+      {
+        "components": [
+          { "internalType": "bytes32", "name": "orgId", "type": "bytes32" },
+          { "internalType": "address", "name": "wallet", "type": "address" },
+          { "internalType": "uint256", "name": "siteId", "type": "uint256" },
+          {
+            "internalType": "uint64",
+            "name": "registeredAt",
+            "type": "uint64"
+          },
+          {
+            "internalType": "uint64",
+            "name": "lastAttendanceDay",
+            "type": "uint64"
+          },
+          { "internalType": "uint32", "name": "daysWorked", "type": "uint32" },
+          { "internalType": "bool", "name": "active", "type": "bool" }
+        ],
+        "internalType": "struct WorkforceLib.Worker",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "paymentId", "type": "uint256" }
+    ],
+    "name": "isAckOverdue",
+    "outputs": [{ "internalType": "bool", "name": "", "type": "bool" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" }
+    ],
+    "name": "offboardWorker",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "orgId", "type": "bytes32" },
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" },
+      { "internalType": "address", "name": "wallet", "type": "address" },
+      { "internalType": "uint256", "name": "siteId", "type": "uint256" }
+    ],
+    "name": "onboardWorker",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "orgId", "type": "bytes32" }
+    ],
+    "name": "orgReport",
+    "outputs": [
+      {
+        "components": [
+          { "internalType": "uint256", "name": "payments", "type": "uint256" },
+          { "internalType": "uint256", "name": "totalUsd", "type": "uint256" },
+          {
+            "internalType": "uint256[5]",
+            "name": "usdByMethod",
+            "type": "uint256[5]"
+          },
+          {
+            "internalType": "uint256",
+            "name": "cashPendingAck",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "cashRiskPayments",
+            "type": "uint256"
+          },
+          { "internalType": "uint256", "name": "disputed", "type": "uint256" }
+        ],
+        "internalType": "struct WorkforceLib.OrgReport",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "contract IERC20", "name": "token", "type": "address" },
+      { "internalType": "bytes32[]", "name": "workerIds", "type": "bytes32[]" },
+      { "internalType": "uint256[]", "name": "amounts", "type": "uint256[]" },
+      { "internalType": "bytes32", "name": "paymentRef", "type": "bytes32" }
+    ],
+    "name": "payPayroll",
+    "outputs": [
+      { "internalType": "uint256", "name": "firstPaymentId", "type": "uint256" }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "payeeId", "type": "bytes32" },
+      { "internalType": "address", "name": "payeeWallet", "type": "address" },
+      {
+        "internalType": "enum WorkforceLib.PaymentCategory",
+        "name": "category",
+        "type": "uint8"
+      },
+      { "internalType": "contract IERC20", "name": "token", "type": "address" },
+      { "internalType": "uint256", "name": "amount", "type": "uint256" },
+      { "internalType": "bytes32", "name": "paymentRef", "type": "bytes32" }
+    ],
+    "name": "payStablecoin",
+    "outputs": [
+      { "internalType": "uint256", "name": "paymentId", "type": "uint256" }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "payrollEngine",
+    "outputs": [{ "internalType": "address", "name": "", "type": "address" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" }
+    ],
+    "name": "pendingWalletOf",
+    "outputs": [
+      { "internalType": "address", "name": "wallet", "type": "address" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "siteId", "type": "uint256" },
+      { "internalType": "uint64", "name": "day", "type": "uint64" },
+      { "internalType": "bytes32[]", "name": "workerIds", "type": "bytes32[]" }
+    ],
+    "name": "recordAttendance",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "components": [
+          { "internalType": "bytes32", "name": "payeeId", "type": "bytes32" },
+          {
+            "internalType": "address",
+            "name": "payeeWallet",
+            "type": "address"
+          },
+          {
+            "internalType": "enum WorkforceLib.PaymentCategory",
+            "name": "category",
+            "type": "uint8"
+          },
+          {
+            "internalType": "enum WorkforceLib.PaymentMethod",
+            "name": "method",
+            "type": "uint8"
+          },
+          { "internalType": "bytes32", "name": "currency", "type": "bytes32" },
+          { "internalType": "uint256", "name": "amount", "type": "uint256" },
+          {
+            "internalType": "bytes32",
+            "name": "paymentRef",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "receiptHash",
+            "type": "bytes32"
+          }
+        ],
+        "internalType": "struct WorkforceLib.PaymentInput",
+        "name": "p",
+        "type": "tuple"
+      }
+    ],
+    "name": "recordPayment",
+    "outputs": [
+      { "internalType": "uint256", "name": "paymentId", "type": "uint256" }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "orgId", "type": "bytes32" },
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" },
+      { "internalType": "contract IERC20", "name": "token", "type": "address" },
+      { "internalType": "uint256", "name": "amount", "type": "uint256" },
+      { "internalType": "bytes32", "name": "paymentRef", "type": "bytes32" }
+    ],
+    "name": "recordSiteSalary",
+    "outputs": [
+      { "internalType": "uint256", "name": "paymentId", "type": "uint256" },
+      { "internalType": "address", "name": "wallet", "type": "address" }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" },
+      { "internalType": "address", "name": "wallet", "type": "address" },
+      { "internalType": "uint256", "name": "siteId", "type": "uint256" }
+    ],
+    "name": "registerWorker",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "registry",
+    "outputs": [
+      {
+        "internalType": "contract IMineNetRegistry",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "orgId", "type": "bytes32" },
+      { "internalType": "bytes32", "name": "roleId", "type": "bytes32" }
+    ],
+    "name": "rolePermissions",
+    "outputs": [{ "internalType": "uint32", "name": "", "type": "uint32" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" }
+    ],
+    "name": "seatsHeld",
+    "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "cashLimitUsd_", "type": "uint256" },
+      { "internalType": "uint32", "name": "ackWindow_", "type": "uint32" }
+    ],
+    "name": "setCashPolicy",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "engine", "type": "address" }
+    ],
+    "name": "setPayrollEngine",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "siteOperations_",
+        "type": "address"
+      }
+    ],
+    "name": "setSiteOperations",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" },
+      { "internalType": "bool", "name": "active", "type": "bool" }
+    ],
+    "name": "setWorkerActive",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" },
+      { "internalType": "address", "name": "wallet", "type": "address" }
+    ],
+    "name": "setWorkerWallet",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "siteOperations",
+    "outputs": [{ "internalType": "address", "name": "", "type": "address" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "siteId", "type": "uint256" }
+    ],
+    "name": "siteTeam",
+    "outputs": [
+      {
+        "components": [
+          { "internalType": "bytes32", "name": "manager", "type": "bytes32" },
+          { "internalType": "bytes32", "name": "hr", "type": "bytes32" },
+          { "internalType": "bytes32", "name": "inspector", "type": "bytes32" }
+        ],
+        "internalType": "struct StaffLib.SiteTeam",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "sites",
+    "outputs": [
+      {
+        "internalType": "contract ISiteRegistry",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "account", "type": "address" },
+      { "internalType": "uint256", "name": "siteId", "type": "uint256" },
+      { "internalType": "uint32", "name": "permission", "type": "uint32" }
+    ],
+    "name": "staffOrg",
+    "outputs": [{ "internalType": "bytes32", "name": "", "type": "bytes32" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" }
+    ],
+    "name": "staffRole",
+    "outputs": [
+      {
+        "components": [
+          { "internalType": "bytes32", "name": "roleId", "type": "bytes32" },
+          { "internalType": "bool", "name": "allSites", "type": "bool" }
+        ],
+        "internalType": "struct StaffLib.StaffRole",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "totalPayments",
+    "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "wallet", "type": "address" }
+    ],
+    "name": "workerOfWallet",
+    "outputs": [
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "orgId", "type": "bytes32" }
+    ],
+    "name": "workersOf",
+    "outputs": [
+      { "internalType": "bytes32[]", "name": "", "type": "bytes32[]" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  }
+]
