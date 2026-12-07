@@ -2,7 +2,7 @@
 # MineNet frontend (Next.js 16, standalone server).
 #
 #   docker build -t minenet-frontend \
-#     --build-arg NEXT_PUBLIC_SUBGRAPH_URL=https://api.studio.thegraph.com/query/1765178/mine-net/v0.0.1 \
+#     --build-arg NEXT_PUBLIC_SUBGRAPH_URL=https://api.studio.thegraph.com/query/1765178/mine-net/v0.0.2 \
 #     --build-arg NEXT_PUBLIC_API_URL=http://localhost:4000/api/v1 \
 #     --build-arg NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID=... .
 #   docker run -p 8000:8000 minenet-frontend
