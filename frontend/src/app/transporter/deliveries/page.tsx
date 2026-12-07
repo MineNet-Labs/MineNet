@@ -197,7 +197,7 @@ export default function DeliveriesPage() {
 function ReceiveModal({ t, onClose, onDone }: { t: Trip; onClose: () => void; onDone: (id: string) => void }) {
   const kind = t.dropoff.kind;
   const [v, setV] = useState({
-    receiver: kind === "Customs dry port" || kind === "Airport cargo" ? "Aimable Kayitare" : "Clarisse Ingabire",
+    receiver: kind === "Customs dry port" || kind === "Airport cargo" ? "Customs officer" : "Receiving officer",
     receiverOrg: kind === "Customs dry port" ? "RRA Customs, Kigali dry port" : kind === "Airport cargo" ? "RRA Customs, airport cargo" : kind === "HQ warehouse" ? "Kigali Central Warehouse" : t.dropoff.name,
     bags: String(t.units),
     kg: String(Math.round(t.grossKg * 0.998 * 10) / 10),

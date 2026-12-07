@@ -30,10 +30,10 @@ function RegulatoryDashboard() {
       <PageHeader crumb={CRUMB} title={`Hey there, ${firstName(me.name)}!`} subtitle={`Welcome back, here is today's mineral network · deployed to ${me.districts.join(", ")}. Statutory compliance across ${sites.length} licensed sites.`} />
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={IconMapPin} tone="green" label="Active sites" value={active} delta={`${suspended} suspended · ${sites.length - active - suspended} dormant`} deltaDir="none" deltaClass={suspended ? "text-danger" : "text-ink/60"} note="" spark={[5, 6, 6, 7, 6, 7, active]} />
-        <StatCard icon={IconGauge} tone="orange" label="Near extraction cap" value={nearCap.length} delta="at or above 80%" deltaDir="none" note="" spark={[1, 2, 2, 3, 3, 4, nearCap.length]} />
-        <StatCard icon={IconClockExclamation} tone="violet" label="Overdue statutory items" value={overdueInsp.length + overdueDir.length} delta={`${overdueInsp.length} inspections · ${overdueDir.length} directives`} deltaDir="none" deltaClass="text-danger" note="" spark={[2, 1, 3, 2, 2, 3, overdueInsp.length + overdueDir.length]} />
-        <StatCard icon={IconAlertOctagon} tone="gray" label="Open violations" value={openViolations.length} delta={`${frozen.length} lots frozen · ${openIncidents.length} incidents`} deltaDir="none" note="" spark={[3, 4, 3, 5, 4, 4, openViolations.length]} />
+        <StatCard icon={IconMapPin} tone="green" label="Active sites" value={active} delta={`${suspended} suspended · ${sites.length - active - suspended} dormant`} deltaDir="none" deltaClass={suspended ? "text-danger" : "text-ink/60"} note="" />
+        <StatCard icon={IconGauge} tone="orange" label="Near extraction cap" value={nearCap.length} delta="at or above 80%" deltaDir="none" note="" />
+        <StatCard icon={IconClockExclamation} tone="violet" label="Overdue statutory items" value={overdueInsp.length + overdueDir.length} delta={`${overdueInsp.length} inspections · ${overdueDir.length} directives`} deltaDir="none" deltaClass="text-danger" note="" />
+        <StatCard icon={IconAlertOctagon} tone="gray" label="Open violations" value={openViolations.length} delta={`${frozen.length} lots frozen · ${openIncidents.length} incidents`} deltaDir="none" note="" />
       </div>
 
       <Split cols="xl:grid-cols-[1.3fr_1fr]">

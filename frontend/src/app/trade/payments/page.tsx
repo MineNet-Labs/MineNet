@@ -56,10 +56,10 @@ export default function PaymentsPage() {
       <TradeHeader title="Payments & Settlements" subtitle="Track obligations and reconciliation, without confusing records with confirmation." actions={<><DateRange /><PrimaryButton onClick={() => setModal({ kind: "record" })}>Record Payment</PrimaryButton></>} />
 
       <StatGrid>
-        <TradeStat label="Transaction value" value={usd(total)} note="USD • Current reporting period" tone="violet" spark={[2, 4, 3, 5, 4, 6, 5]} />
-        <TradeStat href="/trade/payments?tab=Settled" label="Verified paid" value={usd(verified)} note="Authorized reconciliation records" spark={[3, 3, 4, 3, 5, 4, 6]} />
-        <TradeStat href="/trade/payments?tab=Overdue" label="Outstanding balance" value={usd(owed)} note={`Includes ${usd(overdue)} overdue`} tone="orange" spark={[2, 3, 2, 4, 5, 4, 6]} />
-        <TradeStat label="Completed settlements" value={pad2(all.filter((p) => p.state === "Reconciled").length)} note={`Refunds / adjustments: ${all.filter((p) => p.state === "Adjustment").length}`} spark={[1, 2, 1, 3, 2, 4, 5]} />
+        <TradeStat label="Transaction value" value={usd(total)} note="USD • Current reporting period" tone="violet" />
+        <TradeStat href="/trade/payments?tab=Settled" label="Verified paid" value={usd(verified)} note="Authorized reconciliation records" />
+        <TradeStat href="/trade/payments?tab=Overdue" label="Outstanding balance" value={usd(owed)} note={`Includes ${usd(overdue)} overdue`} tone="orange" />
+        <TradeStat label="Completed settlements" value={pad2(all.filter((p) => p.state === "Reconciled").length)} note={`Refunds / adjustments: ${all.filter((p) => p.state === "Adjustment").length}`} />
       </StatGrid>
 
       <FilterBar tabs={Object.keys(TABS)} value={tab} onChange={setTab} counts={counts} />

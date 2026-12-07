@@ -1,14 +1,15 @@
 "use client";
 
-// Tiny client store for the miner portal (no extra dependency).
-// Changes are saved in localStorage so they survive reloads, until the
-// backend API replaces this. Use selectors that return stored slices
+// Tiny client store for the portals (no extra dependency).
+// It starts empty; what the account records is saved in localStorage so it
+// survives reloads. Use selectors that return stored slices
 // (e.g. `useStore((s) => s.lots)`) — derived arrays belong in useMemo.
 
 import { useSyncExternalStore } from "react";
 import { seed, type AppData } from "./data";
 
-const KEY = "minenet.data.v13";
+// v14: the sample data was removed; older keys hold demo records and are ignored.
+const KEY = "minenet.data.v14";
 let state: AppData = seed;
 let loaded = false;
 const listeners = new Set<() => void>();
@@ -17,6 +18,7 @@ function load() {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
   try {
+    for (let v = 1; v < 14; v++) localStorage.removeItem(`minenet.data.v${v}`);
     const raw = localStorage.getItem(KEY);
     if (raw) state = { ...seed, ...(JSON.parse(raw) as Partial<AppData>) };
   } catch {
@@ -97,7 +99,7 @@ export function update(fn: (s: AppData) => Partial<AppData>) {
   listeners.forEach((l) => l());
 }
 
-/** Restore the original sample data. */
+/** Clear everything saved in this browser and start from an empty workspace. */
 export function resetData() {
   state = seed;
   localStorage.removeItem(KEY);

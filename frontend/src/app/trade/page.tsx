@@ -10,7 +10,7 @@ import { AreaChart } from "@/components/ui/charts";
 import { FOOTNOTE, GoLink, StatGrid, TradeHeader, TradeStat } from "@/components/trade/common";
 import { RequestModal } from "@/components/trade/forms";
 import { useStore } from "@/lib/store";
-import { BUYER_ORG, ME_ORG, kgs, outstanding, pad2, usd } from "@/lib/trade";
+import { BUYER_ORG, ME_ORG, kgs, outstanding, pad2, tradeValueByMonth, usd } from "@/lib/trade";
 import { daysUntil } from "@/lib/domain";
 import { Split } from "@/components/Split";
 
@@ -26,6 +26,7 @@ function TradeOverview() {
 
 function SellerOverview() {
   const s = useStore((x) => x);
+  const tv = tradeValueByMonth(s);
   const mine = s.tradeListings.filter((l) => l.seller === ME_ORG);
   const live = mine.filter((l) => l.status === "Published");
   const availKg = mine.filter((l) => l.status === "Published" || l.status === "Reserved").reduce((n, l) => n + l.availableKg, 0);
@@ -60,17 +61,17 @@ function SellerOverview() {
 
   return (
     <>
-      <TradeHeader title={`${greet()}, Jean`} subtitle="Your commercial workspace, connected from mineral lot to settlement." actions={<><DateRange /><Link href="/trade/reports"><PrimaryButton icon={IconPlus}>View Reports</PrimaryButton></Link></>} />
+      <TradeHeader title={greet()} subtitle="Your commercial workspace, connected from mineral lot to settlement." actions={<><DateRange /><Link href="/trade/reports"><PrimaryButton icon={IconPlus}>View Reports</PrimaryButton></Link></>} />
 
       <StatGrid>
-        <TradeStat href="/trade/listings" label="Active listings" value={pad2(live.length)} note={`↑ ${mine.filter((l) => l.created.startsWith("Nov") || l.created.startsWith("Sep")).length} published this month`} spark={[3, 4, 3, 5, 4, 6, 7]} />
-        <TradeStat href="/trade/listings" tone="orange" label="Available quantity" value={kgs(availKg)} note={`Across ${lotsWithStock} eligible mineral lots`} spark={[2, 3, 2, 4, 5, 4, 6]} />
-        <TradeStat href="/trade/requests" tone="violet" label="Incoming enquiries" value={pad2(openReq.length + pendingOffers.length)} note={`${pendingOffers.filter((o) => o.direction === "received").length} need your response`} spark={[2, 4, 3, 5, 4, 6, 5]} />
-        <TradeStat href="/trade/offers" tone="red" label="Pending offers" value={pad2(pendingOffers.length)} note={`${expiring.length} expire in 48 hours`} spark={[2, 3, 2, 4, 3, 5, 6]} />
-        <TradeStat href="/trade/contracts" tone="orange" label="Active contracts" value={pad2(activeContracts.length)} note={`${awaitingSig.length} awaiting signatures`} spark={[3, 3, 4, 5, 4, 6, 5]} />
-        <TradeStat href="/trade/orders" label="Orders in progress" value={pad2(ordersOpen.length)} note={`${readyAlloc.length} ready for allocation`} spark={[2, 3, 3, 4, 3, 5, 6]} />
-        <TradeStat href="/trade/payments" label="Outstanding payments" value={usd(owed)} note={`${overdue.length} obligations overdue`} spark={[4, 3, 5, 4, 6, 5, 7]} />
-        <TradeStat href="/trade/reports/records" tone="violet" label="Completed trades" value={pad2(completed)} note={`${s.orders.filter((o) => o.status === "Completed").length} orders closed and settled`} spark={[2, 4, 3, 6, 5, 7, 6]} />
+        <TradeStat href="/trade/listings" label="Active listings" value={pad2(live.length)} note={`↑ ${mine.filter((l) => l.created.startsWith("Nov") || l.created.startsWith("Sep")).length} published this month`} />
+        <TradeStat href="/trade/listings" tone="orange" label="Available quantity" value={kgs(availKg)} note={`Across ${lotsWithStock} eligible mineral lots`} />
+        <TradeStat href="/trade/requests" tone="violet" label="Incoming enquiries" value={pad2(openReq.length + pendingOffers.length)} note={`${pendingOffers.filter((o) => o.direction === "received").length} need your response`} />
+        <TradeStat href="/trade/offers" tone="red" label="Pending offers" value={pad2(pendingOffers.length)} note={`${expiring.length} expire in 48 hours`} />
+        <TradeStat href="/trade/contracts" tone="orange" label="Active contracts" value={pad2(activeContracts.length)} note={`${awaitingSig.length} awaiting signatures`} />
+        <TradeStat href="/trade/orders" label="Orders in progress" value={pad2(ordersOpen.length)} note={`${readyAlloc.length} ready for allocation`} />
+        <TradeStat href="/trade/payments" label="Outstanding payments" value={usd(owed)} note={`${overdue.length} obligations overdue`} />
+        <TradeStat href="/trade/reports/records" tone="violet" label="Completed trades" value={pad2(completed)} note={`${s.orders.filter((o) => o.status === "Completed").length} orders closed and settled`} />
       </StatGrid>
 
       <Split cols="xl:grid-cols-[1fr_400px]">
@@ -79,7 +80,7 @@ function SellerOverview() {
             <CardTitle action={<MiniSelect options={["Last 6 months", "Last 3 months"]} />}>Trading performance</CardTitle>
             <p className="mt-1 text-sm text-ink/60">Completed trade value · USD</p>
             <div className="mt-2">
-              <AreaChart series={[{ name: "Trade value", color: "#F08A2C", values: s.tradeSeries.map((v) => v / 1000) }]} xLabels={["Jun", "Jul", "Aug", "Sep", "Oct", "Nov"]} yTicks={[0, 50, 100, 150]} yMax={150} height={230} dots={false} unit="k USD" />
+              <AreaChart series={[{ name: "Trade value", color: "#F08A2C", values: tv.values.map((v) => v / 1000) }]} xLabels={tv.labels} yMax={tv.yMax} height={230} dots={false} unit="k USD" />
             </div>
           </Card>
           <Card className="p-5">
@@ -125,7 +126,7 @@ function SellerOverview() {
                 </ul>
               </>
             ) : <p className="mt-4 text-sm text-ink/60">No open buyer requests.</p>}
-            <p className="mt-3 text-xs text-ink/50">MineNet sample requests · Quantities in kg · Not an external market feed</p>
+            <p className="mt-3 text-xs text-ink/50">MineNet buyer requests · Quantities in kg · Not an external market feed</p>
             <div className="mt-3 text-right"><Link href="/trade/requests" className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline">Explore matching requests <IconArrowRight className="size-4" /></Link></div>
           </Card>
         </div>
@@ -153,13 +154,13 @@ function BuyerOverview() {
 
   return (
     <>
-      <TradeHeader title={`${greet()}, Aline`} subtitle="Connected to the same commercial records • Sample workspace" actions={<><DateRange label="01–30 November 2026" /><PrimaryButton icon={IconPlus} onClick={() => setOpen(true)}>Create request</PrimaryButton></>} />
+      <TradeHeader title={greet()} subtitle="Connected to the same commercial records" actions={<><DateRange label="This month" /><PrimaryButton icon={IconPlus} onClick={() => setOpen(true)}>Create request</PrimaryButton></>} />
 
       <StatGrid>
-        <TradeStat href="/trade/requests?tab=My requests" tone="orange" label="Open buyer requests" value={pad2(myReq.length)} note={`${myReq.filter((r) => r.status === "Receiving offers").length} receiving offers today`} spark={[2, 3, 2, 3, 4, 3, 5]} />
-        <TradeStat href="/trade/offers" tone="violet" label="Offers to review" value={pad2(toReview.length)} note={`${toReview.filter((o) => myReq.some((r) => r.id === o.requestId && o.priceKg <= r.maxKg)).length} match your target terms`} spark={[2, 4, 3, 6, 4, 7, 6]} />
-        <TradeStat href="/trade/contracts" tone="orange" label="Active contracts" value={pad2(contracts.length)} note={`${contracts.filter((c) => c.status === "Awaiting signatures" && !c.signed.buyer).length || contracts.filter((c) => c.status === "Draft").length} awaiting your review`} spark={[2, 3, 3, 4, 5, 4, 6]} />
-        <TradeStat href="/trade/payments" label="Upcoming payments" value={usd(upcoming.reduce((n, p) => n + outstanding(p), 0))} note="Next 14 days • USD" spark={[2, 3, 4, 3, 5, 6, 5]} />
+        <TradeStat href="/trade/requests?tab=My requests" tone="orange" label="Open buyer requests" value={pad2(myReq.length)} note={`${myReq.filter((r) => r.status === "Receiving offers").length} receiving offers today`} />
+        <TradeStat href="/trade/offers" tone="violet" label="Offers to review" value={pad2(toReview.length)} note={`${toReview.filter((o) => myReq.some((r) => r.id === o.requestId && o.priceKg <= r.maxKg)).length} match your target terms`} />
+        <TradeStat href="/trade/contracts" tone="orange" label="Active contracts" value={pad2(contracts.length)} note={`${contracts.filter((c) => c.status === "Awaiting signatures" && !c.signed.buyer).length || contracts.filter((c) => c.status === "Draft").length} awaiting your review`} />
+        <TradeStat href="/trade/payments" label="Upcoming payments" value={usd(upcoming.reduce((n, p) => n + outstanding(p), 0))} note="Next 14 days • USD" />
       </StatGrid>
 
       <Split cols="xl:grid-cols-[1fr_400px]">

@@ -1,0 +1,518 @@
+[
+  {
+    "type": "constructor",
+    "inputs": [
+      {
+        "name": "passport_",
+        "type": "address",
+        "internalType": "contract ILotPassport"
+      },
+      {
+        "name": "supplyChain_",
+        "type": "address",
+        "internalType": "contract ISupplyChain"
+      },
+      {
+        "name": "sites_",
+        "type": "address",
+        "internalType": "contract ISiteRegistry"
+      },
+      {
+        "name": "tags_",
+        "type": "address",
+        "internalType": "contract ILotTagRegistry"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "MAX_LOTS",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "fullJourney",
+    "inputs": [
+      {
+        "name": "tokenId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "journey",
+        "type": "tuple[]",
+        "internalType": "struct ExplorerLib.LotJourney[]",
+        "components": [
+          {
+            "name": "lot",
+            "type": "tuple",
+            "internalType": "struct ExplorerLib.LotSummary",
+            "components": [
+              {
+                "name": "tokenId",
+                "type": "uint256",
+                "internalType": "uint256"
+              },
+              {
+                "name": "lotId",
+                "type": "bytes32",
+                "internalType": "bytes32"
+              },
+              {
+                "name": "mineralType",
+                "type": "bytes32",
+                "internalType": "bytes32"
+              },
+              {
+                "name": "registeredQty",
+                "type": "uint128",
+                "internalType": "uint128"
+              },
+              {
+                "name": "lastWeight",
+                "type": "uint128",
+                "internalType": "uint128"
+              },
+              {
+                "name": "status",
+                "type": "uint8",
+                "internalType": "enum PassportLib.LotStatus"
+              },
+              {
+                "name": "frozen",
+                "type": "bool",
+                "internalType": "bool"
+              },
+              {
+                "name": "owner",
+                "type": "address",
+                "internalType": "address"
+              },
+              {
+                "name": "custodian",
+                "type": "address",
+                "internalType": "address"
+              },
+              {
+                "name": "siteId",
+                "type": "uint256",
+                "internalType": "uint256"
+              },
+              {
+                "name": "siteRef",
+                "type": "bytes32",
+                "internalType": "bytes32"
+              },
+              {
+                "name": "producerOrg",
+                "type": "bytes32",
+                "internalType": "bytes32"
+              },
+              {
+                "name": "tagHash",
+                "type": "bytes32",
+                "internalType": "bytes32"
+              },
+              {
+                "name": "customs",
+                "type": "uint8",
+                "internalType": "enum SupplyChainLib.CustomsStatus"
+              },
+              {
+                "name": "gradeBps",
+                "type": "uint16",
+                "internalType": "uint16"
+              },
+              {
+                "name": "passportEvents",
+                "type": "uint256",
+                "internalType": "uint256"
+              },
+              {
+                "name": "checkpoints",
+                "type": "uint256",
+                "internalType": "uint256"
+              },
+              {
+                "name": "parents",
+                "type": "uint256[]",
+                "internalType": "uint256[]"
+              },
+              {
+                "name": "children",
+                "type": "uint256[]",
+                "internalType": "uint256[]"
+              }
+            ]
+          },
+          {
+            "name": "steps",
+            "type": "tuple[]",
+            "internalType": "struct ExplorerLib.Step[]",
+            "components": [
+              {
+                "name": "source",
+                "type": "uint8",
+                "internalType": "enum ExplorerLib.Source"
+              },
+              {
+                "name": "kind",
+                "type": "uint8",
+                "internalType": "uint8"
+              },
+              {
+                "name": "timestamp",
+                "type": "uint64",
+                "internalType": "uint64"
+              },
+              {
+                "name": "actor",
+                "type": "address",
+                "internalType": "address"
+              },
+              {
+                "name": "counterparty",
+                "type": "address",
+                "internalType": "address"
+              },
+              {
+                "name": "quantity",
+                "type": "uint128",
+                "internalType": "uint128"
+              },
+              {
+                "name": "gradeBps",
+                "type": "uint16",
+                "internalType": "uint16"
+              },
+              {
+                "name": "condition",
+                "type": "uint8",
+                "internalType": "uint8"
+              },
+              {
+                "name": "ok",
+                "type": "bool",
+                "internalType": "bool"
+              },
+              {
+                "name": "dataHash",
+                "type": "bytes32",
+                "internalType": "bytes32"
+              },
+              {
+                "name": "locationHash",
+                "type": "bytes32",
+                "internalType": "bytes32"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "origins",
+    "inputs": [
+      {
+        "name": "tokenId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "lots",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      },
+      {
+        "name": "siteIds",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "passport",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract ILotPassport"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "provenance",
+    "inputs": [
+      {
+        "name": "tokenId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "lots",
+        "type": "uint256[]",
+        "internalType": "uint256[]"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "sites",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract ISiteRegistry"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "summary",
+    "inputs": [
+      {
+        "name": "tokenId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "s",
+        "type": "tuple",
+        "internalType": "struct ExplorerLib.LotSummary",
+        "components": [
+          {
+            "name": "tokenId",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "lotId",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "mineralType",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "registeredQty",
+            "type": "uint128",
+            "internalType": "uint128"
+          },
+          {
+            "name": "lastWeight",
+            "type": "uint128",
+            "internalType": "uint128"
+          },
+          {
+            "name": "status",
+            "type": "uint8",
+            "internalType": "enum PassportLib.LotStatus"
+          },
+          {
+            "name": "frozen",
+            "type": "bool",
+            "internalType": "bool"
+          },
+          {
+            "name": "owner",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "custodian",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "siteId",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "siteRef",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "producerOrg",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "tagHash",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "customs",
+            "type": "uint8",
+            "internalType": "enum SupplyChainLib.CustomsStatus"
+          },
+          {
+            "name": "gradeBps",
+            "type": "uint16",
+            "internalType": "uint16"
+          },
+          {
+            "name": "passportEvents",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "checkpoints",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "parents",
+            "type": "uint256[]",
+            "internalType": "uint256[]"
+          },
+          {
+            "name": "children",
+            "type": "uint256[]",
+            "internalType": "uint256[]"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "supplyChain",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract ISupplyChain"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "tags",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract ILotTagRegistry"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "timeline",
+    "inputs": [
+      {
+        "name": "tokenId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "steps",
+        "type": "tuple[]",
+        "internalType": "struct ExplorerLib.Step[]",
+        "components": [
+          {
+            "name": "source",
+            "type": "uint8",
+            "internalType": "enum ExplorerLib.Source"
+          },
+          {
+            "name": "kind",
+            "type": "uint8",
+            "internalType": "uint8"
+          },
+          {
+            "name": "timestamp",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "actor",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "counterparty",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "quantity",
+            "type": "uint128",
+            "internalType": "uint128"
+          },
+          {
+            "name": "gradeBps",
+            "type": "uint16",
+            "internalType": "uint16"
+          },
+          {
+            "name": "condition",
+            "type": "uint8",
+            "internalType": "uint8"
+          },
+          {
+            "name": "ok",
+            "type": "bool",
+            "internalType": "bool"
+          },
+          {
+            "name": "dataHash",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "locationHash",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "error",
+    "name": "SupplyChainExplorer__TooManyLots",
+    "inputs": []
+  }
+]

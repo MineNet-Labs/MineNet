@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { IconBox, IconBuildingFactory2, IconChartLine, IconCertificate, IconFileText, IconFlask, IconPlayerPlay, IconPlus, IconShieldCheck, IconStack2, IconTruck } from "@tabler/icons-react";
 import { CancelButton, Card, CardTitle, DateRange, Empty, Field, Modal, PageHeader, Pagination, PrimaryButton, StatusBadge, SubmitButton, ViewAll, formValues, inputClass, toast, usePaged } from "@/components/ui";
-import { AreaChart } from "@/components/ui/charts";
 import { ActivityFeed, DonutLegend, GREEN, GREY, ORANGE, Pipeline, Progress, QuickActions, TH, fmtT, refTone } from "@/components/supply/common";
 import { StartRefiningModal } from "@/components/supply/forms";
 import { downloadCSV } from "@/lib/csv";
@@ -83,7 +82,7 @@ export default function RefineryPage() {
               <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-full bg-[#1F5B3A]" />Output (t)</span>
               <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-full bg-accent" />Quality yield (t)</span>
             </div>
-            <AreaChart height={170} live={false} xLabels={["Jan", "Feb", "Mar", "Apr", "May", "Jun"]} series={[{ color: GREEN, values: [22, 26, 27, 28, 27, 31] }, { color: ORANGE, values: [19, 22, 24, 25, 24, 28] }]} unit=" t" />
+            <div className="mt-4 grid grid-cols-2 gap-4 text-sm"><div><p className="text-ink/60">Input (t)</p><p className="font-heading text-2xl font-bold">{+refinery.reduce((n, r) => n + r.qtyT, 0).toFixed(2)}</p></div><div><p className="text-ink/60">Refined (t)</p><p className="font-heading text-2xl font-bold">{+refined.reduce((n, r) => n + r.qtyT, 0).toFixed(2)}</p></div></div>
           </Card>
           <div className="space-y-5">
             <Card className="p-5">

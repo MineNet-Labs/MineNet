@@ -23,7 +23,8 @@ import { confirmAction } from "@/components/ui/Confirm";
 import { Sidebar, type NavItem } from "@/components/layout/Sidebar";
 import { TopbarCrumb, iconBtnClass, topbarClass } from "@/components/layout/TopbarCrumb";
 import { noticeIcon } from "@/components/noticeIcon";
-import type { ClaimStatus, PolicyStatus } from "@/lib/data";
+import type { ClaimStatus, Party, PolicyStatus } from "@/lib/data";
+import { GROUP_INSURER } from "@/lib/coverData";
 import { insurerAudience } from "@/lib/insurer";
 import { claimableIncidents, coverRequests } from "@/lib/cover";
 import { resetData, update, useStore } from "@/lib/store";
@@ -49,7 +50,7 @@ export function useInsurerBadges(): Record<string, number> {
   const { state, policies, claims } = useInsurer();
   const requests = policies.filter((p) => p.status === "Requested").length + coverRequests(state, state.insurerSessionId).length;
   const assessed = new Set(state.incidentClaims.map((c) => c.incidentId));
-  const toClaim = state.insurerSessionId === "isange" ? claimableIncidents(state).filter((i) => !assessed.has(i.id)).length : 0;
+  const toClaim = state.insurerSessionId === GROUP_INSURER ? claimableIncidents(state).filter((i) => !assessed.has(i.id)).length : 0;
   const open = claims.filter((c) => c.status === "Filed").length + state.incidentClaims.filter((c) => c.insurerId === state.insurerSessionId && c.status === "Under review").length + toClaim;
   return { "/insurer/requests": requests, "/insurer/claims": open };
 }
@@ -65,11 +66,14 @@ export const PolicyBadge = ({ status }: { status: PolicyStatus }) => (
   <StatusBadge tone={policyTone[status]}>{status === "Requested" ? "To quote" : status === "Quoted" ? "Quote sent" : status}</StatusBadge>
 );
 
+/** The signed-in insurer before its company record is registered as a party. */
+const SELF_INSURER: Party = { id: GROUP_INSURER, name: "Your insurance company", kind: "Insurer", location: "", licence: "", regulator: "BNR" };
+
 /** The insurer using the portal, and everything that belongs to it. */
 export function useInsurer() {
   const state = useStore((s) => s);
   return useMemo(() => {
-    const me = state.parties.find((p) => p.id === state.insurerSessionId) ?? state.parties.find((p) => p.kind === "Insurer")!;
+    const me = state.parties.find((p) => p.id === state.insurerSessionId) ?? state.parties.find((p) => p.kind === "Insurer") ?? SELF_INSURER;
     const policies = state.policies.filter((p) => p.insurerId === me.id);
     const ids = new Set(policies.map((p) => p.id));
     const claims = state.claims.filter((c) => ids.has(c.policyId));
@@ -80,7 +84,7 @@ export function useInsurer() {
 
 export function InsurerTopbar() {
   const router = useRouter();
-  const { state, me, notices } = useInsurer();
+  const { me, notices } = useInsurer();
   const unread = notices.filter((n) => !n.read).length;
   const markRead = (id: string) => update((s) => ({ notices: s.notices.map((n) => (n.id === id ? { ...n, read: true } : n)) }));
 
@@ -131,26 +135,21 @@ export function InsurerTopbar() {
         >
           {(close) => (
             <>
-              <p className="px-3 pt-2 pb-1 text-[11px] font-medium tracking-wide text-ink/50 uppercase">Demo: signed in as</p>
-              {state.parties.filter((p) => p.kind === "Insurer").map((p) => (
-                <MenuItem key={p.id} active={p.id === me.id} onClick={() => (close(), update(() => ({ insurerSessionId: p.id })), toast(`Now viewing as ${p.name}`, "info"))}>{p.name}</MenuItem>
-              ))}
+              <p className="px-3 pt-2 pb-1 text-[11px] font-medium tracking-wide text-ink/50 uppercase">Signed in as</p>
+              <p className="px-3 pb-2 text-sm font-medium">{me.name}</p>
               <div className="mt-1 border-t border-gray-100 pt-1">
-                <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/miner"))}>Miner portal (demo)</MenuItem>
-                <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/supply"))}>Supply chain portal (demo)</MenuItem>
-                <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/compliance"))}>Compliance portal (demo)</MenuItem>
-                <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/trade"))}>Trade & Commerce portal (demo)</MenuItem>
+                <MenuItem icon={IconArrowBackUp} onClick={() => (close(), router.push("/insurer/settings"))}>Settings</MenuItem>
                 <MenuItem
                   icon={IconRefresh}
                   onClick={async () => {
                     close();
-                    if (await confirmAction({ title: "Reset demo data?", message: "All changes are replaced by the original sample data.", confirmLabel: "Reset", tone: "danger" })) {
+                    if (await confirmAction({ title: "Clear data in this browser?", message: "Everything saved in this browser for MineNet is removed. This cannot be undone.", confirmLabel: "Clear", tone: "danger" })) {
                       resetData();
-                      toast("Demo data reset", "info");
+                      toast("Local data cleared", "info");
                     }
                   }}
                 >
-                  Reset demo data
+                  Clear local data
                 </MenuItem>
               </div>
             </>

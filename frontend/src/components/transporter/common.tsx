@@ -1,5 +1,6 @@
 "use client";
 
+import { IconLink as IconOnchain } from "@tabler/icons-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { IconAlertTriangle, IconArrowRight, IconCheck, IconClock, IconCloudOff, IconFileText, IconHistory, IconHome, IconLock, IconQrcode, IconReceipt2, IconRoute, IconSteeringWheel, IconTruck } from "@tabler/icons-react";
@@ -38,6 +39,7 @@ export const transportNav: NavItem[] = [
   { label: "Live Transit", href: "/transporter/transit", icon: IconRoute },
   { label: "Incidents", href: "/transporter/incidents", icon: IconAlertTriangle },
   { label: "Deliveries & History", href: "/transporter/deliveries", icon: IconHistory },
+  { label: "On-chain shipments", href: "/transporter/onchain", icon: IconOnchain },
 ];
 
 /** Fleet, contracts and billing: the dispatcher / fleet owner's areas. */
@@ -48,7 +50,7 @@ export const fleetNav: NavItem[] = [
 ];
 /** Drivers (mobile) see the 5 road areas; the dispatcher / fleet owner sees all 8. */
 export const navFor = (role: string) => (role === "Dispatcher" ? [...transportNav, ...fleetNav] : transportNav);
-export const DISPATCHER = { name: "Patrick Nshuti", title: "Dispatcher · fleet owner" };
+export const DISPATCHER = { name: "Dispatcher", title: "Dispatcher · fleet owner" };
 
 export const CRUMB = { icon: IconTruck, label: "LICENSED TRANSPORTER" };
 

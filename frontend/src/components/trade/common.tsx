@@ -1,5 +1,6 @@
 "use client";
 
+import { IconLink as IconOnchain } from "@tabler/icons-react";
 import Image from "next/image";
 import Link from "next/link";
 import { mineralPhoto } from "@/lib/images";
@@ -41,6 +42,7 @@ export const tradeNav: NavItem[] = [
   { label: "Buyers & Sellers", href: "/trade/partners", icon: IconUsers },
   { label: "Trade Documents & Traceability", href: "/trade/documents", icon: IconFileText },
   { label: "Reports & Analytics", href: "/trade/reports", icon: IconChartBar },
+  { label: "On-chain trading", href: "/trade/onchain", icon: IconOnchain },
 ];
 
 export function TradeTopbar() {
@@ -52,8 +54,8 @@ export function TradeTopbar() {
     <PortalTopbar
       nav={tradeNav.map((n) => ({ ...n, badge: badges[n.href] }))}
       home="/trade"
-      name={buyer ? "Aline Mukamana" : "Jean Uwimana"}
-      role={buyer ? "Buyer · Goldline Trading" : "Seller · Kamonyi Minerals"}
+      name={buyer ? "Buying desk" : "Sales desk"}
+      role={buyer ? `Buyer · ${ME_ORG}` : `Seller · ${ME_ORG}`}
       audience={TRADE_AUDIENCE}
       searchHint="Search listings, contracts, orders or mineral lots…"
       onSearch={(q) => `/trade/reports/records?q=${encodeURIComponent(q)}`}
@@ -148,7 +150,7 @@ export function TradeHeader({ title, subtitle, actions }: { title: string; subti
 const SPARK = { violet: "#8B7CF6", green: "#1F5B3A", orange: "#F08A2C", red: "#EF4444" } as const;
 
 /** Label, value, one-line note and a trend in the corner (as designed). */
-export function TradeStat({ label, value, note, tone = "green", spark, href }: { label: string; value: React.ReactNode; note: React.ReactNode; tone?: keyof typeof SPARK; spark: number[]; href?: string }) {
+export function TradeStat({ label, value, note, tone = "green", spark, href }: { label: string; value: React.ReactNode; note: React.ReactNode; tone?: keyof typeof SPARK; spark?: number[]; href?: string }) {
   const body = (
     <Card className="relative flex h-full items-end justify-between gap-2 overflow-hidden px-5 pt-5 pb-4 transition hover:shadow-[0_6px_28px_rgba(17,24,39,0.08)]">
       <div className="min-w-0">
@@ -156,9 +158,11 @@ export function TradeStat({ label, value, note, tone = "green", spark, href }: {
         <p className="mt-1 font-heading text-[30px] leading-tight font-bold text-ink">{value}</p>
         <p className="mt-1 text-[13px] text-ink/60">{note}</p>
       </div>
-      <div className="-mr-5 -mb-4 shrink-0">
-        <Sparkline values={spark} color={SPARK[tone]} width={96} height={46} />
-      </div>
+      {spark && spark.length > 1 && (
+        <div className="-mr-5 -mb-4 shrink-0">
+          <Sparkline values={spark} color={SPARK[tone]} width={96} height={46} />
+        </div>
+      )}
     </Card>
   );
   return href ? <Link href={href} className="block">{body}</Link> : body;
@@ -265,7 +269,7 @@ export function NoteCard({ title, children }: { title: string; children: React.R
   );
 }
 
-export const FOOTNOTE = <p className="pl-2 text-xs text-ink/50">Sample data • USD unless stated • Africa/Kigali (UTC+02) • Commercial records do not transfer ownership or custody.</p>;
+export const FOOTNOTE = <p className="pl-2 text-xs text-ink/50">USD unless stated • Africa/Kigali (UTC+02) • Commercial records do not transfer ownership or custody.</p>;
 
 export function GoLink({ href, children, className = "" }: { href: string; children: React.ReactNode; className?: string }) {
   return (

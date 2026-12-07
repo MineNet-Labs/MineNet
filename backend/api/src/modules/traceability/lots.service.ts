@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { LotStatus, OrgStatus, Prisma, SiteStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { refId } from '../web3/chain/encoding.js';
 import { CreateLotEventDto } from './dto/create-lot-event.dto.js';
 import { CreateLotDto } from './dto/create-lot.dto.js';
 import {
@@ -23,9 +24,7 @@ function sha256Hex(payload: string): string {
 export class LotsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private serializeEvent<
-    T extends { blockNumber: bigint | null },
-  >(event: T) {
+  private serializeEvent<T extends { blockNumber: bigint | null }>(event: T) {
     return {
       ...event,
       blockNumber:
@@ -66,7 +65,9 @@ export class LotsService {
     ]);
 
     if (!org) {
-      throw new NotFoundException(`Organization ${dto.organizationId} not found`);
+      throw new NotFoundException(
+        `Organization ${dto.organizationId} not found`,
+      );
     }
     if (!site) {
       throw new NotFoundException(`Mine site ${dto.siteId} not found`);
@@ -87,9 +88,7 @@ export class LotsService {
       throw new BadRequestException('Organization licence has expired');
     }
     if (site.status !== SiteStatus.ACTIVE) {
-      throw new BadRequestException(
-        `Mine site ${site.code} is not ACTIVE`,
-      );
+      throw new BadRequestException(`Mine site ${site.code} is not ACTIVE`);
     }
     if (site.licenceExpiry.getTime() < Date.now()) {
       throw new BadRequestException(
@@ -100,7 +99,9 @@ export class LotsService {
     const lotCode = dto.lotCode ?? (await this.generateLotCode());
     const quantityGrams = BigInt(Math.round(dto.quantityKg * 1000));
     const ownerWallet =
-      dto.ownerWallet ?? org.payoutWallet ?? '0x0000000000000000000000000000000000000000';
+      dto.ownerWallet ??
+      org.payoutWallet ??
+      '0x0000000000000000000000000000000000000000';
     const actorName = dto.actorName ?? org.contactName ?? org.name;
     const detail = `${dto.quantityKg} kg ${dto.mineralType} registered at ${site.name}${dto.gradePct !== undefined ? ` · declared grade ${dto.gradePct}%` : ''}`;
     const dataHash = sha256Hex(
@@ -117,6 +118,8 @@ export class LotsService {
       const lot = await this.prisma.mineralLot.create({
         data: {
           lotCode,
+          // bytes32 lot id for LotPassport.registerLot; the indexer links the minted tokenId back by it
+          lotIdBytes32: refId(lotCode),
           mineralType: dto.mineralType,
           quantityGrams,
           gradePct: dto.gradePct,
@@ -138,7 +141,9 @@ export class LotsService {
         },
         include: {
           organization: { select: { id: true, name: true, status: true } },
-          site: { select: { id: true, code: true, name: true, district: true } },
+          site: {
+            select: { id: true, code: true, name: true, district: true },
+          },
           events: { orderBy: { occurredAt: 'asc' } },
         },
       });
@@ -357,7 +362,9 @@ export class LotsService {
     }
 
     const actorName =
-      dto.actorName ?? parent.organization.contactName ?? parent.organization.name;
+      dto.actorName ??
+      parent.organization.contactName ??
+      parent.organization.name;
 
     const result = await this.prisma.$transaction(async (tx) => {
       const updatedParent = await tx.mineralLot.update({
@@ -372,7 +379,10 @@ export class LotsService {
               actorRole: 'Miner',
               detail: `Split into ${childGrams.length} child lots (${dto.childQuantitiesKg.join(' kg, ')} kg)`,
               dataHash: sha256Hex(
-                JSON.stringify({ parentLotId: lotId, splits: dto.childQuantitiesKg }),
+                JSON.stringify({
+                  parentLotId: lotId,
+                  splits: dto.childQuantitiesKg,
+                }),
               ),
             },
           },

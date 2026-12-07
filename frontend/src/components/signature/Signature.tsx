@@ -13,6 +13,7 @@
  *   record with a public QR verification link.
  */
 import Link from "next/link";
+import { ME_ORG } from "@/lib/tradeData";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { IconCheck, IconEraser, IconExternalLink, IconLock, IconPencil, IconSignature, IconTypography, IconUpload, IconUserCheck } from "@tabler/icons-react";
 import { Modal, StatusBadge, inputClass, toast } from "@/components/ui";
@@ -548,10 +549,10 @@ export function useMinerSigning() {
   };
 }
 
-/** The trader workspace's signer (seller side): Kamonyi Minerals' Managing Director. */
+/** The trader workspace's signer (seller side): the company's authorised signatory. */
 export const TRADE_SIGNING = {
-  signer: { key: "trade:jean", name: "Jean Uwimana", title: "Managing Director", idRef: "RDB 108-221-904", phone: "+250 788 •••• 184" } satisfies Signer,
-  org: { key: "trade:org", name: "Kamonyi Minerals", tin: "TIN 109 332 518", district: "Kamonyi", role: "Licensed Trader" } satisfies SigningOrg,
+  signer: { key: "trade:owner", name: "Authorised signatory", title: "Managing Director", idRef: "", phone: "" } satisfies Signer,
+  org: { key: "trade:org", name: ME_ORG, tin: "", district: "", role: "Licensed Trader" } satisfies SigningOrg,
   canSign: true,
   canStamp: true,
 };

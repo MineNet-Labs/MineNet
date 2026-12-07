@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { GROUP_INSURER } from "@/lib/coverData";
 import { IconAlertTriangle, IconLock, IconSearch, IconShieldCheck, IconTruck, IconUsersGroup } from "@tabler/icons-react";
 import { PageHeader, StatusBadge, type BadgeTone } from "@/components/ui";
 import { KpiRow, KpiTile, Panel, PanelEmpty } from "@/components/ui/RoleCards";
@@ -21,7 +22,7 @@ export default function InsuredRosterPage() {
   const { state, me } = useInsurer();
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<CoverStatus | "">("");
-  const mine = me.id === "isange";
+  const mine = me.id === GROUP_INSURER;
 
   const rows = useMemo(() => state.workers.map((w) => ({ w, c: coverOf(state, w) })), [state]);
   const sites = [...new Set(state.workers.map((w) => w.siteId))];

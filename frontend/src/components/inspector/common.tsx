@@ -1,5 +1,6 @@
 "use client";
 
+import { IconLink as IconOnchain } from "@tabler/icons-react";
 import { useMemo, useSyncExternalStore } from "react";
 import {
   IconAlertTriangle,
@@ -36,6 +37,7 @@ export const inspectorNav: NavItem[] = [
   { label: "Shift & Attendance", href: "/inspector/attendance", icon: IconCalendarExclamation },
   { label: "Incidents & Safety", href: "/inspector/incidents", icon: IconFirstAidKit },
   { label: "Inspection History", href: "/inspector/history", icon: IconHistory },
+  { label: "Independent inspections", href: "/inspector/onchain", icon: IconOnchain },
 ];
 
 export const CRUMB = { icon: IconShieldCheck, label: "INTERNAL INSPECTOR" };

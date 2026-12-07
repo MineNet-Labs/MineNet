@@ -1,6 +1,7 @@
 "use client";
 
 import { IconCash, IconDownload, IconFileInvoice, IconReceipt2, IconTruck, IconUsersGroup } from "@tabler/icons-react";
+import { GROUP_INSURER } from "@/lib/coverData";
 import { PageHeader, StatusBadge, toast } from "@/components/ui";
 import { KpiRow, KpiTile, Panel, PanelEmpty } from "@/components/ui/RoleCards";
 import { useInsurer } from "@/components/insurer/common";
@@ -27,7 +28,7 @@ export default function PremiumsBillingPage() {
     return { id, count: ws.length, rwf: ws.reduce((n, w) => n + workerPremium(w), 0) };
   });
 
-  if (me.id !== "isange") {
+  if (me.id !== GROUP_INSURER) {
     return (
       <>
         <PageHeader title="Premiums & Billing" subtitle="Monthly premium bills for your group policies." />

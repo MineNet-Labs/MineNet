@@ -53,10 +53,10 @@ export default function OrdersPage() {
       <TradeHeader title="Orders & Transactions" subtitle="Follow each agreement through allocation, delivery and completion." actions={<><DateRange /><PrimaryButton icon={IconDownload} onClick={exportCsv}>Export Orders</PrimaryButton></>} />
 
       <StatGrid>
-        <TradeStat label="Orders in progress" value={pad2(inProgress.length)} note="From valid commercial agreements" tone="violet" spark={[2, 4, 3, 5, 4, 6, 5]} />
-        <TradeStat href="/trade/orders?tab=Processing" label="Awaiting allocation" value={pad2(all.filter((o) => o.status === "Confirmed" || o.status === "Awaiting confirmation").length)} note="Inventory checks required" spark={[3, 3, 4, 3, 5, 4, 6]} />
-        <TradeStat label="Delivery milestones due" value={pad2(milestones.length)} note="Next 7 days" tone="orange" spark={[2, 3, 2, 4, 5, 4, 6]} />
-        <TradeStat href="/trade/orders?tab=Completed" label="Completed" value={pad2(all.filter((o) => o.status === "Completed").length)} note="Fulfilment and settlement checked" tone="red" spark={[1, 2, 1, 3, 2, 4, 5]} />
+        <TradeStat label="Orders in progress" value={pad2(inProgress.length)} note="From valid commercial agreements" tone="violet" />
+        <TradeStat href="/trade/orders?tab=Processing" label="Awaiting allocation" value={pad2(all.filter((o) => o.status === "Confirmed" || o.status === "Awaiting confirmation").length)} note="Inventory checks required" />
+        <TradeStat label="Delivery milestones due" value={pad2(milestones.length)} note="Next 7 days" tone="orange" />
+        <TradeStat href="/trade/orders?tab=Completed" label="Completed" value={pad2(all.filter((o) => o.status === "Completed").length)} note="Fulfilment and settlement checked" tone="red" />
       </StatGrid>
 
       <FilterBar tabs={Object.keys(TABS)} value={tab} onChange={setTab} />

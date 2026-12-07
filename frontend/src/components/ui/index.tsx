@@ -96,7 +96,8 @@ export function StatCard({
   deltaDir?: "up" | "down" | "none";
   deltaClass?: string;
   note?: string;
-  spark: number[];
+  /** Recorded trend; the sparkline only shows when there are at least two points. */
+  spark?: number[];
   sparkTone?: Tone;
 }) {
   const t = toneStyles[tone];
@@ -109,9 +110,11 @@ export function StatCard({
         <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${t.chip}`}>
           <Icon className={`size-5 ${t.icon}`} strokeWidth={1.9} />
         </span>
-        <div className="-mt-1 -mr-1 shrink-0">
-          <Sparkline values={spark} color={toneStyles[sparkTone ?? tone].line} width={72} height={36} />
-        </div>
+        {spark && spark.length > 1 && (
+          <div className="-mt-1 -mr-1 shrink-0">
+            <Sparkline values={spark} color={toneStyles[sparkTone ?? tone].line} width={72} height={36} />
+          </div>
+        )}
       </div>
       <p className="mt-3 font-heading text-[26px] leading-none font-bold whitespace-nowrap text-ink">{value}</p>
       <p className="mt-1.5 text-sm leading-snug text-ink/55">{label}</p>

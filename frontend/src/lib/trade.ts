@@ -3,7 +3,7 @@
 // listings stay within eligible inventory, an accepted offer only creates a
 // contract draft, both parties sign before an order exists, and an order
 // completes only once quantities are delivered and payments reconciled.
-import { today, type AppData } from "./data";
+import { MONTHS, parseDate, today, type AppData } from "./data";
 import { addDays } from "./domain";
 import { getState, nextId, update } from "./store";
 import { BUYER_ORG, ME_ORG, type Contract, type Listing, type ListingStatus, type Offer, type Order, type Payment, type TradeArea } from "./tradeData";
@@ -231,3 +231,24 @@ export function sendReminder(p: Payment) {
   update((s) => log(s, "payment", p.id, `Payment reminder sent to ${p.payer} for ${p.id}`));
 }
 export const outstanding = (p: Payment) => (p.state === "Reconciled" || p.state === "Adjustment" ? 0 : p.amountUsd - p.paidUsd);
+
+/** Money received on trade payments (USD) per month for the last `n` months, by each payment's due month. */
+export function tradeValueByMonth(s: AppData, n = 6) {
+  const now = new Date();
+  const keys: string[] = [];
+  const labels: string[] = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    keys.push(`${d.getFullYear()}-${d.getMonth()}`);
+    labels.push(MONTHS[d.getMonth()]);
+  }
+  const values = keys.map(() => 0);
+  for (const p of s.payments) {
+    const t = parseDate(p.due);
+    if (!t) continue;
+    const d = new Date(t);
+    const i = keys.indexOf(`${d.getFullYear()}-${d.getMonth()}`);
+    if (i >= 0) values[i] += p.paidUsd;
+  }
+  return { labels, values, total: values.reduce((a, v) => a + v, 0), yMax: Math.max(1, ...values.map((v) => v / 1000)) * 1.2 };
+}

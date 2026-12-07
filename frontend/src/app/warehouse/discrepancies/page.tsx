@@ -29,9 +29,9 @@ export default function CasesPage() {
       <PageHeader crumb={CRUMB} title="Holds & Cases" subtitle={`Weight gaps, broken seals, count variances and damage. Opened automatically, lot frozen until resolved; escalated to the auditor after ${ESCALATE_AFTER_DAYS} days.`}
         actions={<PrimaryButton icon={IconPlus} onClick={() => setModal("new")}>Open a case</PrimaryButton>} />
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-        <StatCard icon={IconAlertTriangle} tone="orange" label="Open" value={open.length} deltaDir="none" delta="" note={`${open.filter((c) => c.auto).length} opened by the system`} spark={[2, 1, 2, 2, 1, 1, 1]} />
-        <StatCard icon={IconArrowUpRight} tone="gray" label="With the auditor" value={s.whCases.filter((c) => c.status === "Escalated").length} deltaDir="none" delta="" note="escalated" spark={[0, 0, 1, 0, 1, 0, 0]} />
-        <StatCard icon={IconSearch} tone="green" label="Resolved" value={s.whCases.filter((c) => c.status === "Resolved").length} deltaDir="none" delta="" note="all time" spark={[1, 2, 2, 3, 3, 4, 4]} />
+        <StatCard icon={IconAlertTriangle} tone="orange" label="Open" value={open.length} deltaDir="none" delta="" note={`${open.filter((c) => c.auto).length} opened by the system`} />
+        <StatCard icon={IconArrowUpRight} tone="gray" label="With the auditor" value={s.whCases.filter((c) => c.status === "Escalated").length} deltaDir="none" delta="" note="escalated" />
+        <StatCard icon={IconSearch} tone="green" label="Resolved" value={s.whCases.filter((c) => c.status === "Resolved").length} deltaDir="none" delta="" note="all time" />
       </div>
       <Card className="pt-5">
         <div className="border-b border-gray-100 px-5"><Tabs items={TABS.map((t) => ({ key: t, label: t }))} value={tab} onChange={(k) => setTab(k as typeof tab)} /></div>

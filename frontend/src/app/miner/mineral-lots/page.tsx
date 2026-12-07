@@ -140,10 +140,10 @@ export default function MineralLotsPage() {
       )}
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={IconBox} tone="green" label="Total Lots" value={lots.length} delta="+10%" note="from last period" spark={[3, 4, 3.5, 5, 3, 6, 8]} />
-        <StatCard icon={IconShieldCheck} tone="green" label="Verified Lots" value={verified} delta="+7%" note="from last period" spark={[3, 4, 3.5, 5, 3, 6, 8]} />
-        <StatCard icon={IconClock} tone="orange" label="Pending Verifications" value={pending} delta="-13" deltaDir="down" note="from last period" spark={[3, 3.5, 3.2, 4, 3.8, 5, 8]} />
-        <StatCard icon={IconMapPin} tone="green" label="Active Sites" value={sites.filter((s) => s.status === "Active").length} delta="+1" note="from last period" spark={[3, 4, 3.5, 5, 3, 6, 8]} />
+        <StatCard icon={IconBox} tone="green" label="Total Lots" value={lots.length} />
+        <StatCard icon={IconShieldCheck} tone="green" label="Verified Lots" value={verified} />
+        <StatCard icon={IconClock} tone="orange" label="Pending Verifications" value={pending} />
+        <StatCard icon={IconMapPin} tone="green" label="Active Sites" value={sites.filter((s) => s.status === "Active").length} />
       </div>
 
       <Split cols="xl:grid-cols-[1fr_394px]">

@@ -41,13 +41,13 @@ export default function DocumentsPage() {
 
   return (
     <>
-      <PageHeader crumb={CRUMB} title="Documents" subtitle="Access and manage all compliance and operational documents across the mineral supply chain." actions={<><DateRange label="Jun 29, 2025 – Jul 29, 2025" /><PrimaryButton icon={IconPlus} onClick={() => setUploading(true)}>Upload Document</PrimaryButton></>} />
+      <PageHeader crumb={CRUMB} title="Documents" subtitle="Access and manage all compliance and operational documents across the mineral supply chain." actions={<><DateRange label="Last 30 days" /><PrimaryButton icon={IconPlus} onClick={() => setUploading(true)}>Upload Document</PrimaryButton></>} />
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={IconFileText} tone="green" label="Total Documents" value={docs.length} deltaDir="none" delta="" note="" spark={[3, 4, 3, 5, 4, 6, 7]} />
-        <StatCard icon={IconCalendarDue} tone="orange" label="Expiring Soon" value={expiring.length} deltaDir="none" delta="" note="next 30 days" spark={[2, 3, 3, 4, 3, 5, 5]} />
-        <StatCard icon={IconCircleCheck} tone="green" label="Verified Documents" value={verified} deltaDir="none" delta="" note="" spark={[3, 4, 5, 5, 6, 6, 7]} />
-        <StatCard icon={IconStack2} tone="gray" label="Compliance Rate" value={`${Math.round((verified / Math.max(1, docs.length)) * 100)}%`} deltaDir="none" delta="" note="verified" spark={[4, 4, 5, 5, 5, 6, 6]} />
+        <StatCard icon={IconFileText} tone="green" label="Total Documents" value={docs.length} deltaDir="none" delta="" note="" />
+        <StatCard icon={IconCalendarDue} tone="orange" label="Expiring Soon" value={expiring.length} deltaDir="none" delta="" note="next 30 days" />
+        <StatCard icon={IconCircleCheck} tone="green" label="Verified Documents" value={verified} deltaDir="none" delta="" note="" />
+        <StatCard icon={IconStack2} tone="gray" label="Compliance Rate" value={`${Math.round((verified / Math.max(1, docs.length)) * 100)}%`} deltaDir="none" delta="" note="verified" />
       </div>
 
       <Split cols="xl:grid-cols-[270px_1fr]">

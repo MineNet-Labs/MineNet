@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ME_ORG } from "@/lib/tradeData";
 import { IconAlertOctagon, IconDownload, IconLink, IconShieldCheck, IconTrash, IconUpload } from "@tabler/icons-react";
 import { CancelButton, Card, CardTitle, Field, StatusBadge, Modal, Pagination, PrimaryButton, RowMenu, SubmitButton, formValues, inputClass, toast, usePaged } from "@/components/ui";
 import { Select } from "@/components/ui/Select";
@@ -26,9 +27,9 @@ export default function TradeDocumentsPage() {
   const [tab, setTab] = useState("All");
   const [upload, setUpload] = useState(false);
   // Any lot this trader holds or lists that RMB has frozen.
-  const held = new Set([...s.tradeLots.map((l) => l.id), ...s.tradeListings.filter((l) => l.seller === "Kamonyi Minerals").map((l) => l.lotId)]);
+  const held = new Set([...s.tradeLots.map((l) => l.id), ...s.tradeListings.filter((l) => l.seller === ME_ORG).map((l) => l.lotId)]);
   const frozen = s.quarantines.filter((q) => q.status === "Frozen" && held.has(q.lotId));
-  const refs = [...s.contracts.map((c) => c.id), ...s.orders.map((o) => o.id), ...s.payments.map((p) => p.id), ...s.tradeListings.filter((l) => l.seller === "Kamonyi Minerals").map((l) => l.id)];
+  const refs = [...s.contracts.map((c) => c.id), ...s.orders.map((o) => o.id), ...s.payments.map((p) => p.id), ...s.tradeListings.filter((l) => l.seller === ME_ORG).map((l) => l.id)];
 
   const { rows, controls } = useTableControls(
     s.tradeDocs.filter(TABS[tab]),
@@ -137,7 +138,7 @@ export default function TradeDocumentsPage() {
             <Field label="Name" className="col-span-2"><input name="name" required className={inputClass} placeholder="e.g. Commercial invoice INV-2026-121" /></Field>
             <Field label="Type"><Select name="kind" defaultValue="Invoice">{KINDS.map((k) => <option key={k}>{k}</option>)}</Select></Field>
             <Field label="Linked record"><Select name="ref" defaultValue={refs[0]}>{refs.map((r) => <option key={r}>{r}</option>)}</Select></Field>
-            <Field label="Party"><input name="party" required className={inputClass} defaultValue="Kamonyi Minerals" /></Field>
+            <Field label="Party"><input name="party" required className={inputClass} defaultValue={ME_ORG} /></Field>
             <Field label="File"><input name="file" type="file" required accept=".pdf,.png,.jpg" className="block w-full pt-2 text-sm" /></Field>
           </form>
         </Modal>

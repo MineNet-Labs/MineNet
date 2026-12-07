@@ -6,12 +6,13 @@ import { CancelButton, Card, CardTitle, Field, Modal, PageHeader, PrimaryButton,
 import { Select } from "@/components/ui/Select";
 import { CRUMB, CapBar, Fact, StatusBadge, TH, claimTone } from "@/components/warehouse/common";
 import { useStore } from "@/lib/store";
-import { createClaim, daysUntil, inStore, kgFmt, lotValueUsd, submitClaim, usd } from "@/lib/warehouse";
+import { createClaim, daysUntil, inStore, kgFmt, lotValueUsd, setPolicy, submitClaim, usd } from "@/lib/warehouse";
 
 export default function InsurancePage() {
   const s = useStore((x) => x);
   const [open, setOpen] = useState(false);
   const p = s.whPolicy;
+  if (!p) return <NoPolicy />;
   const stored = inStore(s).reduce((n, l) => n + lotValueUsd(l), 0);
   const pct = Math.round((stored / p.coverUsd) * 100);
   const under = stored > p.coverUsd;
@@ -66,6 +67,30 @@ export default function InsurancePage() {
           </form>
         </Modal>
       )}
+    </>
+  );
+}
+
+/** First visit: record the storage policy before cover can be checked or claims filed. */
+function NoPolicy() {
+  return (
+    <>
+      <PageHeader crumb={CRUMB} title="Insurance" subtitle="Cover on goods in storage, checked against what is in store right now, and claims for damaged or lost lots." />
+      <Card className="max-w-2xl p-5">
+        <CardTitle icon={IconUmbrella}>Record your storage policy</CardTitle>
+        <p className="mt-2 text-sm text-ink/60">Add the goods-in-storage policy so MineNet can warn you when the value in store exceeds the cover.</p>
+        <form id="policy" className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={(e) => {
+          const v = formValues(e);
+          setPolicy({ insurer: v.insurer, number: v.number, coverUsd: Number(v.cover), expires: v.expires });
+          toast("Policy recorded");
+        }}>
+          <Field label="Insurer"><input name="insurer" required className={inputClass} /></Field>
+          <Field label="Policy number"><input name="number" required className={inputClass} /></Field>
+          <Field label="Cover (USD)"><input name="cover" required inputMode="decimal" pattern="[0-9]+(\.[0-9]+)?" className={inputClass} /></Field>
+          <Field label="Expires"><input name="expires" type="date" required className={inputClass} /></Field>
+          <div className="sm:col-span-2"><SubmitButton form="policy">Save policy</SubmitButton></div>
+        </form>
+      </Card>
     </>
   );
 }

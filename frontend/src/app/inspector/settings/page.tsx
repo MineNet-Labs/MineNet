@@ -2,7 +2,6 @@
 
 import { SettingsView } from "@/components/SettingsView";
 import { useInspector } from "@/components/inspector/common";
-import { demoAddress } from "@/lib/demoAddress";
 
 export default function InspectorSettingsPage() {
   const { state, me, sites } = useInspector();
@@ -11,7 +10,7 @@ export default function InspectorSettingsPage() {
       key={me.id}
       storageKey={`minenet.inspector.settings.${me.id}`}
       subtitle="Your inspector seat, profile, assigned sites and how MineNet reaches you."
-      identity={{ name: me.name, role: "Site inspector", address: demoAddress(me.id), registeredOn: me.since, credential: `Seat ${me.id} · ${state.org.name}` }}
+      identity={{ name: me.name, role: "Site inspector", address: "", registeredOn: me.since, credential: `Seat ${me.id} · ${state.org.name}` }}
       profileHint="Your worker record at the company. The seat (WorkforceManager.appointSiteSeat) is granted and revoked by the company, not here."
       profileFields={[
         { key: "name", label: "Full name" },
@@ -19,7 +18,7 @@ export default function InspectorSettingsPage() {
         { key: "phone", label: "Phone", editable: true },
         { key: "employer", label: "Employer" },
       ]}
-      defaults={{ name: me.name, email: `${me.name.split(" ")[0].toLowerCase()}@uwimana-coop.rw`, phone: "+250 788 520 410", employer: state.org.name, home: "Dashboard", sla: true, caps: true, attendance: true, auditor: true, digest: false }}
+      defaults={{ name: me.name, email: "", phone: "", employer: state.org.name, home: "Dashboard", sla: true, caps: true, attendance: true, auditor: true, digest: false }}
       partners={{ title: "Assigned sites", subtitle: "Sites where your seat holds INSPECT_REPORTS.", items: sites.map((s) => ({ name: s.name, detail: `${s.district} · ${s.licence}`, badge: s.status })), empty: "No sites assigned." }}
       select={{ key: "home", label: "Page to open after sign-in", options: ["Dashboard", "Production Reports", "Lots, Weighing & QC", "Worker Onboarding"] }}
       toggles={[

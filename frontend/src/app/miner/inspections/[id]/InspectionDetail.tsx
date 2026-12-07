@@ -52,9 +52,9 @@ export function InspectionDetail() {
       const done = next === "Completed";
       const result = done ? { grade: l?.grade ?? 0, sampleId: `SMP-${ins.id.slice(-4)}`, method: "XRF + wet assay", findings: "Grade matches declaration.", date: new Date().toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }) } : undefined;
       return {
-        inspections: s.inspections.map((x) => (x.id === ins.id ? { ...x, status: next, inspector: x.inspector ?? "Diane Uwamahoro", result: result ?? x.result } : x)),
+        inspections: s.inspections.map((x) => (x.id === ins.id ? { ...x, status: next, inspector: x.inspector ?? "Independent inspector", result: result ?? x.result } : x)),
         lots: done && clearedAtSite(s, ins.lotId) ? s.lots.map((x) => (x.id === ins.lotId && x.status === "Pending" ? { ...x, status: "Verified" as const } : x)) : s.lots,
-        events: done ? [...s.events, makeEvent(s, ins.lotId, "Inspected", "Diane Uwamahoro", "Inspector", `${ins.type} · grade ${result!.grade}% attested`)] : s.events,
+        events: done ? [...s.events, makeEvent(s, ins.lotId, "Inspected", "Independent inspector", "Inspector", `${ins.type} · grade ${result!.grade}% attested`)] : s.events,
         notices: [makeNotice(s, "inspection", `Inspection ${ins.id} is now ${next.toLowerCase()}`, `/miner/inspections/${ins.id}`), ...s.notices],
       };
     });

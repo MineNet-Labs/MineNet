@@ -30,13 +30,11 @@ import type { Doc } from "@/lib/data";
 import { siteName, update, useStore } from "@/lib/store";
 import { downloadFile } from "@/lib/csv";
 
-// The sample data is "as of" late Aug 2025.
-const NOW = Date.parse("Aug 29, 2025");
 const DAY = 86_400_000;
 
 function validity(d: Doc): { label: string; tone: BadgeTone; days?: number } {
   if (!d.expires) return { label: "No expiry", tone: "neutral" };
-  const days = Math.round((Date.parse(d.expires) - NOW) / DAY);
+  const days = Math.round((Date.parse(d.expires) - Date.now()) / DAY);
   if (days < 0) return { label: "Expired", tone: "danger", days };
   if (days <= 60) return { label: `Expires in ${days} days`, tone: "pending", days };
   return { label: "Valid", tone: "success", days };
@@ -88,10 +86,10 @@ export default function DocumentsPage() {
       )}
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={IconFileText} tone="orange" label="General Documents" value={docs.length} delta="company-wide" deltaDir="none" note="" spark={[3, 3.5, 4, 4.2, 5, 5.5, 7]} />
-        <StatCard icon={IconCertificate} tone="green" label="Site licences" value={licences.length} delta="on site pages" deltaDir="none" note="" spark={[3, 3, 3.5, 3.5, 4, 4, 5]} />
-        <StatCard icon={IconCalendarDue} tone="orange" label="Expiring Soon" value={expiring.length} delta="next 60 days" deltaDir="none" deltaClass="text-accent" note="" spark={[3, 4, 3, 5, 4, 6, 7]} />
-        <StatCard icon={IconAlertTriangle} tone="violet" label="Expired" value={docs.filter((d) => validity(d).label === "Expired").length} delta="needs renewal" deltaDir="none" deltaClass="text-danger" note="" spark={[3, 3, 3, 3.5, 3, 3.2, 3]} />
+        <StatCard icon={IconFileText} tone="orange" label="General Documents" value={docs.length} delta="company-wide" deltaDir="none" note="" />
+        <StatCard icon={IconCertificate} tone="green" label="Site licences" value={licences.length} delta="on site pages" deltaDir="none" note="" />
+        <StatCard icon={IconCalendarDue} tone="orange" label="Expiring Soon" value={expiring.length} delta="next 60 days" deltaDir="none" deltaClass="text-accent" note="" />
+        <StatCard icon={IconAlertTriangle} tone="violet" label="Expired" value={docs.filter((d) => validity(d).label === "Expired").length} delta="needs renewal" deltaDir="none" deltaClass="text-danger" note="" />
       </div>
 
       {expiring.length > 0 && (

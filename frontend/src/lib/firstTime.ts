@@ -1,27 +1,25 @@
 // First-run (empty state) rules and copy for every portal dashboard.
 //
-// A dashboard shows the empty first-run screen when:
-//   1. a wallet is connected that is not the demo account, and it has not
-//      chosen to "explore with sample data" (a brand-new account), or
-//   2. the portal has no records at all.
-// Visitors with no wallet connected still browse the demo data.
+// A dashboard shows the first-run screen until its portal holds at least one
+// record. MineNet ships with no sample data, so a new account always starts here.
 
 import type { AppData } from "./data";
-import { walletSeed } from "./walletData";
-
-export const DEMO_WALLET = walletSeed.roleRequests[0].address;
 
 export type PortalKey = "miner" | "trade" | "transporter" | "warehouse" | "supply" | "insurer" | "compliance" | "customs" | "inspector" | "regulator" | "admin";
 
-/** Rule 1: a connected wallet that is new to the app. */
-export const isNewAccount = (s: AppData) => Boolean(s.walletAddress) && s.walletAddress !== DEMO_WALLET && !s.demoOptIn.includes(s.walletAddress);
-
-/** Rule 2: portals where we can tell from the data that nothing has been added yet. */
-export const NO_DATA: Partial<Record<PortalKey, (s: AppData) => boolean>> = {
+/** True while a portal has nothing recorded yet. */
+export const NO_DATA: Record<PortalKey, (s: AppData) => boolean> = {
   miner: (s) => !s.sites.length && !s.lots.length && !s.records.length,
+  trade: (s) => !s.tradeListings.length && !s.buyerRequests.length && !s.tradeOffers.length && !s.contracts.length && !s.orders.length,
+  transporter: (s) => !s.trips.length && !s.vehicles.length && !s.drivers.length && !s.haulContracts.length,
+  warehouse: (s) => !s.whBays.length && !s.whInbound.length && !s.whLots.length,
   supply: (s) => !s.shipments.length && !s.stock.length,
-  warehouse: (s) => !s.whBays.length && !s.whInbound.length,
-  compliance: (s) => !s.cases.length && !s.lots.length,
+  insurer: (s) => !s.policies.length && !s.claims.length && !s.incidentClaims.length && !s.workerCovers.length,
+  compliance: (s) => !s.cases.length && !s.lots.length && !s.facilities.length && !s.coInspections.length && !s.verifications.length,
+  customs: (s) => !s.customsCases.length && !s.declarations.length,
+  inspector: (s) => !s.submissions.length && !s.lotChecks.length && !s.escalations.length,
+  regulator: (s) => !s.sites.length && !s.fieldInspections.length && !s.directives.length && !s.reactivations.length && !s.quarantines.length,
+  admin: (s) => !s.regulators.length && !s.participants.length && !s.adminLog.length,
 };
 
 export type FirstRunStep = { title: string; text: string; href: string };

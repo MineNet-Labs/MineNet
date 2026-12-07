@@ -53,11 +53,11 @@ function WarehouseOverview() {
       />
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-5">
-        <Link href="/warehouse/stock"><StatCard icon={IconBox} tone="green" label="In store" value={kgFmt(totalKg)} deltaDir="none" delta="" note={`${lots.length} lots`} spark={[5, 6, 6, 7, 8, 8, 9]} /></Link>
-        <Link href="/warehouse/bays"><StatCard icon={IconLayoutGrid} tone="orange" label="Capacity used" value={`${Math.round((totalKg / capKg) * 100)}%`} deltaDir="none" delta="" note={`${kgFmt(capKg - totalKg)} free`} spark={[4, 5, 5, 6, 6, 7, 7]} /></Link>
-        <Link href="/warehouse/receiving"><StatCard icon={IconTruckDelivery} tone="green" label="Arriving" value={expected.length} deltaDir="none" delta="" note={late.length ? `${late.length} late` : "on schedule"} spark={[2, 3, 2, 4, 3, 3, 3]} /></Link>
-        <Link href="/warehouse/releases"><StatCard icon={IconTruckLoading} tone="orange" label="Releases waiting" value={pending.length} deltaDir="none" delta="" note={`${ready.length} ready to go`} spark={[1, 2, 2, 3, 2, 3, 3]} /></Link>
-        <Link href="/warehouse/discrepancies"><StatCard icon={IconAlertTriangle} tone="gray" label="Open cases" value={cases.length} deltaDir="none" delta="" note="holds and disputes" spark={[3, 2, 3, 2, 2, 1, 1]} /></Link>
+        <Link href="/warehouse/stock"><StatCard icon={IconBox} tone="green" label="In store" value={kgFmt(totalKg)} deltaDir="none" delta="" note={`${lots.length} lots`} /></Link>
+        <Link href="/warehouse/bays"><StatCard icon={IconLayoutGrid} tone="orange" label="Capacity used" value={`${Math.round((totalKg / capKg) * 100)}%`} deltaDir="none" delta="" note={`${kgFmt(capKg - totalKg)} free`} /></Link>
+        <Link href="/warehouse/receiving"><StatCard icon={IconTruckDelivery} tone="green" label="Arriving" value={expected.length} deltaDir="none" delta="" note={late.length ? `${late.length} late` : "on schedule"} /></Link>
+        <Link href="/warehouse/releases"><StatCard icon={IconTruckLoading} tone="orange" label="Releases waiting" value={pending.length} deltaDir="none" delta="" note={`${ready.length} ready to go`} /></Link>
+        <Link href="/warehouse/discrepancies"><StatCard icon={IconAlertTriangle} tone="gray" label="Open cases" value={cases.length} deltaDir="none" delta="" note="holds and disputes" /></Link>
       </div>
 
       <Split cols="xl:grid-cols-[1fr_400px]">

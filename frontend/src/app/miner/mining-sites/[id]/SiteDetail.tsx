@@ -65,6 +65,7 @@ export function SiteDetail() {
   const workers = useMemo(() => allWorkers.filter((x) => x.siteId === id), [allWorkers, id]);
   const lots = useMemo(() => allLots.filter((x) => x.siteId === id), [allLots, id]);
   const me = useMe();
+  const [now] = useState(() => Date.now());
   const records = useMemo(() => allRecords.filter((x) => x.siteId === id), [allRecords, id]);
   const docs = useMemo(() => allDocs.filter((x) => x.siteId === id), [allDocs, id]);
 
@@ -80,8 +81,8 @@ export function SiteDetail() {
 
   const extracted = records.filter((r) => r.status === "Approved").reduce((t, r) => t + r.quantityKg, 0);
   const activeWorkers = workers.filter((w) => w.status === "Active").length;
-  // Sample data is "as of" Aug 29, 2025: flag licences expiring within 60 days.
-  const licenceSoon = Date.parse(site.licenceExpiry) - Date.parse("Aug 29, 2025") < 60 * 86_400_000;
+  // Flag licences expiring within 60 days.
+  const licenceSoon = Date.parse(site.licenceExpiry) - now < 60 * 86_400_000;
 
   const tabs: { key: Tab; label: string; count: number }[] = [
     { key: "workers", label: "Workers", count: workers.length },

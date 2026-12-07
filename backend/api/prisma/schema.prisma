@@ -30,6 +30,11 @@ enum ParticipantRole {
   ACCREDITOR
 }
 
+enum StorageVisibility {
+  PRIVATE
+  PUBLIC
+}
+
 enum LotStatus {
   REGISTERED
   INSPECTED
@@ -310,26 +315,26 @@ enum PaymentObligationState {
 }
 
 model Organization {
-  id              String     @id @default(cuid())
-  orgIdBytes32    String?    @unique
-  name            String
-  kind            String
-  rdbNumber       String?    @unique
-  tin             String?
-  regulatorName   String?
-  licenceNumber   String?
+  id                 String    @id @default(cuid())
+  orgIdBytes32       String?   @unique
+  name               String
+  kind               String
+  rdbNumber          String?   @unique
+  tin                String?
+  regulatorName      String?
+  licenceNumber      String?
   licenceIssuedAt    DateTime?
   licenceExpiryAt    DateTime?
   renewalRequestedAt DateTime?
   renewalNote        String?
   status             OrgStatus @default(PENDING)
-  payoutWallet    String?
-  contactName     String?
-  contactEmail    String?
-  contactPhone    String?
-  address         String?
-  createdAt       DateTime   @default(now())
-  updatedAt       DateTime   @updatedAt
+  payoutWallet       String?
+  contactName        String?
+  contactEmail       String?
+  contactPhone       String?
+  address            String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
   users      User[]
   sites      MineSite[]
@@ -353,6 +358,10 @@ model MineSite {
   minerals       String[]
   licence        String
   licenceExpiry  DateTime
+  /// On-chain MineSiteRegistry siteId, filled from the SiteRegistered event
+  chainSiteId    BigInt?      @unique
+  /// bytes32 siteRef sent to MineSiteRegistry.registerSite (keccak256 of `code`)
+  siteRefBytes32 String?      @unique
   manager        String
   lastActivity   DateTime?
   organizationId String
@@ -485,24 +494,123 @@ model LotEvent {
 }
 
 model Document {
-  id             String        @id @default(cuid())
-  docType        String
-  fileName       String
-  mimeType       String
-  sizeBytes      Int
-  storageKey     String        @unique
-  sha256Hash     String
-  keccak256Hash  String?
-  encrypted      Boolean       @default(true)
-  uploadedBy     String
-  organizationId String?
-  organization   Organization? @relation(fields: [organizationId], references: [id])
-  lotId          String?
-  lot            MineralLot?   @relation(fields: [lotId], references: [id])
-  createdAt      DateTime      @default(now())
+  id              String            @id @default(cuid())
+  docType         String
+  fileName        String
+  mimeType        String
+  sizeBytes       Int
+  storageKey      String            @unique
+  /// sha256 / keccak256 of the PLAINTEXT file (what anyone holding the file can re-check)
+  sha256Hash      String
+  keccak256Hash   String?
+  encrypted       Boolean           @default(true)
+  /// "local-legacy" (pre-IPFS encrypted file on disk) | "local" | "kubo" | "pinata"
+  storageProvider String            @default("local-legacy")
+  /// IPFS CID of the stored bytes (ciphertext when encrypted)
+  cid             String?
+  /// sha256 of the bytes behind `cid`, checked on every download
+  cipherSha256    String?
+  /// Per-document AES-256 key, sealed with the KEK (base64). Null for legacy files.
+  wrappedKey      String?
+  keyVersion      Int?
+  visibility      StorageVisibility @default(PRIVATE)
+  /// Display name typed by the uploader (free text)
+  uploadedBy      String
+  /// User.id of the authenticated uploader; drives access control. Null for legacy/dev uploads.
+  uploadedById    String?
+  organizationId  String?
+  organization    Organization?     @relation(fields: [organizationId], references: [id])
+  lotId           String?
+  lot             MineralLot?       @relation(fields: [lotId], references: [id])
+  createdAt       DateTime          @default(now())
 
   @@index([sha256Hash])
+  @@index([uploadedById])
+  @@index([keccak256Hash])
+  @@index([cid])
   @@index([lotId])
+}
+
+/// An evidence manifest pinned to IPFS. `anchorHash` is the bytes32 sent to the
+/// contracts (docsHash, reportHash, evidenceHash, termsHash, ...): it is the
+/// sha2-256 digest of the manifest, so `manifestCid` can be rebuilt from the chain.
+model Evidence {
+  id               String            @id @default(cuid())
+  anchorHash       String            @unique
+  manifestCid      String            @unique
+  /// CID the IPFS provider reported, when it differs from the raw `manifestCid`
+  providerCid      String?
+  kind             String
+  visibility       StorageVisibility @default(PRIVATE)
+  manifest         Json
+  documentIds      String[]
+  organizationId   String?
+  lotId            String?
+  createdBy        String?
+  /// User.id of the authenticated creator; drives access control.
+  createdById      String?
+  /// Filled when a transaction carrying `anchorHash` is seen on-chain
+  anchoredTxHash   String?
+  anchoredContract String?
+  anchoredFunction String?
+  anchoredEvent    String?
+  anchoredBlock    BigInt?
+  anchoredAt       DateTime?
+  createdAt        DateTime          @default(now())
+
+  @@index([lotId])
+  @@index([organizationId])
+  @@index([anchoredTxHash])
+}
+
+enum DocumentAccessAction {
+  VIEW
+  PREVIEW
+  DOWNLOAD
+  PIN
+  DELETE
+  AUDIT_READ
+}
+
+/// Append-only audit trail: every read, download or delete of a document,
+/// allowed or refused. documentId is not a foreign key so the trail survives
+/// the document's deletion (crypto-shredding).
+model DocumentAccessLog {
+  id             String               @id @default(cuid())
+  documentId     String
+  evidenceId     String?
+  action         DocumentAccessAction
+  allowed        Boolean
+  /// Why access was granted (public, oversight, uploader, organization, lot-participant, customs, auth-disabled) or refused
+  reason         String
+  userId         String?
+  organizationId String?
+  roles          String[]             @default([])
+  ip             String?
+  userAgent      String?
+  createdAt      DateTime             @default(now())
+
+  @@index([documentId, createdAt])
+  @@index([userId, createdAt])
+  @@index([allowed, createdAt])
+}
+
+/// A decoded contract event, written by the indexer or by POST /chain/tx/record.
+model ChainEvent {
+  id              String   @id @default(cuid())
+  chainId         Int
+  contractName    String
+  contractAddress String
+  eventName       String
+  blockNumber     BigInt
+  txHash          String
+  logIndex        Int
+  args            Json
+  createdAt       DateTime @default(now())
+
+  @@unique([txHash, logIndex])
+  @@index([contractName, eventName])
+  @@index([blockNumber])
 }
 
 /// Cursor table shared with the Go Base L2 event indexer.
@@ -588,7 +696,7 @@ model OfferMessage {
   id         String   @id @default(cuid())
   offerId    String
   offer      Offer    @relation(fields: [offerId], references: [id], onDelete: Cascade)
-  senderSide String   // "SELLER" | "BUYER"
+  senderSide String // "SELLER" | "BUYER"
   pricePerKg Float
   quantityKg Float
   note       String?
@@ -746,18 +854,18 @@ model AttendanceRecord {
 }
 
 model LeaveRequest {
-  id         String         @id @default(cuid())
-  workerId   String
-  worker     Worker         @relation(fields: [workerId], references: [id], onDelete: Cascade)
-  leaveType  String
-  startDate  DateTime
-  endDate    DateTime
-  reason     String
-  status     ApprovalStatus @default(PENDING)
-  decidedBy  String?
-  decidedAt  DateTime?
-  createdAt  DateTime       @default(now())
-  updatedAt  DateTime       @updatedAt
+  id        String         @id @default(cuid())
+  workerId  String
+  worker    Worker         @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  leaveType String
+  startDate DateTime
+  endDate   DateTime
+  reason    String
+  status    ApprovalStatus @default(PENDING)
+  decidedBy String?
+  decidedAt DateTime?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
 
   @@index([workerId])
   @@index([status])
@@ -767,7 +875,7 @@ model PayrollRecord {
   id         String        @id @default(cuid())
   workerId   String
   worker     Worker        @relation(fields: [workerId], references: [id], onDelete: Cascade)
-  period     String        // e.g. "2026-11"
+  period     String // e.g. "2026-11"
   basePay    Float
   bonus      Float         @default(0)
   deductions Float         @default(0)
@@ -873,7 +981,7 @@ model SiteReport {
   code            String       @unique
   siteId          String
   site            MineSite     @relation(fields: [siteId], references: [id], onDelete: Cascade)
-  period          String       // e.g. "2026-11"
+  period          String // e.g. "2026-11"
   author          String
   summary         String
   productionKg    Float        @default(0)
@@ -1019,7 +1127,7 @@ model ReportSchedule {
   id        String         @id @default(cuid())
   code      String         @unique
   report    String
-  frequency String         // Weekly | Monthly | Quarterly
+  frequency String // Weekly | Monthly | Quarterly
   nextRunAt DateTime
   status    ScheduleStatus @default(ACTIVE)
   createdAt DateTime       @default(now())
@@ -1035,7 +1143,7 @@ model StaffingRequest {
   availableWorkers Int
   neededWorkers    Int
   dailyRateRwf     Float
-  monthlyBudgetRwf Float          // 26-day month estimate (mirrors SiteOperations.sol)
+  monthlyBudgetRwf Float // 26-day month estimate (mirrors SiteOperations.sol)
   justification    String
   requestedBy      String
   status           ApprovalStatus @default(PENDING)
@@ -1052,7 +1160,7 @@ model Facility {
   id           String           @id @default(cuid())
   code         String           @unique
   name         String
-  facilityType String           // Mining Site | Processing Plant | Refinery | Storage | Export Facility
+  facilityType String // Mining Site | Processing Plant | Refinery | Storage | Export Facility
   location     String
   lat          Float
   lng          Float
@@ -1073,14 +1181,14 @@ model Facility {
 model ComplianceAudit {
   id          String        @id @default(cuid())
   code        String        @unique
-  auditType   String        // Site Audit | Document Review | Environmental | etc.
+  auditType   String // Site Audit | Document Review | Environmental | etc.
   facilityId  String
   facility    Facility      @relation(fields: [facilityId], references: [id], onDelete: Cascade)
   dueAt       DateTime
   priority    PriorityLevel @default(MEDIUM)
   status      AuditStatus   @default(PENDING)
   auditor     String
-  result      String?       // PASS | FAIL
+  result      String? // PASS | FAIL
   findings    String?
   completedAt DateTime?
   createdAt   DateTime      @default(now())
@@ -1093,8 +1201,8 @@ model ComplianceAudit {
 model DocumentVerification {
   id          String        @id @default(cuid())
   code        String        @unique
-  verifyType  String        // Certificate | Quality Report | Origin Certificate | Lab Certificate
-  ref         String        // e.g. LOT-00117, EXP-2026-00001
+  verifyType  String // Certificate | Quality Report | Origin Certificate | Lab Certificate
+  ref         String // e.g. LOT-00117, EXP-2026-00001
   submittedBy String
   priority    PriorityLevel @default(MEDIUM)
   status      VerifyStatus  @default(PENDING)
@@ -1111,11 +1219,11 @@ model DocumentVerification {
 model ComplianceCase {
   id          String        @id @default(cuid())
   code        String        @unique
-  ref         String        // LOT / SHP / BATCH / FAC code
+  ref         String // LOT / SHP / BATCH / FAC code
   issue       String
   responsible String
   severity    PriorityLevel @default(MEDIUM)
-  stage       String        // Mining Origin | Transport | Receiving | Processing | Export
+  stage       String // Mining Origin | Transport | Receiving | Processing | Export
   status      CaseStatus    @default(PENDING_REVIEW)
   notes       Json          @default("[]")
   openedAt    DateTime      @default(now())
@@ -1128,7 +1236,7 @@ model ComplianceCase {
 model RoleRequest {
   id            String         @id @default(cuid())
   walletAddress String
-  role          String         // PortalRole e.g. Miner, Trader, Insurer, Compliance
+  role          String // PortalRole e.g. Miner, Trader, Insurer, Compliance
   orgName       String
   email         String
   status        ApprovalStatus @default(PENDING)
@@ -1145,12 +1253,12 @@ model RoleRequest {
 }
 
 model PayrollWallet {
-  id             String          @id @default(cuid())
-  organizationId String          @unique
-  balanceRwf     Float           @default(0)
-  autoPay        Boolean         @default(false)
-  payDay         Int             @default(28)
-  updatedAt      DateTime        @updatedAt
+  id             String   @id @default(cuid())
+  organizationId String   @unique
+  balanceRwf     Float    @default(0)
+  autoPay        Boolean  @default(false)
+  payDay         Int      @default(28)
+  updatedAt      DateTime @updatedAt
 
   fundings WalletFunding[]
 }
@@ -1161,7 +1269,7 @@ model WalletFunding {
   walletId  String
   wallet    PayrollWallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
   amountRwf Float
-  source    String        // "Wallet" | "Mobile banking"
+  source    String // "Wallet" | "Mobile banking"
   txHash    String?
   fundedAt  DateTime      @default(now())
 
@@ -1169,24 +1277,24 @@ model WalletFunding {
 }
 
 model TradeContract {
-  id               String              @id @default(cuid())
-  code             String              @unique
-  contractType     String              // Spot purchase | Mineral supply | Offtake | Framework
-  counterparty     String
-  mineralType      String
-  qtyKg            Float
-  totalUsd         Float
-  termEnds         DateTime
-  status           TradeContractStatus @default(DRAFT)
-  offerId          String?
-  sellerSigned     Boolean             @default(false)
-  buyerSigned      Boolean             @default(false)
-  paymentTerms     String
-  incoterm         String
-  dispute          String?
-  events           Json                @default("[]")
-  createdAt        DateTime            @default(now())
-  updatedAt        DateTime            @updatedAt
+  id           String              @id @default(cuid())
+  code         String              @unique
+  contractType String // Spot purchase | Mineral supply | Offtake | Framework
+  counterparty String
+  mineralType  String
+  qtyKg        Float
+  totalUsd     Float
+  termEnds     DateTime
+  status       TradeContractStatus @default(DRAFT)
+  offerId      String?
+  sellerSigned Boolean             @default(false)
+  buyerSigned  Boolean             @default(false)
+  paymentTerms String
+  incoterm     String
+  dispute      String?
+  events       Json                @default("[]")
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
 
   orders TradeOrder[]
 
@@ -1221,7 +1329,7 @@ model PaymentObligation {
   code      String                 @unique
   orderId   String
   order     TradeOrder             @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  milestone String                 // Deposit | Delivery | Final
+  milestone String // Deposit | Delivery | Final
   payer     String
   payee     String
   amountUsd Float

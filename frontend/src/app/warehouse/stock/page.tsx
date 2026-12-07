@@ -28,10 +28,10 @@ export default function StockPage() {
     <>
       <PageHeader crumb={CRUMB} title="Stock" subtitle="Every lot held, who owns it, where it is and how long it has been here." />
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={IconBox} tone="green" label="Lots in store" value={live.length} deltaDir="none" delta="" note={kgFmt(live.reduce((n, l) => n + l.kg, 0))} spark={[5, 6, 6, 7, 6, 7, 8]} />
-        <StatCard icon={IconLock} tone="orange" label="Stock value" value={usd(live.reduce((n, l) => n + lotValueUsd(l), 0))} deltaDir="none" delta="" note="at reference prices" spark={[4, 5, 5, 6, 6, 7, 7]} />
-        <StatCard icon={IconAlertTriangle} tone="gray" label="On hold" value={held.length} deltaDir="none" delta="" note="can't be released" spark={[1, 2, 1, 2, 1, 1, 1]} />
-        <StatCard icon={IconClock} tone="orange" label={`Over ${LONG_STAY_DAYS} days`} value={live.filter((l) => daysSince(l.received) > LONG_STAY_DAYS).length} deltaDir="none" delta="" note="long stays" spark={[0, 1, 1, 1, 1, 1, 1]} />
+        <StatCard icon={IconBox} tone="green" label="Lots in store" value={live.length} deltaDir="none" delta="" note={kgFmt(live.reduce((n, l) => n + l.kg, 0))} />
+        <StatCard icon={IconLock} tone="orange" label="Stock value" value={usd(live.reduce((n, l) => n + lotValueUsd(l), 0))} deltaDir="none" delta="" note="at reference prices" />
+        <StatCard icon={IconAlertTriangle} tone="gray" label="On hold" value={held.length} deltaDir="none" delta="" note="can't be released" />
+        <StatCard icon={IconClock} tone="orange" label={`Over ${LONG_STAY_DAYS} days`} value={live.filter((l) => daysSince(l.received) > LONG_STAY_DAYS).length} deltaDir="none" delta="" note="long stays" />
       </div>
       <Card className="pt-5">
         <div className="flex flex-wrap items-center justify-between gap-3 px-5">

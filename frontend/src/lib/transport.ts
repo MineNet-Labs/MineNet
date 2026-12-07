@@ -20,11 +20,13 @@ import type { Transfer } from "./chain";
 import { getState, nextId, update } from "./store";
 import { CO_AUDIENCE } from "./compliance";
 import { INTERNAL_AUDITOR } from "./inspectorData";
-import { HAULIER_ID, OFF_ROUTE_KM, PLACES, SILENT_MIN, TRANSPORT_AUDIENCE, type IncidentKind, type Place, type Ping, type Trip, type TransportIncident } from "./transportData";
+import { HAULIER_ID, OFF_ROUTE_KM, PLACES, SILENT_MIN, TRANSPORT_AUDIENCE, type Driver, type IncidentKind, type Place, type Ping, type Trip, type TransportIncident } from "./transportData";
 
 export * from "./transportData";
 
-export const driverMe = (s: AppData) => s.drivers.find((d) => d.id === s.driverSessionId) ?? s.drivers[0];
+/** Stands in for the signed-in user before any driver is added (the fleet owner). */
+const NO_DRIVER: Driver = { id: "", name: "Fleet owner", licence: "", licenceClass: "", phone: "", partyId: HAULIER_ID, plate: "", nationalId: "", licenceExpires: "" };
+export const driverMe = (s: AppData): Driver => s.drivers.find((d) => d.id === s.driverSessionId) ?? s.drivers[0] ?? NO_DRIVER;
 export const haulier = (s: AppData) => s.parties.find((p) => p.id === HAULIER_ID);
 export const driverName = (s: AppData, id: string) => s.drivers.find((d) => d.id === id)?.name ?? "Unassigned";
 

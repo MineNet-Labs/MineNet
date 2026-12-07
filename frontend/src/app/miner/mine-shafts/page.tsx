@@ -57,10 +57,10 @@ export default function MineShaftsPage() {
       />
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={IconPick} tone="orange" label="Total Shafts" value={shafts.length} delta="+1" spark={[3, 3.5, 4, 4, 5, 5.5, 7]} />
-        <StatCard icon={IconCircleCheck} tone="green" label="Operational" value={count("Operational")} delta="+1" spark={[3, 4, 3.5, 5, 5, 6, 8]} />
-        <StatCard icon={IconTool} tone="orange" label="Under Maintenance" value={count("Maintenance")} delta="0" deltaDir="none" deltaClass="text-ink/70" spark={[3, 4, 3, 4, 3.5, 4, 4]} />
-        <StatCard icon={IconRuler} tone="violet" label="Average Depth" value={`${avgDepth} m`} delta="+4 m" spark={[3, 3.2, 3.6, 4, 4.4, 4.8, 5.2]} />
+        <StatCard icon={IconPick} tone="orange" label="Total Shafts" value={shafts.length} />
+        <StatCard icon={IconCircleCheck} tone="green" label="Operational" value={count("Operational")} />
+        <StatCard icon={IconTool} tone="orange" label="Under Maintenance" value={count("Maintenance")} delta="0" deltaDir="none" deltaClass="text-ink/70" />
+        <StatCard icon={IconRuler} tone="violet" label="Average Depth" value={`${avgDepth} m`} />
       </div>
 
       <Card className="pt-5">

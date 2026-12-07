@@ -56,7 +56,7 @@ function FinanceTile({
   icon: Icon, tone, label, currency, value, delta, up, good, note = "this month", spark,
 }: {
   icon: TablerIcon; tone: keyof typeof tileTones; label: string; currency?: string; value: string;
-  delta: string; up: boolean; good: boolean; note?: string; spark: number[];
+  delta?: string; up?: boolean; good?: boolean; note?: string; spark?: number[];
 }) {
   const t = tileTones[tone];
   const Arrow = up ? IconArrowUp : IconArrowDown;
@@ -64,16 +64,18 @@ function FinanceTile({
     <Card className="p-5">
       <div className="flex items-start justify-between">
         <span className={`grid size-11 place-items-center rounded-full ${t.chip}`}><Icon className="size-5" stroke={2} /></span>
-        <Sparkline values={spark} color={t.line} width={88} height={40} />
+        {spark && spark.length > 1 && <Sparkline values={spark} color={t.line} width={88} height={40} />}
       </div>
       <p className="mt-3 truncate text-[15px] font-medium">{label}</p>
       <p className="font-heading text-[26px] leading-tight font-bold">
         {currency && <span className="mr-1 font-sans text-sm font-medium text-ink/70">{currency}</span>}
         {value}
       </p>
-      <p className={`flex items-center gap-1 text-[13px] ${good ? "text-[#1F5B3A]" : "text-danger"}`}>
-        <Arrow className="size-3.5" stroke={2.5} />{delta}<span className="ml-1 text-ink/60">{note}</span>
-      </p>
+      {delta && (
+        <p className={`flex items-center gap-1 text-[13px] ${good ? "text-[#1F5B3A]" : "text-danger"}`}>
+          <Arrow className="size-3.5" stroke={2.5} />{delta}<span className="ml-1 text-ink/60">{note}</span>
+        </p>
+      )}
     </Card>
   );
 }
@@ -128,18 +130,18 @@ export default function PaymentsPage() {
         subtitle="Buyer invoices and escrow, RMB royalties and RRA taxes, and company expenses. Site salary budgets and payroll are on the next tab."
         actions={
           <>
-            <DateRange label="01 Aug, 2025 – 31 Aug, 2025" />
+            <DateRange label="This month" />
             <PrimaryButton icon={IconPlus} className="rounded-full" onClick={() => setOpen(true)}>Record Payment</PrimaryButton>
           </>
         }
       />
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        <FinanceTile icon={IconTrendingUp} tone="green" label="Total Income" currency="RWF" value={millions(income)} delta="+14%" up good spark={[3, 4, 3.5, 5, 4.5, 6, 8]} />
-        <FinanceTile icon={IconTrendingDown} tone="orange" label="Total Expenses" currency="RWF" value={millions(expenses)} delta="+6%" up={false} good={false} spark={[3, 5, 3.5, 6, 4, 7, 5]} />
-        <FinanceTile icon={IconClock} tone="orange" label="Pending Payments" currency="RWF" value={millions(pending)} delta="-9%" up={false} good={false} spark={[3, 7, 4, 6, 3.5, 4, 3]} />
-        <FinanceTile icon={IconCircleCheck} tone="violet" label="Completed Payments" value={String(completed)} delta="+18" up good spark={[3, 3.5, 4.5, 4, 5.5, 6, 8]} />
-        <FinanceTile icon={IconUsers} tone="red" label="Outstanding Salaries" currency="RWF" value={millions(unpaidSalaries.reduce((a, t) => a + t.amount, 0))} delta={`${unpaidSalaries.length} workers`} up={false} good={false} spark={[3, 3.5, 3.2, 5, 4.5, 6, 8]} />
+        <FinanceTile icon={IconTrendingUp} tone="green" label="Total Income" currency="RWF" value={millions(income)} />
+        <FinanceTile icon={IconTrendingDown} tone="orange" label="Total Expenses" currency="RWF" value={millions(expenses)} />
+        <FinanceTile icon={IconClock} tone="orange" label="Pending Payments" currency="RWF" value={millions(pending)} />
+        <FinanceTile icon={IconCircleCheck} tone="violet" label="Completed Payments" value={String(completed)} />
+        <FinanceTile icon={IconUsers} tone="red" label="Outstanding Salaries" currency="RWF" value={millions(unpaidSalaries.reduce((a, t) => a + t.amount, 0))} delta={`${unpaidSalaries.length} workers`} up={false} good={false} />
       </div>
 
       {search && (

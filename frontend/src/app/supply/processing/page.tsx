@@ -28,11 +28,11 @@ export default function ProcessingPage() {
       <PageHeader title="Processing" subtitle="Monitor and manage mineral processing batches and outputs." actions={<><DateRange label="Last 30 days" /><PrimaryButton icon={IconPlus} onClick={() => setOpen(true)}>New Batch</PrimaryButton></>} />
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-5">
-        <StatCard icon={IconFlask} tone="green" label="Active Batches" value={running.length} delta="+17%" spark={[3, 4, 3, 5, 4, 6, 7]} />
-        <StatCard icon={IconCircleCheck} tone="green" label="Completed Batches" value={batches.filter((b) => b.status === "Completed").length} delta="+12%" spark={[3, 4, 4, 5, 5, 6, 7]} />
-        <StatCard icon={IconClock} tone="orange" label="Pending Verification" value={qc.length} deltaDir="down" delta="-29%" spark={[5, 4, 4, 3, 3, 2, 2]} />
-        <StatCard icon={IconBox} tone="green" label="Processed Output" value={fmtT(passed)} delta="+8%" spark={[3, 3, 4, 5, 5, 6, 6]} />
-        <StatCard icon={IconShieldCheck} tone="green" label="Quality Pass Rate" value={`${passRate}%`} delta="+0.4%" spark={[4, 4, 5, 5, 5, 6, 6]} />
+        <StatCard icon={IconFlask} tone="green" label="Active Batches" value={running.length} />
+        <StatCard icon={IconCircleCheck} tone="green" label="Completed Batches" value={batches.filter((b) => b.status === "Completed").length} />
+        <StatCard icon={IconClock} tone="orange" label="Pending Verification" value={qc.length} />
+        <StatCard icon={IconBox} tone="green" label="Processed Output" value={fmtT(passed)} />
+        <StatCard icon={IconShieldCheck} tone="green" label="Quality Pass Rate" value={`${passRate}%`} />
       </div>
 
       <Card className="p-5">

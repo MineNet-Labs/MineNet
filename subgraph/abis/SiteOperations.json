@@ -1,0 +1,1535 @@
+[
+  {
+    "inputs": [
+      {
+        "internalType": "contract IMineNetRegistry",
+        "name": "registry_",
+        "type": "address"
+      },
+      {
+        "internalType": "contract ISiteRegistry",
+        "name": "sites_",
+        "type": "address"
+      },
+      {
+        "internalType": "contract IWorkforce",
+        "name": "workforce_",
+        "type": "address"
+      },
+      {
+        "internalType": "contract ICurrencyManager",
+        "name": "currencies_",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "constructor"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" },
+      { "internalType": "uint256", "name": "hireId", "type": "uint256" }
+    ],
+    "name": "SiteOperations__AlreadyHired",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "shiftRef", "type": "bytes32" }
+    ],
+    "name": "SiteOperations__DuplicateShift",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "positionId", "type": "uint256" }
+    ],
+    "name": "SiteOperations__HiresPending",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "hireId", "type": "uint256" },
+      {
+        "internalType": "enum SiteOpsLib.HireStatus",
+        "name": "status",
+        "type": "uint8"
+      }
+    ],
+    "name": "SiteOperations__InvalidHireStatus",
+    "type": "error"
+  },
+  { "inputs": [], "name": "SiteOperations__InvalidPeriod", "type": "error" },
+  { "inputs": [], "name": "SiteOperations__InvalidPosition", "type": "error" },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "positionId", "type": "uint256" },
+      {
+        "internalType": "enum SiteOpsLib.PositionStatus",
+        "name": "status",
+        "type": "uint8"
+      }
+    ],
+    "name": "SiteOperations__InvalidPositionStatus",
+    "type": "error"
+  },
+  { "inputs": [], "name": "SiteOperations__InvalidQc", "type": "error" },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "reportId", "type": "uint256" }
+    ],
+    "name": "SiteOperations__InvalidReport",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "SiteOperations__InvalidReportItems",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "count", "type": "uint256" }
+    ],
+    "name": "SiteOperations__InvalidSeals",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" }
+    ],
+    "name": "SiteOperations__InvalidWorker",
+    "type": "error"
+  },
+  { "inputs": [], "name": "SiteOperations__LotModules", "type": "error" },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "positionId", "type": "uint256" }
+    ],
+    "name": "SiteOperations__NoOpenSlot",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "account", "type": "address" }
+    ],
+    "name": "SiteOperations__NotAdmin",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "account", "type": "address" },
+      { "internalType": "uint256", "name": "siteId", "type": "uint256" }
+    ],
+    "name": "SiteOperations__NotCompany",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "account", "type": "address" },
+      { "internalType": "uint256", "name": "siteId", "type": "uint256" }
+    ],
+    "name": "SiteOperations__NotSiteStaff",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "tokenId", "type": "uint256" }
+    ],
+    "name": "SiteOperations__QcClosed",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "tokenId", "type": "uint256" },
+      { "internalType": "address", "name": "account", "type": "address" }
+    ],
+    "name": "SiteOperations__RegistrarCannotClear",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "account", "type": "address" }
+    ],
+    "name": "SiteOperations__SelfApproval",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "siteId", "type": "uint256" }
+    ],
+    "name": "SiteOperations__SiteNotOperating",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "tunnelId", "type": "bytes32" }
+    ],
+    "name": "SiteOperations__TunnelClosed",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "company", "type": "address" },
+      { "internalType": "uint256", "name": "siteId", "type": "uint256" }
+    ],
+    "name": "SiteOperations__WrongCompany",
+    "type": "error"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "siteId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "currency",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "headcount",
+        "type": "uint32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint128",
+        "name": "monthlyPayroll",
+        "type": "uint128"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint128",
+        "name": "plannedMonthlyPayroll",
+        "type": "uint128"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint128",
+        "name": "onboardingCosts",
+        "type": "uint128"
+      }
+    ],
+    "name": "BudgetUpdated",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "hireId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "by",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "reasonHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "EmploymentEnded",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "hireId",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "bool",
+        "name": "approved",
+        "type": "bool"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "by",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "noteHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "HireDecided",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "hireId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "positionId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "workerId",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "address",
+        "name": "by",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "contractHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "HireSubmitted",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": false,
+        "internalType": "address",
+        "name": "passport",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "address",
+        "name": "supplyChain",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "address",
+        "name": "tags",
+        "type": "address"
+      }
+    ],
+    "name": "LotModulesSet",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "tokenId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "siteId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "inspector",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "enum SiteOpsLib.QcResult",
+        "name": "result",
+        "type": "uint8"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint128",
+        "name": "scaleQty",
+        "type": "uint128"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint16",
+        "name": "gradeBps",
+        "type": "uint16"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "reportHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "LotQcRecorded",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "tokenId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "siteId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "company",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "address",
+        "name": "registrar",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "seals",
+        "type": "uint256"
+      }
+    ],
+    "name": "LotRegisteredAtSite",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "reportId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "siteId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "mineralType",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint128",
+        "name": "estimated",
+        "type": "uint128"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint128",
+        "name": "verified",
+        "type": "uint128"
+      }
+    ],
+    "name": "OutputVerified",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "positionId",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "releasedSlots",
+        "type": "uint32"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "by",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "reasonHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "PositionClosed",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "positionId",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "approvedHeadcount",
+        "type": "uint32"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "by",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "noteHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "PositionDecided",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "positionId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "siteId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "title",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "available",
+        "type": "uint32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint32",
+        "name": "headcount",
+        "type": "uint32"
+      },
+      {
+        "indexed": false,
+        "internalType": "enum SiteOpsLib.PayBasis",
+        "name": "basis",
+        "type": "uint8"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint128",
+        "name": "rate",
+        "type": "uint128"
+      }
+    ],
+    "name": "PositionRequested",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "reportId",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "bool",
+        "name": "truthful",
+        "type": "bool"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "inspector",
+        "type": "address"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "inspectorId",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "findingsHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "ReportInspected",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "reportId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "siteId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "by",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "enum SiteOpsLib.ReportKind",
+        "name": "kind",
+        "type": "uint8"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint64",
+        "name": "periodStart",
+        "type": "uint64"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint64",
+        "name": "periodEnd",
+        "type": "uint64"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "reportHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "ReportSubmitted",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "hireId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "by",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "reasonHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "TerminationRequested",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "siteId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "tunnelId",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "enum SiteOpsLib.TunnelStatus",
+        "name": "from",
+        "type": "uint8"
+      },
+      {
+        "indexed": false,
+        "internalType": "enum SiteOpsLib.TunnelStatus",
+        "name": "to",
+        "type": "uint8"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "reportId",
+        "type": "uint256"
+      }
+    ],
+    "name": "TunnelStatusChanged",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "positionId",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint64",
+        "name": "closesAt",
+        "type": "uint64"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "advertHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "VacancyOpened",
+    "type": "event"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "siteId", "type": "uint256" }
+    ],
+    "name": "budgetCurrencies",
+    "outputs": [
+      { "internalType": "bytes32[]", "name": "", "type": "bytes32[]" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "siteId", "type": "uint256" },
+      { "internalType": "bytes32", "name": "currency", "type": "bytes32" }
+    ],
+    "name": "budgetOf",
+    "outputs": [
+      {
+        "components": [
+          { "internalType": "uint32", "name": "headcount", "type": "uint32" },
+          {
+            "internalType": "uint128",
+            "name": "monthlyPayroll",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint128",
+            "name": "plannedMonthlyPayroll",
+            "type": "uint128"
+          },
+          {
+            "internalType": "uint128",
+            "name": "onboardingCosts",
+            "type": "uint128"
+          }
+        ],
+        "internalType": "struct SiteOpsLib.Budget",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "tokenId", "type": "uint256" },
+      { "internalType": "bool", "name": "cleared", "type": "bool" },
+      { "internalType": "uint128", "name": "scaleQty", "type": "uint128" },
+      { "internalType": "uint16", "name": "gradeBps", "type": "uint16" },
+      { "internalType": "bytes32", "name": "reportHash", "type": "bytes32" },
+      { "internalType": "bytes32", "name": "locationHash", "type": "bytes32" }
+    ],
+    "name": "clearLotAtSite",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "positionId", "type": "uint256" },
+      { "internalType": "bytes32", "name": "reasonHash", "type": "bytes32" }
+    ],
+    "name": "closePosition",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "currencies",
+    "outputs": [
+      {
+        "internalType": "contract ICurrencyManager",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "hireId", "type": "uint256" },
+      { "internalType": "bool", "name": "approve", "type": "bool" },
+      { "internalType": "bytes32", "name": "noteHash", "type": "bytes32" }
+    ],
+    "name": "decideHire",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "positionId", "type": "uint256" },
+      {
+        "internalType": "uint32",
+        "name": "approvedHeadcount",
+        "type": "uint32"
+      },
+      { "internalType": "bytes32", "name": "noteHash", "type": "bytes32" }
+    ],
+    "name": "decidePosition",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "hireId", "type": "uint256" },
+      { "internalType": "bytes32", "name": "reasonHash", "type": "bytes32" }
+    ],
+    "name": "endEmployment",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "hireId", "type": "uint256" }
+    ],
+    "name": "getHire",
+    "outputs": [
+      {
+        "components": [
+          {
+            "internalType": "uint256",
+            "name": "positionId",
+            "type": "uint256"
+          },
+          { "internalType": "bytes32", "name": "workerId", "type": "bytes32" },
+          { "internalType": "address", "name": "wallet", "type": "address" },
+          {
+            "internalType": "enum SiteOpsLib.HireStatus",
+            "name": "status",
+            "type": "uint8"
+          },
+          { "internalType": "uint64", "name": "startDay", "type": "uint64" },
+          { "internalType": "uint64", "name": "endDay", "type": "uint64" },
+          {
+            "internalType": "address",
+            "name": "submittedBy",
+            "type": "address"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "contractHash",
+            "type": "bytes32"
+          }
+        ],
+        "internalType": "struct SiteOpsLib.Hire",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "positionId", "type": "uint256" }
+    ],
+    "name": "getPosition",
+    "outputs": [
+      {
+        "components": [
+          { "internalType": "uint256", "name": "siteId", "type": "uint256" },
+          { "internalType": "bytes32", "name": "title", "type": "bytes32" },
+          { "internalType": "bytes32", "name": "currency", "type": "bytes32" },
+          { "internalType": "uint128", "name": "rate", "type": "uint128" },
+          {
+            "internalType": "uint128",
+            "name": "onboardingCost",
+            "type": "uint128"
+          },
+          {
+            "internalType": "address",
+            "name": "requestedBy",
+            "type": "address"
+          },
+          { "internalType": "uint32", "name": "available", "type": "uint32" },
+          { "internalType": "uint32", "name": "headcount", "type": "uint32" },
+          { "internalType": "uint32", "name": "filled", "type": "uint32" },
+          { "internalType": "uint32", "name": "pending", "type": "uint32" },
+          {
+            "internalType": "enum SiteOpsLib.PositionStatus",
+            "name": "status",
+            "type": "uint8"
+          },
+          {
+            "internalType": "enum SiteOpsLib.PayBasis",
+            "name": "basis",
+            "type": "uint8"
+          },
+          {
+            "internalType": "enum SiteOpsLib.PayFrequency",
+            "name": "frequency",
+            "type": "uint8"
+          },
+          {
+            "internalType": "uint64",
+            "name": "advertClosesAt",
+            "type": "uint64"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "requirementsHash",
+            "type": "bytes32"
+          },
+          { "internalType": "bytes32", "name": "advertHash", "type": "bytes32" }
+        ],
+        "internalType": "struct SiteOpsLib.Position",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "reportId", "type": "uint256" }
+    ],
+    "name": "getReport",
+    "outputs": [
+      {
+        "components": [
+          { "internalType": "uint256", "name": "siteId", "type": "uint256" },
+          {
+            "internalType": "address",
+            "name": "submittedBy",
+            "type": "address"
+          },
+          { "internalType": "uint64", "name": "periodStart", "type": "uint64" },
+          {
+            "internalType": "enum SiteOpsLib.ReportStatus",
+            "name": "status",
+            "type": "uint8"
+          },
+          {
+            "internalType": "enum SiteOpsLib.ReportKind",
+            "name": "kind",
+            "type": "uint8"
+          },
+          { "internalType": "uint64", "name": "periodEnd", "type": "uint64" },
+          { "internalType": "uint64", "name": "submittedAt", "type": "uint64" },
+          { "internalType": "uint64", "name": "inspectedAt", "type": "uint64" },
+          {
+            "internalType": "uint32",
+            "name": "workersOnSite",
+            "type": "uint32"
+          },
+          { "internalType": "uint32", "name": "incidents", "type": "uint32" },
+          {
+            "internalType": "address",
+            "name": "inspectedBy",
+            "type": "address"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "inspectorId",
+            "type": "bytes32"
+          },
+          { "internalType": "bytes32", "name": "shiftRef", "type": "bytes32" },
+          {
+            "internalType": "bytes32",
+            "name": "reportHash",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "findingsHash",
+            "type": "bytes32"
+          }
+        ],
+        "internalType": "struct SiteOpsLib.Report",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "siteId", "type": "uint256" },
+      { "internalType": "bytes32", "name": "tunnelId", "type": "bytes32" }
+    ],
+    "name": "getTunnel",
+    "outputs": [
+      {
+        "components": [
+          {
+            "internalType": "enum SiteOpsLib.TunnelStatus",
+            "name": "status",
+            "type": "uint8"
+          },
+          { "internalType": "uint64", "name": "updatedAt", "type": "uint64" },
+          { "internalType": "uint256", "name": "reportId", "type": "uint256" }
+        ],
+        "internalType": "struct SiteOpsLib.Tunnel",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" }
+    ],
+    "name": "hireOf",
+    "outputs": [
+      { "internalType": "uint256", "name": "hireId", "type": "uint256" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "positionId", "type": "uint256" }
+    ],
+    "name": "hiresOf",
+    "outputs": [
+      { "internalType": "uint256[]", "name": "", "type": "uint256[]" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "reportId", "type": "uint256" },
+      { "internalType": "bool", "name": "truthful", "type": "bool" },
+      {
+        "internalType": "uint128[]",
+        "name": "verifiedQuantities",
+        "type": "uint128[]"
+      },
+      { "internalType": "bytes32", "name": "findingsHash", "type": "bytes32" }
+    ],
+    "name": "inspectReport",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "tokenId", "type": "uint256" }
+    ],
+    "name": "isClearedAtSite",
+    "outputs": [{ "internalType": "bool", "name": "", "type": "bool" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "tokenId", "type": "uint256" }
+    ],
+    "name": "lotQc",
+    "outputs": [
+      {
+        "components": [
+          {
+            "internalType": "enum SiteOpsLib.QcResult",
+            "name": "result",
+            "type": "uint8"
+          },
+          { "internalType": "address", "name": "inspector", "type": "address" },
+          { "internalType": "uint64", "name": "at", "type": "uint64" },
+          { "internalType": "uint128", "name": "scaleQty", "type": "uint128" },
+          { "internalType": "uint16", "name": "gradeBps", "type": "uint16" },
+          { "internalType": "bytes32", "name": "reportHash", "type": "bytes32" }
+        ],
+        "internalType": "struct SiteOpsLib.LotQc",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "positionId", "type": "uint256" },
+      { "internalType": "uint64", "name": "closesAt", "type": "uint64" },
+      { "internalType": "bytes32", "name": "advertHash", "type": "bytes32" }
+    ],
+    "name": "openVacancy",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "passport",
+    "outputs": [
+      { "internalType": "contract ILotPassport", "name": "", "type": "address" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "siteId", "type": "uint256" }
+    ],
+    "name": "positionsOf",
+    "outputs": [
+      { "internalType": "uint256[]", "name": "", "type": "uint256[]" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "company", "type": "address" },
+      { "internalType": "bytes32", "name": "lotId", "type": "bytes32" },
+      { "internalType": "bytes32", "name": "mineralType", "type": "bytes32" },
+      { "internalType": "uint128", "name": "quantity", "type": "uint128" },
+      { "internalType": "uint256", "name": "siteId", "type": "uint256" },
+      { "internalType": "bytes32", "name": "docsHash", "type": "bytes32" },
+      { "internalType": "bytes32[]", "name": "sealHashes", "type": "bytes32[]" }
+    ],
+    "name": "registerLotAtSite",
+    "outputs": [
+      { "internalType": "uint256", "name": "tokenId", "type": "uint256" }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "tokenId", "type": "uint256" }
+    ],
+    "name": "registrarOf",
+    "outputs": [{ "internalType": "address", "name": "", "type": "address" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "registry",
+    "outputs": [
+      {
+        "internalType": "contract IMineNetRegistry",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "reportId", "type": "uint256" }
+    ],
+    "name": "reportOutputs",
+    "outputs": [
+      {
+        "components": [
+          {
+            "internalType": "bytes32",
+            "name": "mineralType",
+            "type": "bytes32"
+          },
+          { "internalType": "uint128", "name": "quantity", "type": "uint128" }
+        ],
+        "internalType": "struct SiteOpsLib.MineralOutput[]",
+        "name": "",
+        "type": "tuple[]"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "reportId", "type": "uint256" }
+    ],
+    "name": "reportTunnels",
+    "outputs": [
+      {
+        "components": [
+          { "internalType": "bytes32", "name": "tunnelId", "type": "bytes32" },
+          {
+            "internalType": "enum SiteOpsLib.TunnelStatus",
+            "name": "status",
+            "type": "uint8"
+          }
+        ],
+        "internalType": "struct SiteOpsLib.TunnelUpdate[]",
+        "name": "",
+        "type": "tuple[]"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "reportId", "type": "uint256" }
+    ],
+    "name": "reportVerified",
+    "outputs": [
+      { "internalType": "uint128[]", "name": "", "type": "uint128[]" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "siteId", "type": "uint256" },
+      { "internalType": "bytes32", "name": "mineralType", "type": "bytes32" }
+    ],
+    "name": "reportedOutput",
+    "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "siteId", "type": "uint256" }
+    ],
+    "name": "reportedUntil",
+    "outputs": [{ "internalType": "uint64", "name": "", "type": "uint64" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "siteId", "type": "uint256" }
+    ],
+    "name": "reportsOf",
+    "outputs": [
+      { "internalType": "uint256[]", "name": "", "type": "uint256[]" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "siteId", "type": "uint256" },
+      {
+        "components": [
+          { "internalType": "bytes32", "name": "title", "type": "bytes32" },
+          { "internalType": "uint32", "name": "available", "type": "uint32" },
+          { "internalType": "uint32", "name": "headcount", "type": "uint32" },
+          { "internalType": "bytes32", "name": "currency", "type": "bytes32" },
+          {
+            "internalType": "enum SiteOpsLib.PayBasis",
+            "name": "basis",
+            "type": "uint8"
+          },
+          { "internalType": "uint128", "name": "rate", "type": "uint128" },
+          {
+            "internalType": "uint128",
+            "name": "onboardingCost",
+            "type": "uint128"
+          },
+          {
+            "internalType": "enum SiteOpsLib.PayFrequency",
+            "name": "frequency",
+            "type": "uint8"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "requirementsHash",
+            "type": "bytes32"
+          }
+        ],
+        "internalType": "struct SiteOpsLib.PositionInput",
+        "name": "p",
+        "type": "tuple"
+      }
+    ],
+    "name": "requestPosition",
+    "outputs": [
+      { "internalType": "uint256", "name": "positionId", "type": "uint256" }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "hireId", "type": "uint256" },
+      { "internalType": "bytes32", "name": "reasonHash", "type": "bytes32" }
+    ],
+    "name": "requestTermination",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "contract ILotPassport",
+        "name": "passport_",
+        "type": "address"
+      },
+      {
+        "internalType": "contract ISupplyChain",
+        "name": "supplyChain_",
+        "type": "address"
+      },
+      {
+        "internalType": "contract ILotTagRegistry",
+        "name": "tags_",
+        "type": "address"
+      }
+    ],
+    "name": "setLotModules",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "siteId", "type": "uint256" },
+      { "internalType": "bytes32", "name": "shiftRef", "type": "bytes32" }
+    ],
+    "name": "shiftReported",
+    "outputs": [{ "internalType": "bool", "name": "", "type": "bool" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "sites",
+    "outputs": [
+      {
+        "internalType": "contract ISiteRegistry",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "positionId", "type": "uint256" },
+      { "internalType": "bytes32", "name": "workerId", "type": "bytes32" },
+      { "internalType": "address", "name": "wallet", "type": "address" },
+      { "internalType": "bytes32", "name": "contractHash", "type": "bytes32" }
+    ],
+    "name": "submitHire",
+    "outputs": [
+      { "internalType": "uint256", "name": "hireId", "type": "uint256" }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "siteId", "type": "uint256" },
+      {
+        "components": [
+          {
+            "internalType": "enum SiteOpsLib.ReportKind",
+            "name": "kind",
+            "type": "uint8"
+          },
+          { "internalType": "bytes32", "name": "shiftRef", "type": "bytes32" },
+          { "internalType": "uint64", "name": "periodStart", "type": "uint64" },
+          { "internalType": "uint64", "name": "periodEnd", "type": "uint64" },
+          {
+            "internalType": "uint32",
+            "name": "workersOnSite",
+            "type": "uint32"
+          },
+          { "internalType": "uint32", "name": "incidents", "type": "uint32" },
+          {
+            "internalType": "bytes32",
+            "name": "reportHash",
+            "type": "bytes32"
+          },
+          {
+            "components": [
+              {
+                "internalType": "bytes32",
+                "name": "mineralType",
+                "type": "bytes32"
+              },
+              {
+                "internalType": "uint128",
+                "name": "quantity",
+                "type": "uint128"
+              }
+            ],
+            "internalType": "struct SiteOpsLib.MineralOutput[]",
+            "name": "outputs",
+            "type": "tuple[]"
+          },
+          {
+            "components": [
+              {
+                "internalType": "bytes32",
+                "name": "tunnelId",
+                "type": "bytes32"
+              },
+              {
+                "internalType": "enum SiteOpsLib.TunnelStatus",
+                "name": "status",
+                "type": "uint8"
+              }
+            ],
+            "internalType": "struct SiteOpsLib.TunnelUpdate[]",
+            "name": "tunnels",
+            "type": "tuple[]"
+          }
+        ],
+        "internalType": "struct SiteOpsLib.ReportInput",
+        "name": "r",
+        "type": "tuple"
+      }
+    ],
+    "name": "submitReport",
+    "outputs": [
+      { "internalType": "uint256", "name": "reportId", "type": "uint256" }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "supplyChain",
+    "outputs": [
+      { "internalType": "contract ISupplyChain", "name": "", "type": "address" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "tags",
+    "outputs": [
+      {
+        "internalType": "contract ILotTagRegistry",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "siteId", "type": "uint256" }
+    ],
+    "name": "tunnelCounts",
+    "outputs": [
+      { "internalType": "uint256", "name": "active", "type": "uint256" },
+      { "internalType": "uint256", "name": "inactive", "type": "uint256" },
+      { "internalType": "uint256", "name": "closed", "type": "uint256" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "siteId", "type": "uint256" }
+    ],
+    "name": "tunnelsOf",
+    "outputs": [
+      { "internalType": "bytes32[]", "name": "", "type": "bytes32[]" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "siteId", "type": "uint256" },
+      { "internalType": "bytes32", "name": "mineralType", "type": "bytes32" }
+    ],
+    "name": "verifiedOutput",
+    "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "workforce",
+    "outputs": [
+      { "internalType": "contract IWorkforce", "name": "", "type": "address" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  }
+]

@@ -1,4 +1,4 @@
-// Wallet sign-in and the owner's payroll wallet. Types and sample data only
+// Wallet sign-in and the owner's payroll wallet. Types and initial (empty) state only
 // (no store import) so the main seed can include it; actions in ./wallet.ts.
 //
 // MVP rule: there are no login sessions. Whoever connects a wallet is
@@ -44,17 +44,8 @@ export const walletSeed = {
   /** Address of the connected wallet, or "" when none is connected. */
   walletAddress: "" as string,
   walletProvider: "" as string,
-  /** Wallets that chose to look around with the sample data instead of the empty first-run dashboard. */
-  demoOptIn: [] as string[],
-  roleRequests: [
-    { address: "0x7a3f9c21d4b8e6a05c1f2b9e8d7c6a5b4e3f2a10", role: "Miner", org: "Uwimana Mining Cooperative", email: "jean@uwimana-coop.rw", status: "Approved", requested: "Mar 14, 2025", docs: ["Mining licence", "RDB registration"] },
-  ] as RoleRequest[],
-  payrollWallet: {
-    balance: 650000,
-    auto: true,
-    payDay: 28,
-    fundings: [{ id: "FND-0001", amount: 650000, date: "Aug 20, 2025", tx: "0x9b1e…44c2", source: "Wallet" }],
-  } as PayrollWallet,
+  roleRequests: [] as RoleRequest[],
+  payrollWallet: { balance: 0, auto: false, payDay: 28, fundings: [] } as PayrollWallet,
 };
 
 /** Deterministic demo payout address for a worker (replaced by their real wallet). */

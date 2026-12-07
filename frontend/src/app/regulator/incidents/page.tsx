@@ -37,9 +37,9 @@ export default function IncidentsPage() {
       <PageHeader crumb={CRUMB} title="Incidents & Safety Alerts" subtitle="Mandatory reports of accidents, collapses, flooding and hazards, with the site inspector's signed investigation: root cause and the injured workers' follow-up. Enforce where the findings call for it." />
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-        <StatCard icon={IconAlertOctagon} tone="orange" label="Awaiting inspector" value={open.length} delta={`${open.filter((i) => i.severity === "High").length} high severity`} deltaDir="none" deltaClass="text-danger" note="" spark={[1, 2, 2, 3, 2, 3, open.length]} />
-        <StatCard icon={IconFirstAidKit} tone="violet" label="Injured workers" value={incidents.reduce((n, i) => n + i.injured, 0)} delta="all reported incidents" deltaDir="none" note="" spark={[0, 1, 0, 1, 1, 0, 1]} />
-        <StatCard icon={IconSignature} tone="green" label="Investigations received" value={incidents.length - open.length} delta="investigation received" deltaDir="none" note="" spark={[1, 1, 2, 2, 3, 3, incidents.length - open.length]} />
+        <StatCard icon={IconAlertOctagon} tone="orange" label="Awaiting inspector" value={open.length} delta={`${open.filter((i) => i.severity === "High").length} high severity`} deltaDir="none" deltaClass="text-danger" note="" />
+        <StatCard icon={IconFirstAidKit} tone="violet" label="Injured workers" value={incidents.reduce((n, i) => n + i.injured, 0)} delta="all reported incidents" deltaDir="none" note="" />
+        <StatCard icon={IconSignature} tone="green" label="Investigations received" value={incidents.length - open.length} delta="investigation received" deltaDir="none" note="" />
       </div>
 
       <Card className="pt-5">

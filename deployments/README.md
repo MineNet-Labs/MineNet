@@ -72,13 +72,16 @@ should only read and index: it never holds users' keys.
 
 ## Conventions
 
-- **Identifiers are `bytes32`.** Roles, actions, mineral types, certificate types and currency codes are
-  `keccak256` of a fixed string, e.g. `keccak256(toHex("MINER_ROLE"))`, `keccak256(toHex("ICGLR_CERTIFICATE"))`.
-  Organisation ids and lot ids are `bytes32` chosen by the app (for example `keccak256` of the TIN or the lot
-  reference).
-- **Documents stay off-chain.** Store the file (encrypted) in your own storage and send only its hash
-  (`keccak256` of the file bytes) as `docsHash`, `evidenceHash`, `reportHash` and so on. Anyone holding the file
-  can prove it matches the chain.
+- **Identifiers are `bytes32`.** Roles, actions, mineral types and certificate types are `keccak256` of a fixed
+  string, e.g. `keccak256(toHex("MINER_ROLE"))`, `keccak256(toHex("CASSITERITE"))`,
+  `keccak256(toHex("ICGLR_CERTIFICATE"))`. Currency codes and staff role ids are **left-aligned strings**,
+  e.g. `stringToHex("RWF", { size: 32 })` (Solidity `bytes32("RWF")`). Organisation ids and lot ids are
+  `bytes32` chosen by the app (the backend uses `keccak256` of the lot code). `GET /api/v1/chain/ids` returns
+  any of these.
+- **Documents stay off-chain, on IPFS.** The backend pins each file to IPFS (encrypted when private) and
+  bundles files into an evidence manifest pinned as one raw block. The manifest's sha256 is the `bytes32` you send
+  as `docsHash`, `evidenceHash`, `reportHash` and so on. That digest *is* the manifest's CIDv1, so anyone can
+  go from the chain value to the files and check every hash. See [`backend/WEB3_IPFS.md`](../backend/WEB3_IPFS.md).
 - **Units.** Quantities are in grams (`uint128`), grades and percentages in basis points (`6500` = 65.00 %),
   times are Unix seconds, coordinates are micro-degrees. Token amounts use the token's own decimals.
 - **Errors** are custom errors named `Contract__Reason` and are in the ABIs, so viem / ethers decode them
@@ -106,4 +109,4 @@ produce or register lots.
 ## Redeploying
 
 See the main [README](../README.md#deploy). After a new deployment, regenerate these files from
-`broadcast/Deploy.s.sol/<chainId>/run-latest.json` and `out/`, and bump the frontend and backend config.
+`broadcast/Deploy.s.sol/<chainId>/run-latest.json` and `out/`, and bump the frontend and backend config (`cd backend/api && npm run chain:sync`).

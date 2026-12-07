@@ -18,24 +18,30 @@ import {ISiteOperations} from "src/workforce/interfaces/ISiteOperations.sol";
 /**
  * @title InspectionRegistry
  * @author 0xEmmyb2
- * @notice The inspector roster and the platform's assignment of inspectors to lots. Inspectors are deployed by the
- * inspectorate, never chosen by the operator whose minerals they inspect.
+ * @notice The inspector rosters of the licensing institutions and the platform's assignment of inspectors to lots.
+ * Each institution deploys the inspectors that check its own licensees; operators never choose who inspects them.
  * @dev Mirrors how inspection works in Rwanda: the Rwanda Mines, Petroleum and Gas Board (RMB) employs and deploys
  * mine inspectors (mining engineers, geologists, environmental specialists) under Law n° 072/2024 to licensed
  * concessions, processing plants and quarries, on scheduled or unannounced visits; traceability programmes (ITSCI,
  * RCS Global Better Mining) deploy their own field agents to monitor pits and tag minerals. Operators have no say in
  * which inspector checks their site or lot.
  *
- * ## Roster
- * Regulators of the institution that licenses the INSPECTOR role ({MineNetRegistry-roleAuthority}, e.g. RMB)
- * approve inspectorate bodies (state inspectorate or traceability operator), and enrol their vetted inspectors with
- * the districts they are deployed to (or the {InspectionLib.NATIONAL} pool). Inspectors set their own availability.
+ * ## Rosters
+ * Every licensing institution keeps its own roster. Its regulators approve inspectorate bodies (a state
+ * inspectorate, which may be the institution itself, or a traceability operator) and deploy their vetted inspectors
+ * to districts or the {InspectionLib.NATIONAL} pool. An inspectorate approved by one institution, and an inspector
+ * deployed by it, can only be changed by that institution. Inspectors set their own availability. Who may inspect
+ * at all is the registry's `INSPECT_LOT` action (by default the INSPECTOR role; the admin can add REGULATOR so an
+ * institution's own officers inspect).
  *
  * ## Assignment
- * The owner or custodian of a lot, or a regulator (unannounced inspection), requests an inspection. The platform
- * draws an inspector at random among those deployed to the district of the lot's mine site who are available,
- * authorised and independent of both the owner's and the custodian's organisation, falling back to the national
- * pool. The inspector has {inspectionWindow} to inspect. It may decline (e.g. a conflict of interest), and once the
+ * The owner or custodian of a lot, or a regulator (unannounced inspection), requests an inspection. The inspector
+ * comes from the roster of the institution that licensed the requester: RMB for a miner or refinery, RRA for a
+ * bonded warehouse or customs, RURA for a transporter, the regulator's own institution for an unannounced
+ * inspection, and the default inspector authority ({MineNetRegistry-roleAuthority} of INSPECTOR) otherwise. The
+ * platform draws at random among that institution's inspectors deployed to the district of the lot's mine site who
+ * are available, authorised and independent of the requester and of both the owner's and the custodian's
+ * organisation, falling back to its national pool. The inspector has {inspectionWindow} to inspect. It may decline (e.g. a conflict of interest), and once the
  * window has passed the lot can be reassigned; the previous inspector is never drawn again for that round.
  *
  * An assignment closes as soon as the inspector submits its pass / fail result to {LotPassport}: the inspector
@@ -126,6 +132,11 @@ contract InspectionRegistry is IInspectionRegistry {
     mapping(bytes32 orgId => InspectionLib.InspectorateKind) public inspectorateOf;
 
     /**
+     * @notice The licensing institution that approved each inspectorate body (zero if not approved).
+     */
+    mapping(bytes32 orgId => bytes32 authority) public inspectorateAuthority;
+
+    /**
      * @dev Inspector => roster record.
      */
     mapping(address inspector => InspectionLib.Inspector) private _inspectors;
@@ -136,9 +147,9 @@ contract InspectionRegistry is IInspectionRegistry {
     mapping(address inspector => bytes32[]) private _coverageOf;
 
     /**
-     * @dev Coverage key (district or national) => inspectors deployed there.
+     * @dev Pool key ({InspectionLib-poolKey}: institution and district or national) => inspectors deployed there.
      */
-    mapping(bytes32 coverage => EnumerableSet.AddressSet) private _pools;
+    mapping(bytes32 pool => EnumerableSet.AddressSet) private _pools;
 
     /**
      * @dev Lot => current inspection assignment.
@@ -182,67 +193,87 @@ contract InspectionRegistry is IInspectionRegistry {
     //////////////////////////////////////////////////////////////*/
 
     /**
-     * @notice Approves, changes or removes an inspectorate body (state inspectorate or traceability operator).
-     * @dev Only a regulator of the institution that licenses inspectors. Removing a body stops its inspectors from
-     * being drawn.
-     * @param orgId The body's organisation id.
+     * @notice Approves, changes or removes an inspectorate body (state inspectorate or traceability operator) for the
+     * caller's institution. An institution may approve itself so that its own officers inspect.
+     * @dev Any authorised regulator, for its own institution. A body approved by another institution can only be
+     * changed by it. Removing a body stops its inspectors from being drawn and frees it for another institution.
+     * @param orgId The body's organisation id; non-zero.
      * @param kind Its kind (`None` to remove).
      * @custom:emits InspectorateSet
      */
     function setInspectorate(bytes32 orgId, InspectionLib.InspectorateKind kind) external {
-        _onlyInspectorAuthority();
+        if (orgId == bytes32(0)) revert InspectionLib.InspectionRegistry__InvalidOrg();
+        bytes32 authority = _regulatorOrg();
+        bytes32 current = inspectorateAuthority[orgId];
+        if (current != bytes32(0) && current != authority) {
+            revert InspectionLib.InspectionRegistry__NotYourInspectorate(orgId, current);
+        }
         inspectorateOf[orgId] = kind;
+        inspectorateAuthority[orgId] = kind == InspectionLib.InspectorateKind.None ? bytes32(0) : authority;
         emit InspectionLib.InspectorateSet(orgId, kind, msg.sender);
     }
 
     /**
-     * @notice Enrols a vetted inspector on the roster, or redeploys one, to districts and/or the national pool.
-     * @dev Only a regulator of the institution that licenses inspectors. The inspector must hold the INSPECTOR role
-     * and belong to an approved inspectorate body. Replaces any previous deployment; the inspector starts available.
+     * @notice Enrols a vetted inspector on the caller's institution's roster, or redeploys one, to districts and/or
+     * the national pool. The inspector is then drawn for inspections of that institution's licensees.
+     * @dev Any authorised regulator, for its own institution. The inspector must be allowed to inspect
+     * (`INSPECT_LOT`) and belong to an inspectorate body approved by the same institution; an inspector on another
+     * institution's roster cannot be taken over. Replaces any previous deployment; the inspector starts available.
      * @param inspector The inspector's account.
      * @param coverage District keys ({InspectionLib-districtKey}) and/or {InspectionLib.NATIONAL}.
      * @custom:emits InspectorDeployed
      */
     function deployInspector(address inspector, bytes32[] calldata coverage) external {
-        _onlyInspectorAuthority();
         if (coverage.length == 0 || coverage.length > MAX_COVERAGE) {
             revert InspectionLib.InspectionRegistry__InvalidCoverage();
         }
+        bytes32 authority = _regulatorOrg();
+        InspectionLib.Inspector storage ins = _inspectors[inspector];
+        if (ins.enrolled && ins.authority != authority) {
+            revert InspectionLib.InspectionRegistry__NotYourInspector(inspector, ins.authority);
+        }
         bytes32 org = registry.participant(inspector).orgId;
         if (
-            !registry.isActive(inspector, Roles.INSPECTOR) || inspectorateOf[org] == InspectionLib.InspectorateKind.None
+            !registry.isAuthorized(inspector, Actions.INSPECT_LOT)
+                || inspectorateOf[org] == InspectionLib.InspectorateKind.None || inspectorateAuthority[org] != authority
         ) {
             revert InspectionLib.InspectionRegistry__InvalidInspector(inspector);
         }
 
-        _withdrawCoverage(inspector);
+        _withdrawCoverage(inspector, ins.authority);
         for (uint256 i; i < coverage.length; ++i) {
             if (coverage[i] == bytes32(0)) revert InspectionLib.InspectionRegistry__InvalidCoverage();
             // slither-disable-next-line unused-return (re-adding an existing key is a no-op)
-            _pools[coverage[i]].add(inspector);
+            _pools[InspectionLib.poolKey(authority, coverage[i])].add(inspector);
         }
         _coverageOf[inspector] = coverage;
-        InspectionLib.Inspector storage ins = _inspectors[inspector];
         ins.enrolled = true;
         ins.available = true;
         ins.inspectorateOrg = org;
+        ins.authority = authority;
         emit InspectionLib.InspectorDeployed(inspector, org, coverage, msg.sender);
     }
 
     /**
-     * @notice Removes an inspector from the roster. Its current assignments stay until they are reassigned.
-     * @dev Only a regulator of the institution that licenses inspectors.
+     * @notice Removes an inspector from the caller's institution's roster. Its current assignments stay until they
+     * are reassigned.
+     * @dev Only a regulator of the institution that deployed the inspector.
      * @param inspector The inspector.
      * @param reasonHash Hash of the reason.
      * @custom:emits InspectorRemoved
      */
     function removeInspector(address inspector, bytes32 reasonHash) external {
-        _onlyInspectorAuthority();
-        if (!_inspectors[inspector].enrolled) revert InspectionLib.InspectionRegistry__NotEnrolled(inspector);
-        _withdrawCoverage(inspector);
+        bytes32 authority = _regulatorOrg();
+        InspectionLib.Inspector storage ins = _inspectors[inspector];
+        if (!ins.enrolled) revert InspectionLib.InspectionRegistry__NotEnrolled(inspector);
+        if (ins.authority != authority) {
+            revert InspectionLib.InspectionRegistry__NotYourInspector(inspector, ins.authority);
+        }
+        _withdrawCoverage(inspector, authority);
         delete _coverageOf[inspector];
-        _inspectors[inspector].enrolled = false;
-        _inspectors[inspector].available = false;
+        ins.enrolled = false;
+        ins.available = false;
+        ins.authority = bytes32(0);
         emit InspectionLib.InspectorRemoved(inspector, msg.sender, reasonHash);
     }
 
@@ -258,13 +289,13 @@ contract InspectionRegistry is IInspectionRegistry {
     }
 
     /**
-     * @notice Sets the time an assigned inspector has to inspect.
-     * @dev Only a regulator of the institution that licenses inspectors.
+     * @notice Sets the time an assigned inspector has to inspect (the same for every institution's roster).
+     * @dev Only a registry admin.
      * @param window Inspection window, in seconds.
      * @custom:emits InspectionWindowSet
      */
     function setInspectionWindow(uint32 window) external {
-        _onlyInspectorAuthority();
+        if (!registry.isAdmin(msg.sender)) revert InspectionLib.InspectionRegistry__NotRegistryAdmin(msg.sender);
         if (window < MIN_INSPECTION_WINDOW || window > MAX_INSPECTION_WINDOW) {
             revert InspectionLib.InspectionRegistry__InvalidWindow();
         }
@@ -302,10 +333,11 @@ contract InspectionRegistry is IInspectionRegistry {
     }
 
     /**
-     * @notice Requests an inspection of a lot: the platform assigns an independent inspector at random.
-     * @dev The lot's owner or custodian, or a regulator (unannounced inspection). Not while an assignment is open or
-     * a draw is pending. A lot that failed inspection is re-inspected only on a regulator's order. With VRF
-     * configured the assignment is made on fulfilment and this returns zero.
+     * @notice Requests an inspection of a lot: the platform assigns, at random, an independent inspector from the
+     * roster of the institution that licensed the requester.
+     * @dev The lot's owner or custodian, or a regulator (unannounced inspection, drawn from its own institution's
+     * roster). Not while an assignment is open or a draw is pending. A lot that failed inspection is re-inspected
+     * only on a regulator's order. With VRF configured the assignment is made on fulfilment and this returns zero.
      * @param tokenId The lot.
      * @return inspector The assigned inspector (zero while a VRF draw is pending).
      * @custom:emits InspectionAssigned
@@ -333,11 +365,12 @@ contract InspectionRegistry is IInspectionRegistry {
         }
         // A completed round may draw the same inspector again; an expired one may not.
         address excluded = current.completed ? address(0) : current.inspector;
-        inspector = _requestDraw(tokenId, excluded);
+        inspector = _requestDraw(tokenId, excluded, _authorityOf(msg.sender, regulator));
     }
 
     /**
-     * @notice The assigned inspector declines a lot (e.g. a conflict of interest); the lot is reassigned at once.
+     * @notice The assigned inspector declines a lot (e.g. a conflict of interest); the lot is reassigned at once,
+     * from the same institution's roster.
      * @dev Only the inspector holding the open assignment.
      * @param tokenId The lot.
      * @param reasonHash Hash of the reason.
@@ -350,7 +383,7 @@ contract InspectionRegistry is IInspectionRegistry {
             revert InspectionLib.InspectionRegistry__NotAssigned(tokenId, msg.sender);
         }
         emit InspectionLib.InspectionDeclined(tokenId, msg.sender, reasonHash);
-        inspector = _requestDraw(tokenId, msg.sender);
+        inspector = _requestDraw(tokenId, msg.sender, _assignments[tokenId].authority);
     }
 
     /**
@@ -383,7 +416,7 @@ contract InspectionRegistry is IInspectionRegistry {
         delete _drawOf[requestId];
         if (p.requestId != requestId || requestId == 0) return; // superseded by a newer request
         delete _pendingDraws[tokenId];
-        if (_assign(tokenId, randomWords[0], p.excluded, p.requestedBy) == address(0)) {
+        if (_assign(tokenId, randomWords[0], p.excluded, p.requestedBy, p.authority) == address(0)) {
             emit InspectionLib.DrawFailed(tokenId, requestId);
         }
     }
@@ -422,9 +455,12 @@ contract InspectionRegistry is IInspectionRegistry {
      * @inheritdoc IInspectionRegistry
      */
     function coversSite(address inspector, uint256 siteId) external view returns (bool) {
-        if (!_inspectors[inspector].enrolled) return false;
-        if (_pools[InspectionLib.NATIONAL].contains(inspector)) return true;
-        return _pools[InspectionLib.districtKey(sites.getSiteLocation(siteId).district)].contains(inspector);
+        InspectionLib.Inspector storage ins = _inspectors[inspector];
+        if (!ins.enrolled) return false;
+        bytes32 authority = ins.authority;
+        if (_pools[InspectionLib.poolKey(authority, InspectionLib.NATIONAL)].contains(inspector)) return true;
+        bytes32 district = InspectionLib.districtKey(sites.getSiteLocation(siteId).district);
+        return _pools[InspectionLib.poolKey(authority, district)].contains(inspector);
     }
 
     /**
@@ -455,12 +491,22 @@ contract InspectionRegistry is IInspectionRegistry {
     }
 
     /**
-     * @notice Returns the inspectors deployed to a coverage key (district or national).
+     * @notice Returns one institution's inspectors deployed to a coverage key (district or national).
+     * @param authority Licensing institution (organisation id).
      * @param coverage Coverage key.
      * @return Inspector accounts.
      */
-    function inspectorsIn(bytes32 coverage) external view returns (address[] memory) {
-        return _pools[coverage].values();
+    function inspectorsIn(bytes32 authority, bytes32 coverage) external view returns (address[] memory) {
+        return _pools[InspectionLib.poolKey(authority, coverage)].values();
+    }
+
+    /**
+     * @notice The institution whose roster an inspection requested by `account` is drawn from.
+     * @param account Requesting account.
+     * @return authority The licensing institution (organisation id).
+     */
+    function authorityFor(address account) external view returns (bytes32 authority) {
+        authority = _authorityOf(account, registry.isAuthorized(account, Actions.REGULATE));
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -472,9 +518,10 @@ contract InspectionRegistry is IInspectionRegistry {
      * fulfilment), otherwise draws at once with the `block.prevrandao` fallback and reverts if nobody is eligible.
      * @param tokenId The lot.
      * @param excluded Inspector that may not be drawn.
+     * @param authority Licensing institution whose roster the inspector is drawn from.
      * @return inspector The assigned inspector, or zero while a VRF draw is pending.
      */
-    function _requestDraw(uint256 tokenId, address excluded) private returns (address inspector) {
+    function _requestDraw(uint256 tokenId, address excluded, bytes32 authority) private returns (address inspector) {
         InspectionLib.PendingDraw storage pending = _pendingDraws[tokenId];
         if (pending.requestId != 0 && block.timestamp <= pending.requestedAt + DRAW_TIMEOUT) {
             revert InspectionLib.InspectionRegistry__DrawPending(tokenId);
@@ -484,7 +531,7 @@ contract InspectionRegistry is IInspectionRegistry {
             // slither-disable-next-line weak-prng (documented fallback; production uses Chainlink VRF)
             uint256 seed =
                 uint256(keccak256(abi.encode(block.prevrandao, block.timestamp, tokenId, _assignments[tokenId].round)));
-            inspector = _assign(tokenId, seed, excluded, msg.sender);
+            inspector = _assign(tokenId, seed, excluded, msg.sender, authority);
             if (inspector == address(0)) revert InspectionLib.InspectionRegistry__NoInspectorAvailable(tokenId);
             return inspector;
         }
@@ -503,35 +550,46 @@ contract InspectionRegistry is IInspectionRegistry {
                 })
             );
         _pendingDraws[tokenId] = InspectionLib.PendingDraw({
-            requestId: requestId, requestedBy: msg.sender, requestedAt: uint64(block.timestamp), excluded: excluded
+            requestId: requestId,
+            requestedBy: msg.sender,
+            requestedAt: uint64(block.timestamp),
+            excluded: excluded,
+            authority: authority
         });
         _drawOf[requestId] = tokenId;
         emit InspectionLib.DrawRequested(tokenId, requestId, msg.sender);
     }
 
     /**
-     * @dev Draws an eligible inspector (district pool first, then national), excluding `excluded`, and records the
-     * assignment, moving the checkpoint right in {SupplyChain} from the previous inspector to the new one. Owner
-     * and custodian are read at draw time, so a VRF fulfilment uses the lot's current parties.
+     * @dev Draws an eligible inspector from `authority`'s roster (district pool first, then national), excluding
+     * `excluded` and the requester, and records the assignment, moving the checkpoint right in {SupplyChain} from
+     * the previous inspector to the new one. Owner and custodian are read at draw time, so a VRF fulfilment uses the
+     * lot's current parties.
      * @param tokenId The lot.
      * @param seed Randomness.
      * @param excluded Inspector that may not be drawn.
      * @param requestedBy Account that requested the inspection.
+     * @param authority Licensing institution whose roster the inspector is drawn from.
      * @return inspector The assigned inspector, or zero if nobody is eligible (nothing changes then).
      */
-    function _assign(uint256 tokenId, uint256 seed, address excluded, address requestedBy)
+    function _assign(uint256 tokenId, uint256 seed, address excluded, address requestedBy, bytes32 authority)
         private
         returns (address inspector)
     {
-        bytes32 ownerOrg = registry.participant(passport.ownerOf(tokenId)).orgId;
-        bytes32 custodianOrg = registry.participant(passport.custodianOf(tokenId)).orgId;
+        InspectionLib.DrawParties memory parties = InspectionLib.DrawParties({
+            authority: authority,
+            excluded: excluded,
+            requester: requestedBy,
+            ownerOrg: registry.participant(passport.ownerOf(tokenId)).orgId,
+            custodianOrg: registry.participant(passport.custodianOf(tokenId)).orgId
+        });
         uint256 siteId = passport.siteOf(tokenId);
         bytes32 coverage =
             siteId == 0 ? InspectionLib.NATIONAL : InspectionLib.districtKey(sites.getSiteLocation(siteId).district);
-        inspector = _draw(coverage, seed, excluded, ownerOrg, custodianOrg);
+        inspector = _draw(coverage, seed, parties);
         if (inspector == address(0) && coverage != InspectionLib.NATIONAL) {
             coverage = InspectionLib.NATIONAL;
-            inspector = _draw(coverage, seed, excluded, ownerOrg, custodianOrg);
+            inspector = _draw(coverage, seed, parties);
         }
         if (inspector == address(0)) return address(0);
 
@@ -548,6 +606,7 @@ contract InspectionRegistry is IInspectionRegistry {
         a.coverage = coverage;
         a.completed = false;
         a.closed = false;
+        a.authority = authority;
         emit InspectionLib.InspectionAssigned(tokenId, inspector, requestedBy, coverage, dueBy, round);
 
         supplyChain.assignInspector(tokenId, inspector);
@@ -568,14 +627,15 @@ contract InspectionRegistry is IInspectionRegistry {
     }
 
     /**
-     * @dev Removes an inspector from every pool it is deployed to.
+     * @dev Removes an inspector from every pool of `authority`'s roster it is deployed to.
      * @param inspector The inspector.
+     * @param authority The institution whose roster it is on (zero if never deployed: nothing to remove).
      */
-    function _withdrawCoverage(address inspector) private {
+    function _withdrawCoverage(address inspector, bytes32 authority) private {
         bytes32[] storage coverage = _coverageOf[inspector];
         for (uint256 i; i < coverage.length; ++i) {
             // slither-disable-next-line unused-return (removing an absent key is a no-op)
-            _pools[coverage[i]].remove(inspector);
+            _pools[InspectionLib.poolKey(authority, coverage[i])].remove(inspector);
         }
     }
 
@@ -584,33 +644,30 @@ contract InspectionRegistry is IInspectionRegistry {
     //////////////////////////////////////////////////////////////*/
 
     /**
-     * @dev Draws an eligible inspector from a pool, uniformly at random among the eligible ones: on the roster,
-     * available, authorised to inspect, not `excluded`, and outside both the owner's and the custodian's
-     * organisation.
-     * @param coverage Pool key.
+     * @dev Draws an eligible inspector from one institution's pool, uniformly at random among the eligible ones: on
+     * the roster, available, authorised to inspect, still with an inspectorate approved by that institution, neither
+     * `excluded` nor the requester, and outside both the owner's and the custodian's organisation.
+     * @param coverage District key or national.
      * @param seed Randomness seed.
-     * @param excluded Inspector that may not be drawn (the previous one).
-     * @param ownerOrg Owner's organisation.
-     * @param custodianOrg Custodian's organisation.
+     * @param p The institution and the parties the inspector must be independent of.
      * @return The drawn inspector, or zero if none is eligible.
      */
-    function _draw(bytes32 coverage, uint256 seed, address excluded, bytes32 ownerOrg, bytes32 custodianOrg)
-        private
-        view
-        returns (address)
-    {
-        EnumerableSet.AddressSet storage pool = _pools[coverage];
+    function _draw(bytes32 coverage, uint256 seed, InspectionLib.DrawParties memory p) private view returns (address) {
+        EnumerableSet.AddressSet storage pool = _pools[InspectionLib.poolKey(p.authority, coverage)];
         uint256 n = pool.length();
         if (n > MAX_POOL_SCAN) n = MAX_POOL_SCAN;
         address[] memory eligible = new address[](n);
         uint256 count;
         for (uint256 i; i < n; ++i) {
             address candidate = pool.at(i);
-            if (candidate == excluded || !_inspectors[candidate].available) continue;
+            if (candidate == p.excluded || candidate == p.requester || !_inspectors[candidate].available) continue;
             bytes32 org = registry.participant(candidate).orgId;
-            if (org == ownerOrg || org == custodianOrg) continue;
+            if (org == p.ownerOrg || org == p.custodianOrg) continue;
             if (!registry.isAuthorized(candidate, Actions.INSPECT_LOT)) continue;
-            if (inspectorateOf[org] == InspectionLib.InspectorateKind.None) continue;
+            if (inspectorateOf[org] == InspectionLib.InspectorateKind.None || inspectorateAuthority[org] != p.authority)
+            {
+                continue;
+            }
             eligible[count++] = candidate;
         }
         // slither-disable-next-line weak-prng (the seed is VRF output when configured)
@@ -618,13 +675,35 @@ contract InspectionRegistry is IInspectionRegistry {
     }
 
     /**
-     * @dev Reverts unless the caller is an authorised regulator of the institution that licenses inspectors.
+     * @dev The caller's institution; reverts unless the caller is an authorised regulator.
+     * @return authority The caller's organisation id.
      */
-    function _onlyInspectorAuthority() private view {
-        bytes32 authority = registry.roleAuthority(Roles.INSPECTOR);
-        if (
-            authority == bytes32(0) || !registry.isAuthorized(msg.sender, Actions.REGULATE)
-                || registry.participant(msg.sender).orgId != authority
-        ) revert InspectionLib.InspectionRegistry__NotInspectorAuthority(msg.sender);
+    function _regulatorOrg() private view returns (bytes32 authority) {
+        if (!registry.isAuthorized(msg.sender, Actions.REGULATE)) {
+            revert InspectionLib.InspectionRegistry__NotRegulator(msg.sender);
+        }
+        authority = registry.participant(msg.sender).orgId;
+    }
+
+    /**
+     * @dev The institution whose roster serves `account`: its own institution for a regulator, otherwise the
+     * institution that licensed the first licensed role it holds (miners, refineries, processors, buyers, warehouses,
+     * customs, transporters), otherwise the default inspector authority. Reverts if none is set.
+     * @param account Requesting account.
+     * @param regulator Whether `account` is an authorised regulator.
+     * @return authority The licensing institution.
+     */
+    function _authorityOf(address account, bool regulator) private view returns (bytes32 authority) {
+        if (regulator) return registry.participant(account).orgId;
+        bytes32[7] memory licensed = [
+            Roles.MINER, Roles.REFINERY, Roles.PROCESSOR, Roles.BUYER, Roles.WAREHOUSE, Roles.CUSTOMS, Roles.TRANSPORTER
+        ];
+        for (uint256 i; i < licensed.length; ++i) {
+            if (!registry.isActive(account, licensed[i])) continue;
+            authority = registry.roleAuthority(licensed[i]);
+            if (authority != bytes32(0)) return authority;
+        }
+        authority = registry.roleAuthority(Roles.INSPECTOR);
+        if (authority == bytes32(0)) revert InspectionLib.InspectionRegistry__NoLicensingAuthority(account);
     }
 }

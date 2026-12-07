@@ -5,7 +5,7 @@
 // the selected site (click a pin to select it and fly to it).
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 // MapLibre needs `window`, so it only loads in the browser.
 const RwandaMapLibre = dynamic(() => import("./RwandaMapLibre"), {
@@ -23,45 +23,17 @@ export type MapSite = {
   value?: number;
 };
 
-/** Known MineNet sample sites, at their real coordinates. */
-export const sampleSites: MapSite[] = [
-  { name: "Kigali Site", district: "Gasabo", lat: -1.89, lng: 30.11, status: "active", value: 72 },
-  { name: "Ruhango Site", district: "Ruhango", lat: -2.23, lng: 29.78, status: "active", value: 31 },
-  { name: "Nyabihu Site", district: "Nyabihu", lat: -1.65, lng: 29.51, status: "active", value: 28 },
-  { name: "Musanze Site", district: "Musanze", lat: -1.5, lng: 29.63, status: "active", value: 26 },
-  { name: "Rubavu Site", district: "Rubavu", lat: -1.68, lng: 29.36, status: "inactive", value: 9 },
-  { name: "Gatumba Mine", district: "Ngororero", lat: -1.86, lng: 29.6, status: "active", value: 22 },
-  { name: "Rusizi Site", district: "Rusizi", lat: -2.48, lng: 28.93, status: "active", value: 14 },
-  { name: "Kamonyi Site", district: "Kamonyi", lat: -2.0, lng: 29.9, status: "active", value: 18 },
-  { name: "Rulindo Site", district: "Rulindo", lat: -1.75, lng: 30.0, status: "active", value: 16 },
-  { name: "Nyamasheke Site", district: "Nyamasheke", lat: -2.32, lng: 29.13, status: "inactive", value: 6 },
-];
-
 /**
- * Simulated live feed: active sites' values tick up every few seconds.
- * The ticks are kept separately and added on top of the `sites` prop, so the
- * map always reflects the current site list (e.g. a newly registered site).
+ * Site values as given. `live` is kept so a real feed can be plugged in later;
+ * the map never invents activity.
  */
-function useLiveSites(sites: MapSite[], live: boolean) {
-  const [extra, setExtra] = useState<Record<string, number>>({});
-  const names = sites.filter((s) => s.status === "active").map((s) => s.name).join("|");
-  useEffect(() => {
-    if (!live || !names) return;
-    const active = names.split("|");
-    const id = setInterval(() => {
-      setExtra((prev) => {
-        const next = { ...prev };
-        for (const n of active) if (Math.random() < 0.4) next[n] = (next[n] ?? 0) + 1;
-        return next;
-      });
-    }, 4000);
-    return () => clearInterval(id);
-  }, [live, names]);
-  return useMemo(() => sites.map((s) => ({ ...s, value: (s.value ?? 0) + (extra[s.name] ?? 0) })), [sites, extra]);
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- reserved for a real feed
+function useLiveSites(sites: MapSite[], _live: boolean) {
+  return sites;
 }
 
 export function RwandaMap({
-  sites = sampleSites,
+  sites = [],
   valueLabel = "Lots",
   height = 320,
   shade = true,

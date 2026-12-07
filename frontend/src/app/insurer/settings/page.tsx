@@ -4,7 +4,6 @@ import { toast } from "@/components/ui";
 import { confirmAction } from "@/components/ui/Confirm";
 import { SETTINGS_INPUT, SettingsCard, SettingsField, SettingsView } from "@/components/SettingsView";
 import { useInsurer } from "@/components/insurer/common";
-import { demoAddress } from "@/lib/demoAddress";
 import type { Policy } from "@/lib/data";
 import { update } from "@/lib/store";
 
@@ -23,7 +22,7 @@ export default function InsurerSettingsPage() {
       key={me.id}
       storageKey={`minenet.insurer.settings.${me.id}`}
       subtitle="Your registered profile, premium rates, payouts, clients and how MineNet reaches you."
-      identity={{ name: me.name, role: "Insurer", address: demoAddress(me.id), registeredOn: "Feb 18, 2026", credential: `${me.regulator} licence ${me.licence}` }}
+      identity={{ name: me.name, role: "Insurer", address: "", registeredOn: "", credential: `${me.regulator} licence ${me.licence}` }}
       profileHint="Name and licence come from your BNR validation; only the office location can change here."
       profileFields={[
         { key: "name", label: "Business" },

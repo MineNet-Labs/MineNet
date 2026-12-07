@@ -6,10 +6,11 @@ import { coinbaseWallet, injectedWallet, metaMaskWallet, rainbowWallet, walletCo
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { WagmiProvider, createConfig, http, useAccount } from "wagmi";
-import { base, baseSepolia } from "wagmi/chains";
+import { baseSepolia } from "wagmi/chains";
 import { setWallet } from "@/lib/wallet";
 
-// MineNet's contracts deploy to Base. Mobile wallets connect through
+// MineNet's contracts are deployed on Base Sepolia (deployments/base-sepolia.json).
+// Mobile wallets connect through
 // WalletConnect, which needs a project id from cloud.reown.com in
 // NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID. Without one, only wallets that need
 // no relay are offered (browser extensions and Coinbase Wallet), so nothing
@@ -29,8 +30,8 @@ const connectors = connectorsForWallets(
 
 const config = createConfig({
   connectors,
-  chains: [base, baseSepolia],
-  transports: { [base.id]: http(), [baseSepolia.id]: http() },
+  chains: [baseSepolia],
+  transports: { [baseSepolia.id]: http() },
   ssr: true,
 });
 
@@ -77,7 +78,7 @@ export function Web3Providers({ children }: { children: React.ReactNode }) {
   return (
     <WagmiProvider config={config}>
       <QueryClientProvider client={client}>
-        <RainbowKitProvider theme={theme} modalSize="wide" initialChain={base} appInfo={{ appName, disclaimer: Disclaimer, learnMoreUrl: "https://ethereum.org/en/wallets/" }}>
+        <RainbowKitProvider theme={theme} modalSize="wide" initialChain={baseSepolia} appInfo={{ appName, disclaimer: Disclaimer, learnMoreUrl: "https://ethereum.org/en/wallets/" }}>
           <WalletSync />
           {children}
         </RainbowKitProvider>

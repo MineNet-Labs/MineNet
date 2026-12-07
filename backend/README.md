@@ -1,8 +1,8 @@
 # MineNet Backend
 
-Off-chain REST API, encrypted document store, and PostgreSQL data layer for **MineNet** (Decentralized Mineral Supply Chain & Marketplace on Base L2).
+Off-chain REST API, IPFS document store, Base L2 integration layer and PostgreSQL data layer for **MineNet** (Decentralized Mineral Supply Chain & Marketplace on Base L2).
 
-> **Architecture boundary:** Only cryptographic hashes and opaque IDs go on-chain. All application records, encrypted files, workflows, and portal APIs live here in `backend/api`.
+> **Architecture boundary:** Only cryptographic hashes and opaque IDs go on-chain. Files live on **IPFS** (encrypted when private) and every on-chain `bytes32 …Hash` is an **evidence anchor**: the sha256 of a manifest pinned to IPFS, i.e. its CID. The API prepares transactions for the user's wallet but never signs, and it indexes contract events back into Postgres. Full design and the endpoint ↔ ABI alignment report: [`WEB3_IPFS.md`](WEB3_IPFS.md).
 
 ---
 
@@ -10,8 +10,9 @@ Off-chain REST API, encrypted document store, and PostgreSQL data layer for **Mi
 - **Framework:** NestJS v12 (TypeScript, ESM / `nodenext`)
 - **Database & ORM:** PostgreSQL + Prisma 7 (`@prisma/adapter-pg`)
 - **Validation & Docs:** `class-validator`, `class-transformer`, Swagger / OpenAPI (`/docs`, `/docs-json`)
-- **Security:** `helmet`, `@nestjs/throttler` (120 req/min), AES-256-GCM document encryption, global `PrismaExceptionFilter`, JWT + Multi-Role RBAC (`@Roles()`, `@Public()`)
-- **Web3 Helpers:** `viem` (`keccak256` file hashing + EIP-191 wallet signature verification)
+- **Security:** `helmet`, `@nestjs/throttler` (120 req/min), AES-256-GCM envelope encryption (per-file key wrapped by a KEK), global `PrismaExceptionFilter`, JWT + Multi-Role RBAC (`@Roles()`, `@Public()`)
+- **Web3:** `viem`: ABI encoding / simulation / custom-error decoding against `deployments/`, event indexer, EIP-191 wallet sign-in
+- **Storage:** IPFS via `local` (dev), Kubo HTTP RPC (self-hosted / Infura / Filebase) or Pinata; raw-block CIDv1 manifests anchor on-chain
 - **Testing & CI:** Vitest + Supertest (unit + live Postgres E2E tests), multi-stage `Dockerfile`, `.github/workflows/backend.yml`
 
 ---
@@ -67,15 +68,32 @@ Base prefix: `/api/v1` | Interactive Swagger UI: `http://localhost:4000/docs`
 | `PATCH` | `/api/v1/transfers/:id/confirm-receiver` | Confirm handover (updates custodian + appends passport event) |
 | `PATCH` | `/api/v1/transfers/:id/complete` / `cancel` | Complete delivery or cancel transfer |
 
-### 5. Encrypted Document Store (`documents`)
+### 5. IPFS Document Store & Evidence Anchors (`documents`)
 | Method | Endpoint | Description |
 |---|---|---|
-| `POST` | `/api/v1/documents/upload` | `multipart/form-data` upload; **AES-256-GCM** encrypted at rest; returns `sha256Hash` & `keccak256Hash`; appends `DOCUMENT_ADDED` event if `lotId` set |
+| `POST` | `/api/v1/documents/upload` | `multipart/form-data`; pinned to **IPFS**, encrypted unless `visibility=PUBLIC`; returns `cid`, `sha256Hash`, `keccak256Hash`. With `lotId`: `LOT_DOCUMENT` evidence + `DOCUMENT_ADDED` event + the `anchorDocument` call to sign |
 | `GET` | `/api/v1/documents` | List documents (`?organizationId=&lotId=&docType=&search=&page=&limit=`) |
-| `GET` | `/api/v1/documents/:id` | Get metadata & cryptographic hashes |
-| `GET` | `/api/v1/documents/:id/download` | Decrypt and stream original file |
-| `POST` | `/api/v1/documents/:id/verify` | Verify a `sha256Hash` or `keccak256Hash` against stored record |
-| `DELETE` | `/api/v1/documents/:id` | Remove metadata and encrypted blob |
+| `GET` | `/api/v1/documents/:id` | Metadata, CID, gateway URL & hashes (never the key) |
+| `GET` | `/api/v1/documents/:id/download` | Fetch from IPFS, verify, decrypt and stream |
+| `POST` | `/api/v1/documents/:id/pin` | Move a pre-IPFS (local disk) document onto IPFS |
+| `POST` | `/api/v1/documents/:id/verify` | Verify a `sha256Hash`, `keccak256Hash` or `cid` |
+| `DELETE` | `/api/v1/documents/:id` | Refused for anchored evidence; private files are crypto-shredded |
+| `POST` / `GET` / `GET :id` | `/api/v1/evidence` | Bundle documents and/or data into a manifest on IPFS → `anchorHash` (bytes32 for `docsHash`, `reportHash`, `termsHash`…) |
+| `GET` | `/api/v1/evidence/resolve/:bytes32\|cid` | **Public verifier**: chain hash → manifest on IPFS → hash check → on-chain status (`@Public`) |
+| `POST` | `/api/v1/evidence/:ref/confirm` | Confirm the wallet's tx carried the anchor |
+| `GET` | `/api/v1/evidence/:ref/files/:i` | Fetch, verify and decrypt a file of the bundle |
+
+### 5b. Base L2 Chain Layer (`web3`)
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/v1/chain/config`, `/abi/:contract`, `/functions/:contract`, `/ids` | Addresses, ABIs, signatures, bytes32 id helpers (`@Public`) |
+| `GET` | `/api/v1/chain/alignment` | Backend endpoint → contract function map, checked live against the ABIs (`@Public`) |
+| `POST` | `/api/v1/chain/tx/prepare` | ABI-encode a write for the user's wallet; with `from`, simulate and decode custom errors |
+| `POST` | `/api/v1/chain/read` | Call any view function (`@Public`) |
+| `POST` | `/api/v1/chain/tx/record`, `GET /tx/:hash` | Decode a mined tx; record syncs tokenIds, site ids, evidence anchors & passport events |
+| `POST` | `/api/v1/chain/lots/:id/prepare-register` | Evidence bundle + `registerLot` calldata built from the DB in on-chain units |
+| `GET` | `/api/v1/chain/lots/:id/passport` | On-chain passport vs database with each `dataHash` resolved to IPFS evidence (`@Public`) |
+| `GET` / `POST` | `/api/v1/chain/events`, `/indexer`, `/indexer/run` | Indexed events & indexer cursor (`CHAIN_INDEXER_ENABLED=true` to poll) |
 
 ### 6. Marketplace, Offers & Escrow (`trade`)
 | Method | Endpoint | Description |
@@ -181,7 +199,12 @@ All paginated list endpoints accept optional `?page=1&limit=6` (and `?search=` w
    - Swagger UI: `http://localhost:4000/docs`
    - Prisma Studio: `npx prisma studio`
 
-4. Run build & tests:
+4. After a contract redeploy, sync the ABIs the API ships with:
+   ```powershell
+   npm run chain:sync
+   ```
+
+5. Run build & tests:
    ```powershell
    npm run build
    npm test

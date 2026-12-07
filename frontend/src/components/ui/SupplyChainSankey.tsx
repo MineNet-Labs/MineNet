@@ -12,42 +12,10 @@ import {
   type SankeyNode,
 } from "d3-sankey";
 
-type NodeDatum = { id: string; title: string; color: string };
-type LinkDatum = { source: string; target: string; value: number };
+export type NodeDatum = { id: string; title: string; color: string };
+export type LinkDatum = { source: string; target: string; value: number };
 type N = SankeyNode<NodeDatum, LinkDatum>;
 type L = SankeyLink<NodeDatum, LinkDatum>;
-
-const GREEN = "#1F5B3A";
-const ORANGE = "#E8792B";
-
-/** Tonnes moving through the lot lifecycle (mirrors the whitepaper). */
-const nodes: NodeDatum[] = [
-  { id: "kigali", title: "Kigali Gold Mine", color: GREEN },
-  { id: "musanze", title: "Musanze Mine", color: GREEN },
-  { id: "nyabihu", title: "Nyabihu Mine", color: GREEN },
-  { id: "ruhango", title: "Ruhango Mine", color: GREEN },
-  { id: "inspected", title: "Inspected Lots", color: "#4F8A66" },
-  { id: "rejected", title: "Rejected", color: "#DC2626" },
-  { id: "warehouse", title: "Warehouse", color: "#904E22" },
-  { id: "processor", title: "Processor", color: "#B5551A" },
-  { id: "refinery", title: "Refinery", color: ORANGE },
-  { id: "export", title: "Export Buyers", color: "#D0630B" },
-  { id: "local", title: "Local Traders", color: "#C9A27A" },
-];
-
-const links: LinkDatum[] = [
-  { source: "kigali", target: "inspected", value: 7.2 },
-  { source: "musanze", target: "inspected", value: 5.1 },
-  { source: "nyabihu", target: "inspected", value: 4.6 },
-  { source: "ruhango", target: "inspected", value: 3.9 },
-  { source: "nyabihu", target: "rejected", value: 0.6 },
-  { source: "inspected", target: "warehouse", value: 8.4 },
-  { source: "inspected", target: "processor", value: 12.4 },
-  { source: "warehouse", target: "processor", value: 8.4 },
-  { source: "processor", target: "refinery", value: 19.1 },
-  { source: "refinery", target: "export", value: 13.2 },
-  { source: "refinery", target: "local", value: 5.9 },
-];
 
 /** Is this link part of the hovered node's flow (upstream or downstream)? */
 function connected(link: L, hovered: string | null) {
@@ -57,7 +25,9 @@ function connected(link: L, hovered: string | null) {
   return s === hovered || t === hovered;
 }
 
-export function SupplyChainSankey({ height = 340 }: { height?: number }) {
+/** Tonnes moving between stages, from the recorded lots. Links with no weight are dropped. */
+export function SupplyChainSankey({ nodes, links: all, height = 340 }: { nodes: NodeDatum[]; links: LinkDatum[]; height?: number }) {
+  const key = JSON.stringify([nodes, all]);
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [hovered, setHovered] = useState<string | null>(null);
@@ -71,7 +41,10 @@ export function SupplyChainSankey({ height = 340 }: { height?: number }) {
   }, []);
 
   const graph = useMemo(() => {
-    if (!width) return null;
+    const [ns, ls] = JSON.parse(key) as [NodeDatum[], LinkDatum[]];
+    const links = ls.filter((l) => l.value > 0);
+    if (!width || !links.length) return null;
+    const used = new Set(links.flatMap((l) => [l.source, l.target]));
     const layout = sankey<NodeDatum, LinkDatum>()
       .nodeId((d) => d.id)
       // Place each stage by its step in the chain, so "Rejected" sits right
@@ -84,8 +57,9 @@ export function SupplyChainSankey({ height = 340 }: { height?: number }) {
         [width - 1, height - 8],
       ]);
     // d3 mutates its input, so give it fresh copies each time.
-    return layout({ nodes: nodes.map((n) => ({ ...n })), links: links.map((l) => ({ ...l })) });
-  }, [width, height]);
+    return layout({ nodes: ns.filter((n) => used.has(n.id)), links });
+  }, [width, height, key]);
+  const hasFlow = all.some((l) => l.value > 0);
 
   const path = sankeyLinkHorizontal();
 
@@ -179,7 +153,7 @@ export function SupplyChainSankey({ height = 340 }: { height?: number }) {
         </div>
       )}
 
-      {!graph && <div className="h-full animate-pulse rounded-xl bg-gray-50" />}
+      {!graph && (hasFlow ? <div className="h-full animate-pulse rounded-xl bg-gray-50" /> : <div className="grid h-full place-items-center rounded-xl bg-page text-sm text-ink/55">No lots recorded yet.</div>)}
     </div>
   );
 }

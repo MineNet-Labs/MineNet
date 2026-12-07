@@ -1,0 +1,820 @@
+[
+  {
+    "inputs": [
+      {
+        "internalType": "contract IMineNetRegistry",
+        "name": "registry_",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "constructor"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "engagementId", "type": "uint256" }
+    ],
+    "name": "AuditRegistry__ConsentRequired",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "engagementId", "type": "uint256" }
+    ],
+    "name": "AuditRegistry__EngagementOpen",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "AuditRegistry__InvalidAccreditation",
+    "type": "error"
+  },
+  { "inputs": [], "name": "AuditRegistry__InvalidScheme", "type": "error" },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "engagementId", "type": "uint256" },
+      {
+        "internalType": "enum AuditLib.EngagementStatus",
+        "name": "status",
+        "type": "uint8"
+      }
+    ],
+    "name": "AuditRegistry__InvalidStatus",
+    "type": "error"
+  },
+  { "inputs": [], "name": "AuditRegistry__MissingDocument", "type": "error" },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "auditorOrg", "type": "bytes32" },
+      { "internalType": "bytes32", "name": "scheme", "type": "bytes32" }
+    ],
+    "name": "AuditRegistry__NotAccredited",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "account", "type": "address" },
+      { "internalType": "bytes32", "name": "scheme", "type": "bytes32" }
+    ],
+    "name": "AuditRegistry__NotAccreditor",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "auditorOrg", "type": "bytes32" },
+      { "internalType": "bytes32", "name": "subjectOrg", "type": "bytes32" }
+    ],
+    "name": "AuditRegistry__NotIndependent",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "engagementId", "type": "uint256" },
+      { "internalType": "uint64", "name": "until", "type": "uint64" }
+    ],
+    "name": "AuditRegistry__NotLapsed",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "account", "type": "address" }
+    ],
+    "name": "AuditRegistry__NotRegistryAdmin",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "auditorOrg", "type": "bytes32" },
+      { "internalType": "uint64", "name": "availableAt", "type": "uint64" }
+    ],
+    "name": "AuditRegistry__RotationRequired",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "scheme", "type": "bytes32" }
+    ],
+    "name": "AuditRegistry__SchemeDisabled",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "address", "name": "account", "type": "address" }
+    ],
+    "name": "AuditRegistry__Unauthorized",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "engagementId", "type": "uint256" }
+    ],
+    "name": "AuditRegistry__UnknownEngagement",
+    "type": "error"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "auditorOrg",
+        "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "scheme",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "bool",
+        "name": "suspended",
+        "type": "bool"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "by",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "reasonHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "AccreditationSuspended",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "engagementId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "leadAuditor",
+        "type": "address"
+      }
+    ],
+    "name": "AuditAccepted",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "engagementId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "subjectOrg",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "bool",
+        "name": "passed",
+        "type": "bool"
+      },
+      {
+        "indexed": false,
+        "internalType": "bool",
+        "name": "approved",
+        "type": "bool"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "summaryHash",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint64",
+        "name": "certifiedUntil",
+        "type": "uint64"
+      }
+    ],
+    "name": "AuditCompleted",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "engagementId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "by",
+        "type": "address"
+      }
+    ],
+    "name": "AuditConsented",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "engagementId",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "enum AuditLib.EngagementStatus",
+        "name": "status",
+        "type": "uint8"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "by",
+        "type": "address"
+      }
+    ],
+    "name": "AuditEnded",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "engagementId",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "bool",
+        "name": "passed",
+        "type": "bool"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "reportHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "AuditReported",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "engagementId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "scheme",
+        "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "subjectOrg",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "auditorOrg",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "address",
+        "name": "requestedBy",
+        "type": "address"
+      }
+    ],
+    "name": "AuditRequested",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "auditorOrg",
+        "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "scheme",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint64",
+        "name": "expiresAt",
+        "type": "uint64"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "by",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "docHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "AuditorAccredited",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "auditorOrg",
+        "type": "bytes32"
+      },
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "subjectOrg",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "bool",
+        "name": "conflicted",
+        "type": "bool"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "by",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "reasonHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "ConflictSet",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "scheme",
+        "type": "bytes32"
+      },
+      {
+        "components": [
+          { "internalType": "bool", "name": "enabled", "type": "bool" },
+          { "internalType": "bool", "name": "reviewRequired", "type": "bool" },
+          {
+            "internalType": "uint8",
+            "name": "maxConsecutive",
+            "type": "uint8"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "accreditorOrg",
+            "type": "bytes32"
+          },
+          { "internalType": "uint32", "name": "validity", "type": "uint32" },
+          { "internalType": "uint32", "name": "coolingOff", "type": "uint32" }
+        ],
+        "indexed": false,
+        "internalType": "struct AuditLib.Scheme",
+        "name": "config",
+        "type": "tuple"
+      }
+    ],
+    "name": "SchemeSet",
+    "type": "event"
+  },
+  {
+    "inputs": [],
+    "name": "FIELDWORK_LIMIT",
+    "outputs": [{ "internalType": "uint64", "name": "", "type": "uint64" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "REVIEW_LIMIT",
+    "outputs": [{ "internalType": "uint64", "name": "", "type": "uint64" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "engagementId", "type": "uint256" }
+    ],
+    "name": "acceptAudit",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "auditorOrg", "type": "bytes32" },
+      { "internalType": "bytes32", "name": "scheme", "type": "bytes32" },
+      { "internalType": "uint64", "name": "expiresAt", "type": "uint64" },
+      { "internalType": "bytes32", "name": "docHash", "type": "bytes32" }
+    ],
+    "name": "accredit",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "scheme", "type": "bytes32" }
+    ],
+    "name": "accreditedFirms",
+    "outputs": [
+      { "internalType": "bytes32[]", "name": "firms", "type": "bytes32[]" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "subjectOrg", "type": "bytes32" },
+      { "internalType": "bytes32", "name": "scheme", "type": "bytes32" }
+    ],
+    "name": "certifiedUntil",
+    "outputs": [
+      { "internalType": "uint64", "name": "until", "type": "uint64" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "auditorOrg", "type": "bytes32" },
+      { "internalType": "bytes32", "name": "subjectOrg", "type": "bytes32" }
+    ],
+    "name": "conflicted",
+    "outputs": [{ "internalType": "bool", "name": "", "type": "bool" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "engagementId", "type": "uint256" }
+    ],
+    "name": "consentAudit",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "engagementId", "type": "uint256" }
+    ],
+    "name": "endAudit",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "auditorOrg", "type": "bytes32" },
+      { "internalType": "bytes32", "name": "scheme", "type": "bytes32" }
+    ],
+    "name": "getAccreditation",
+    "outputs": [
+      {
+        "components": [
+          { "internalType": "uint64", "name": "expiresAt", "type": "uint64" },
+          { "internalType": "bool", "name": "suspended", "type": "bool" },
+          {
+            "internalType": "address",
+            "name": "accreditedBy",
+            "type": "address"
+          },
+          { "internalType": "bytes32", "name": "docHash", "type": "bytes32" }
+        ],
+        "internalType": "struct AuditLib.Accreditation",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "engagementId", "type": "uint256" }
+    ],
+    "name": "getEngagement",
+    "outputs": [
+      {
+        "components": [
+          { "internalType": "bytes32", "name": "scheme", "type": "bytes32" },
+          {
+            "internalType": "bytes32",
+            "name": "subjectOrg",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "auditorOrg",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "address",
+            "name": "requestedBy",
+            "type": "address"
+          },
+          {
+            "internalType": "address",
+            "name": "leadAuditor",
+            "type": "address"
+          },
+          {
+            "internalType": "enum AuditLib.EngagementStatus",
+            "name": "status",
+            "type": "uint8"
+          },
+          {
+            "internalType": "bool",
+            "name": "subjectConsented",
+            "type": "bool"
+          },
+          { "internalType": "bool", "name": "passed", "type": "bool" },
+          { "internalType": "bool", "name": "approved", "type": "bool" },
+          { "internalType": "uint64", "name": "requestedAt", "type": "uint64" },
+          { "internalType": "uint64", "name": "completedAt", "type": "uint64" },
+          {
+            "internalType": "uint64",
+            "name": "stageStartedAt",
+            "type": "uint64"
+          },
+          { "internalType": "bytes32", "name": "scopeHash", "type": "bytes32" },
+          {
+            "internalType": "bytes32",
+            "name": "reportHash",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "summaryHash",
+            "type": "bytes32"
+          }
+        ],
+        "internalType": "struct AuditLib.Engagement",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "scheme", "type": "bytes32" }
+    ],
+    "name": "getScheme",
+    "outputs": [
+      {
+        "components": [
+          { "internalType": "bool", "name": "enabled", "type": "bool" },
+          { "internalType": "bool", "name": "reviewRequired", "type": "bool" },
+          {
+            "internalType": "uint8",
+            "name": "maxConsecutive",
+            "type": "uint8"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "accreditorOrg",
+            "type": "bytes32"
+          },
+          { "internalType": "uint32", "name": "validity", "type": "uint32" },
+          { "internalType": "uint32", "name": "coolingOff", "type": "uint32" }
+        ],
+        "internalType": "struct AuditLib.Scheme",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "auditorOrg", "type": "bytes32" },
+      { "internalType": "bytes32", "name": "scheme", "type": "bytes32" }
+    ],
+    "name": "isAccredited",
+    "outputs": [{ "internalType": "bool", "name": "", "type": "bool" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "subjectOrg", "type": "bytes32" },
+      { "internalType": "bytes32", "name": "scheme", "type": "bytes32" }
+    ],
+    "name": "isCertified",
+    "outputs": [{ "internalType": "bool", "name": "", "type": "bool" }],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "engagementId", "type": "uint256" }
+    ],
+    "name": "lapseAudit",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "subjectOrg", "type": "bytes32" },
+      { "internalType": "bytes32", "name": "scheme", "type": "bytes32" }
+    ],
+    "name": "openEngagementOf",
+    "outputs": [
+      { "internalType": "uint256", "name": "engagementId", "type": "uint256" }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "registry",
+    "outputs": [
+      {
+        "internalType": "contract IMineNetRegistry",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "scheme", "type": "bytes32" },
+      { "internalType": "bytes32", "name": "subjectOrg", "type": "bytes32" },
+      { "internalType": "bytes32", "name": "auditorOrg", "type": "bytes32" },
+      { "internalType": "bytes32", "name": "scopeHash", "type": "bytes32" }
+    ],
+    "name": "requestAudit",
+    "outputs": [
+      { "internalType": "uint256", "name": "engagementId", "type": "uint256" }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "engagementId", "type": "uint256" },
+      { "internalType": "bool", "name": "approved", "type": "bool" },
+      { "internalType": "bytes32", "name": "summaryHash", "type": "bytes32" }
+    ],
+    "name": "reviewReport",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "subjectOrg", "type": "bytes32" },
+      { "internalType": "bytes32", "name": "scheme", "type": "bytes32" }
+    ],
+    "name": "rotationOf",
+    "outputs": [
+      {
+        "components": [
+          {
+            "internalType": "bytes32",
+            "name": "lastAuditorOrg",
+            "type": "bytes32"
+          },
+          { "internalType": "uint8", "name": "consecutive", "type": "uint8" },
+          {
+            "internalType": "uint64",
+            "name": "lastCompletedAt",
+            "type": "uint64"
+          }
+        ],
+        "internalType": "struct AuditLib.Rotation",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "auditorOrg", "type": "bytes32" },
+      { "internalType": "bytes32", "name": "scheme", "type": "bytes32" },
+      { "internalType": "bool", "name": "suspended", "type": "bool" },
+      { "internalType": "bytes32", "name": "reasonHash", "type": "bytes32" }
+    ],
+    "name": "setAccreditationSuspended",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "auditorOrg", "type": "bytes32" },
+      { "internalType": "bytes32", "name": "subjectOrg", "type": "bytes32" },
+      { "internalType": "bool", "name": "isConflicted", "type": "bool" },
+      { "internalType": "bytes32", "name": "reasonHash", "type": "bytes32" }
+    ],
+    "name": "setConflict",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "bytes32", "name": "scheme", "type": "bytes32" },
+      {
+        "components": [
+          { "internalType": "bool", "name": "enabled", "type": "bool" },
+          { "internalType": "bool", "name": "reviewRequired", "type": "bool" },
+          {
+            "internalType": "uint8",
+            "name": "maxConsecutive",
+            "type": "uint8"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "accreditorOrg",
+            "type": "bytes32"
+          },
+          { "internalType": "uint32", "name": "validity", "type": "uint32" },
+          { "internalType": "uint32", "name": "coolingOff", "type": "uint32" }
+        ],
+        "internalType": "struct AuditLib.Scheme",
+        "name": "config",
+        "type": "tuple"
+      }
+    ],
+    "name": "setScheme",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "internalType": "uint256", "name": "engagementId", "type": "uint256" },
+      { "internalType": "bool", "name": "passed", "type": "bool" },
+      { "internalType": "bytes32", "name": "reportHash", "type": "bytes32" },
+      { "internalType": "bytes32", "name": "summaryHash", "type": "bytes32" }
+    ],
+    "name": "submitReport",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "totalEngagements",
+    "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }],
+    "stateMutability": "view",
+    "type": "function"
+  }
+]

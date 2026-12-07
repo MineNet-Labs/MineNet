@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Self-contained server bundle (.next/standalone) for the Docker image.
+  output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
   // Photos come from Unsplash's CDN already sized and compressed (w=, q=,

@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { IconAlertCircle, IconBulb, IconCertificate, IconChartBar, IconCheck, IconCircleCheck, IconClock, IconEye, IconFileText, IconFlask, IconPlus, IconScale, IconShieldCheck, IconX, type Icon as TablerIcon } from "@tabler/icons-react";
 import { Card, CardTitle, DateRange, Empty, PageHeader, Pagination, PrimaryButton, RowMenu, StatCard, StatusBadge, toast, usePaged } from "@/components/ui";
-import { AreaChart } from "@/components/ui/charts";
 import { DonutLegend, GREEN, ORANGE, TH } from "@/components/widgets";
 import { CRUMB, CoActivityCard, Pri, verTone } from "@/components/compliance/common";
 import { DecisionModal, SubmitVerificationModal } from "@/components/compliance/forms";
@@ -28,13 +27,13 @@ export default function VerificationPage() {
 
   return (
     <>
-      <PageHeader crumb={CRUMB} title="Verification" subtitle="Validate records, documents and mineral authenticity across the supply chain." actions={<><DateRange label="Jun 29, 2025 – Jul 29, 2025" /><PrimaryButton icon={IconPlus} onClick={() => setModal("new")}>Verify Record</PrimaryButton></>} />
+      <PageHeader crumb={CRUMB} title="Verification" subtitle="Validate records, documents and mineral authenticity across the supply chain." actions={<><DateRange label="Last 30 days" /><PrimaryButton icon={IconPlus} onClick={() => setModal("new")}>Verify Record</PrimaryButton></>} />
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={IconFileText} tone="green" label="Total Verifications" value={all.length} delta="+12%" note="vs last month" spark={[3, 4, 3, 5, 4, 6, 7]} />
-        <StatCard icon={IconAlertCircle} tone="orange" label="Pending Verification" value={n("Pending") + n("In Review")} delta="+8%" note="vs last month" spark={[2, 3, 3, 4, 3, 5, 5]} />
-        <StatCard icon={IconCircleCheck} tone="green" label="Verified This Month" value={n("Approved")} delta="+15%" note="vs last month" spark={[3, 4, 5, 5, 6, 6, 7]} />
-        <StatCard icon={IconClock} tone="gray" label="Avg. Verification Time" value="2.4 hrs" deltaDir="down" delta="-18%" note="vs last month" spark={[5, 4, 4, 3, 3, 2, 2]} />
+        <StatCard icon={IconFileText} tone="green" label="Total Verifications" value={all.length} />
+        <StatCard icon={IconAlertCircle} tone="orange" label="Pending Verification" value={n("Pending") + n("In Review")} />
+        <StatCard icon={IconCircleCheck} tone="green" label="Verified This Month" value={n("Approved")} />
+        <StatCard icon={IconClock} tone="gray" label="Decided" value={decided} />
       </div>
 
       <Split cols="xl:grid-cols-[1fr_400px]">
@@ -103,7 +102,7 @@ export default function VerificationPage() {
               <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-full bg-[#1F5B3A]" />Verified</span>
               <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-full bg-accent" />Pending</span>
             </div>
-            <AreaChart height={180} live={false} xLabels={["Jan", "Feb", "Mar", "Apr", "May", "Jun"]} series={[{ color: GREEN, values: [55, 72, 98, 104, 108, 100 + decided] }, { color: ORANGE, values: [30, 50, 72, 80, 82, 90 + n("Pending")] }]} />
+            <div className="mt-4 grid grid-cols-2 gap-4 text-sm"><div><p className="text-ink/60">Decided</p><p className="font-heading text-2xl font-bold">{decided}</p></div><div><p className="text-ink/60">Pending</p><p className="font-heading text-2xl font-bold">{n("Pending")}</p></div></div>
           </Card>
         </div>
       </Split>

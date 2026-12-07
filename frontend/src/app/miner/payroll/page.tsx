@@ -102,10 +102,10 @@ export default function PayrollPage() {
       />
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard deltaDir="none" icon={IconUsers} tone="green" label="Workers in run" value={run?.lines.length ?? 0} delta="" note={run ? monthLabel(run.month) : ""} spark={[3, 4, 4, 5, 5, 6, 6]} />
-        <StatCard deltaDir="none" icon={IconCash} tone="orange" label="Gross (RWF)" value={fmtNum(t.gross)} delta="" note="before deductions" spark={[3, 4, 3, 5, 4, 6, 6]} />
-        <StatCard deltaDir="none" icon={IconReceipt} tone="violet" label="Net pay (RWF)" value={fmtNum(t.net)} delta="" note="to workers" spark={[3, 4, 3, 5, 4, 6, 6]} />
-        <StatCard deltaDir="none" icon={IconClock} tone="gray" label="Runs waiting" value={payruns.filter((r) => r.status !== "Paid").length} delta="" note="not paid yet" spark={[1, 1, 2, 1, 1, 1, 1]} />
+        <StatCard deltaDir="none" icon={IconUsers} tone="green" label="Workers in run" value={run?.lines.length ?? 0} delta="" note={run ? monthLabel(run.month) : ""} />
+        <StatCard deltaDir="none" icon={IconCash} tone="orange" label="Gross (RWF)" value={fmtNum(t.gross)} delta="" note="before deductions" />
+        <StatCard deltaDir="none" icon={IconReceipt} tone="violet" label="Net pay (RWF)" value={fmtNum(t.net)} delta="" note="to workers" />
+        <StatCard deltaDir="none" icon={IconClock} tone="gray" label="Runs waiting" value={payruns.filter((r) => r.status !== "Paid").length} delta="" note="not paid yet" />
       </div>
 
       <Card className="flex flex-wrap items-center gap-x-8 gap-y-4 p-5">

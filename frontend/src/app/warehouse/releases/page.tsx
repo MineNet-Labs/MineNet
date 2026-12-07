@@ -21,9 +21,9 @@ export default function ReleasesPage() {
     <>
       <PageHeader crumb={CRUMB} title="Releases" subtitle="Requests to take lots out. The system checks ownership, escrow, holds, pledges and fees before anything leaves." />
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-        <StatCard icon={IconTruckLoading} tone="orange" label="Requested" value={pending.length} deltaDir="none" delta="" note="waiting" spark={[1, 2, 2, 3, 2, 3, 3]} />
-        <StatCard icon={IconCircleCheck} tone="green" label="Ready to hand over" value={ready.length} deltaDir="none" delta="" note="all checks pass" spark={[1, 1, 2, 1, 2, 1, 1]} />
-        <StatCard icon={IconLock} tone="gray" label="Blocked" value={pending.length - ready.length} deltaDir="none" delta="" note="see the reason" spark={[1, 2, 1, 2, 2, 2, 2]} />
+        <StatCard icon={IconTruckLoading} tone="orange" label="Requested" value={pending.length} deltaDir="none" delta="" note="waiting" />
+        <StatCard icon={IconCircleCheck} tone="green" label="Ready to hand over" value={ready.length} deltaDir="none" delta="" note="all checks pass" />
+        <StatCard icon={IconLock} tone="gray" label="Blocked" value={pending.length - ready.length} deltaDir="none" delta="" note="see the reason" />
       </div>
       <Card className="pt-5">
         <div className="border-b border-gray-100 px-5"><Tabs items={TABS.map((t) => ({ key: t, label: t }))} value={tab} onChange={(k) => setTab(k as ReleaseStatus)} /></div>

@@ -7,8 +7,7 @@ import { IconCalendarEvent, IconChartBar, IconChevronRight, IconCircleCheck, Ico
 import { CancelButton, Card, CardTitle, DateRange, Empty, Field, FilterSelect, Modal, PageHeader, Pagination, PrimaryButton, RowMenu, StatCard, StatusBadge, SubmitButton, formValues, toast, usePaged } from "@/components/ui";
 import { Select } from "@/components/ui/Select";
 import { withConfirm } from "@/components/ui/Confirm";
-import { GroupedBars } from "@/components/ui/charts";
-import { GREEN, ORANGE, TH } from "@/components/widgets";
+import { TH } from "@/components/widgets";
 import { CRUMB } from "@/components/compliance/common";
 import { REPORTS } from "@/components/supply/reports";
 import { downloadCSV, downloadFile } from "@/lib/csv";
@@ -66,7 +65,7 @@ export default function ComplianceReportsPage() {
 
   return (
     <>
-      <PageHeader crumb={CRUMB} title="Reports" subtitle="Access detailed reports and insights across the mineral supply chain." actions={<><DateRange label="Jun 29, 2025 – Jul 29, 2025" /><PrimaryButton icon={IconPlus} onClick={() => setModal("generate")}>Generate Report</PrimaryButton></>} />
+      <PageHeader crumb={CRUMB} title="Reports" subtitle="Access detailed reports and insights across the mineral supply chain." actions={<><DateRange label="Last 30 days" /><PrimaryButton icon={IconPlus} onClick={() => setModal("generate")}>Generate Report</PrimaryButton></>} />
 
       <div className="flex flex-wrap gap-6 border-b border-gray-200 pl-2">
         {TABS.map((t) => <button key={t} onClick={() => setTab(t)} className={`-mb-px border-b-2 px-1 pb-2 text-[15px] ${tab === t ? "border-accent font-medium text-accent" : "border-transparent text-ink/80 hover:text-ink"}`}>{t}</button>)}
@@ -75,10 +74,10 @@ export default function ComplianceReportsPage() {
       {tab === "Overview" && (
         <>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard icon={IconFileText} tone="green" label="Available Reports" value={REPORTS.length} delta="+2" spark={[3, 4, 3, 5, 4, 6, 7]} />
-            <StatCard icon={IconCalendarEvent} tone="orange" label="Scheduled Reports" value={s.schedules.filter((x) => x.status === "Active").length} delta="+1" spark={[2, 3, 3, 4, 3, 5, 5]} />
-            <StatCard icon={IconDownload} tone="green" label="Total Downloads" value={downloads} delta="+18%" spark={[3, 4, 5, 5, 6, 6, 7]} />
-            <StatCard icon={IconClock} tone="gray" label="Avg. Generation Time" value="2.6 hrs" deltaDir="down" delta="-12%" note="vs last month" spark={[5, 4, 4, 3, 3, 2, 2]} />
+            <StatCard icon={IconFileText} tone="green" label="Available Reports" value={REPORTS.length} />
+            <StatCard icon={IconCalendarEvent} tone="orange" label="Scheduled Reports" value={s.schedules.filter((x) => x.status === "Active").length} />
+            <StatCard icon={IconDownload} tone="green" label="Total Downloads" value={downloads} />
+            <StatCard icon={IconClock} tone="gray" label="Report runs" value={s.reportRuns.length} />
           </div>
 
           <Split cols="xl:grid-cols-[1fr_320px]">
@@ -89,7 +88,7 @@ export default function ComplianceReportsPage() {
                   <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-full bg-[#1F5B3A]" />Downloads</span>
                   <span className="flex items-center gap-1.5"><i className="size-2.5 rounded-full bg-accent" />Report requests</span>
                 </div>
-                <GroupedBars height={130} live={false} labels={["Feb", "Mar", "Apr", "May", "Jun", "Jul"]} names={["Downloads", "Report requests"]} series={[{ color: GREEN, values: [10, 11, 13, 11, 15, downloads % 20 || 12] }, { color: ORANGE, values: [10, 12, 13, 13, 17, s.reportRuns.length + 12] }]} />
+                <div className="mt-4 grid grid-cols-2 gap-4 text-sm"><div><p className="text-ink/60">Downloads</p><p className="font-heading text-2xl font-bold">{downloads}</p></div><div><p className="text-ink/60">Report requests</p><p className="font-heading text-2xl font-bold">{s.reportRuns.length}</p></div></div>
               </Card>
               <Card className="pt-5">
                 <div className="px-5"><CardTitle icon={IconFileText} iconClass="text-accent" action={<button onClick={() => setTab("Report History")} className="text-[15px] text-accent hover:underline">View All →</button>}>Recent Reports</CardTitle></div>

@@ -1,23 +1,23 @@
 "use client";
 
-import { FIRST_RUN, NO_DATA, isNewAccount, type PortalKey } from "@/lib/firstTime";
+import { FIRST_RUN, NO_DATA, type PortalKey } from "@/lib/firstTime";
 import { approvedRole } from "@/lib/wallet";
 import { short } from "@/lib/walletData";
-import { update, useStore } from "@/lib/store";
-import { IconArrowRight, IconCheck, IconLifebuoy, IconPlayerPlay, IconPlugConnected } from "@tabler/icons-react";
+import { useStore } from "@/lib/store";
+import { IconArrowRight, IconCheck, IconLifebuoy, IconPlugConnected } from "@tabler/icons-react";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 
 const useMounted = () => useSyncExternalStore(() => () => {}, () => true, () => false);
 
 /**
- * Wraps a portal dashboard. Shows the first-run empty state for a brand-new
- * wallet (or a portal with no records) and the real dashboard otherwise.
- * Before hydration the dashboard is rendered but hidden, so the demo data never flashes before the empty state.
+ * Wraps a portal dashboard. Shows the first-run empty state while the portal
+ * has no records and the real dashboard otherwise. Before hydration the
+ * dashboard is rendered but hidden, so it never flashes before the empty state.
  */
 export function FirstTimeGate({ portal, children }: { portal: PortalKey; children: React.ReactNode }) {
   const ready = useMounted();
-  const empty = useStore((s) => isNewAccount(s) || (NO_DATA[portal]?.(s) ?? false));
+  const empty = useStore((s) => NO_DATA[portal](s));
   if (!ready) return <div className="invisible" aria-hidden>{children}</div>;
   return empty ? <FirstRun portal={portal} /> : <>{children}</>;
 }
@@ -26,8 +26,6 @@ function FirstRun({ portal }: { portal: PortalKey }) {
   const c = FIRST_RUN[portal];
   const address = useStore((s) => s.walletAddress);
   const org = useStore((s) => approvedRole(s)?.org);
-  const newWallet = useStore((s) => isNewAccount(s));
-  const exploreDemo = () => update((s) => ({ demoOptIn: [...s.demoOptIn, s.walletAddress] }));
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 pb-10 pt-2">
@@ -46,11 +44,6 @@ function FirstRun({ portal }: { portal: PortalKey }) {
             <Link href={c.cta.href} className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-7 py-3 font-medium text-white transition hover:bg-primary-hover">
               {c.cta.label} <IconArrowRight className="size-4" />
             </Link>
-            {newWallet && (
-              <button type="button" onClick={exploreDemo} className="inline-flex items-center justify-center gap-2 rounded-full border border-primary bg-white px-6 py-3 font-medium text-primary transition hover:bg-primary-soft">
-                <IconPlayerPlay className="size-4" /> Explore with sample data
-              </button>
-            )}
           </div>
         </div>
       </section>

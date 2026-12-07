@@ -31,10 +31,10 @@ function InsurerOverview() {
       <PageHeader title={`Hey there, ${me.name}!`} subtitle="Welcome back, here are cover requests to price, policies in force and claims to decide." />
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard deltaDir="none" icon={IconInbox} tone="orange" label="Requests to quote" value={requests.length} delta="" note="waiting" spark={[1, 2, 1, 2, 3, 2, 3]} />
-        <StatCard deltaDir="none" icon={IconUmbrella} tone="green" label="Exposure (USD)" value={fmtNum(exposure)} delta={`${active.length}`} note="active policies" spark={[3, 4, 4, 5, 5, 6, 6]} />
-        <StatCard deltaDir="none" icon={IconCash} tone="violet" label="Premiums written (USD)" value={fmtNum(premiums)} delta="" note="active and past" spark={[2, 3, 3, 4, 4, 5, 5]} />
-        <StatCard deltaDir="none" icon={IconAlertTriangle} tone="gray" label="Loss ratio" value={`${lossRatio}%`} delta={`${claims.filter((c) => c.status === "Filed").length}`} note="open claims" spark={[1, 1, 2, 1, 2, 2, 1]} />
+        <StatCard deltaDir="none" icon={IconInbox} tone="orange" label="Requests to quote" value={requests.length} delta="" note="waiting" />
+        <StatCard deltaDir="none" icon={IconUmbrella} tone="green" label="Exposure (USD)" value={fmtNum(exposure)} delta={`${active.length}`} note="active policies" />
+        <StatCard deltaDir="none" icon={IconCash} tone="violet" label="Premiums written (USD)" value={fmtNum(premiums)} delta="" note="active and past" />
+        <StatCard deltaDir="none" icon={IconAlertTriangle} tone="gray" label="Loss ratio" value={`${lossRatio}%`} delta={`${claims.filter((c) => c.status === "Filed").length}`} note="open claims" />
       </div>
 
       <Split cols="xl:grid-cols-[1fr_380px]">

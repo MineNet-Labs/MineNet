@@ -24,10 +24,10 @@ export default function WorkforceCompliancePage() {
       <PageHeader crumb={CRUMB} title="Workforce & Safety Compliance" subtitle="Mandatory technical staff, statutory protection and live underground headcount, without interfering in the company's day-to-day HR." />
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={IconHelmet} tone="orange" label="Underground now" value={underground} delta="live headcount" deltaDir="none" note="for emergencies" spark={[60, 72, 68, 80, 74, 78, underground]} />
-        <StatCard icon={IconAlertTriangle} tone="violet" label="Sites with staffing gaps" value={gaps} delta="engineer, geologist, HSE, blaster" deltaDir="none" note="" spark={[1, 2, 1, 2, 2, 1, gaps]} />
-        <StatCard icon={IconShieldCheck} tone="green" label="RSSB · insurance" value={`${avg("rssbPct")}% · ${avg("insurancePct")}%`} delta="average coverage" deltaDir="none" note="operating sites" spark={[90, 92, 91, 93, 94, 94, avg("rssbPct")]} />
-        <StatCard icon={IconBabyCarriage} tone="gray" label="Minors found" value={minors} delta={minors ? "zero tolerance" : "zero minors"} deltaDir="none" deltaClass={minors ? "text-danger" : "text-[#1F5B3A]"} note="" spark={[0, 0, 0, 0, 0, 0, minors]} />
+        <StatCard icon={IconHelmet} tone="orange" label="Underground now" value={underground} delta="live headcount" deltaDir="none" note="for emergencies" />
+        <StatCard icon={IconAlertTriangle} tone="violet" label="Sites with staffing gaps" value={gaps} delta="engineer, geologist, HSE, blaster" deltaDir="none" note="" />
+        <StatCard icon={IconShieldCheck} tone="green" label="RSSB · insurance" value={`${avg("rssbPct")}% · ${avg("insurancePct")}%`} delta="average coverage" deltaDir="none" note="operating sites" />
+        <StatCard icon={IconBabyCarriage} tone="gray" label="Minors found" value={minors} delta={minors ? "zero tolerance" : "zero minors"} deltaDir="none" deltaClass={minors ? "text-danger" : "text-[#1F5B3A]"} note="" />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">

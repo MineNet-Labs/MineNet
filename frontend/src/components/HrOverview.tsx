@@ -24,10 +24,10 @@ export function HrOverview() {
     <>
       <PageHeader title={`Hello, ${me.name.split(" ")[0]}`} subtitle="People, attendance, leave and payroll for the whole company." />
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard deltaDir="none" icon={IconUsers} tone="green" label="Active workers" value={active.length} delta={`${workers.length - active.length}`} note="inactive" spark={[3, 4, 4, 5, 5, 6, 6]} />
-        <StatCard deltaDir="none" icon={IconCalendarCheck} tone="orange" label={`Present on ${lastDay}`} value={present} delta="" note={`of ${active.length}`} spark={[5, 6, 6, 7, 6, 7, 7]} />
-        <StatCard deltaDir="none" icon={IconBeach} tone="violet" label="Leave to decide" value={pendingLeave.length} delta="" note="requests" spark={[1, 2, 1, 2, 2, 3, 2]} />
-        <StatCard deltaDir="none" icon={IconQrcode} tone="gray" label="Access setup pending" value={setup.length} delta="" note="workers" spark={[2, 1, 2, 1, 1, 1, 1]} />
+        <StatCard deltaDir="none" icon={IconUsers} tone="green" label="Active workers" value={active.length} delta={`${workers.length - active.length}`} note="inactive" />
+        <StatCard deltaDir="none" icon={IconCalendarCheck} tone="orange" label={`Present on ${lastDay}`} value={present} delta="" note={`of ${active.length}`} />
+        <StatCard deltaDir="none" icon={IconBeach} tone="violet" label="Leave to decide" value={pendingLeave.length} delta="" note="requests" />
+        <StatCard deltaDir="none" icon={IconQrcode} tone="gray" label="Access setup pending" value={setup.length} delta="" note="workers" />
       </div>
       <div className="grid items-start gap-5 xl:grid-cols-3">
         <Card className="p-5">

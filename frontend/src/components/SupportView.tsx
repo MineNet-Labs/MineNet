@@ -5,11 +5,25 @@ import { Select } from "@/components/ui/Select";
 import { IconChevronDown, IconHeadphones, IconMail, IconMessage, IconPhone, IconUser, IconSend } from "@tabler/icons-react";
 import { Card, CardTitle, Field, PageHeader, inputClass, toast } from "@/components/ui";
 import { Split } from "@/components/Split";
+import { useStore } from "@/lib/store";
+import { approvedRole, short } from "@/lib/wallet";
+import type { AppData } from "@/lib/data";
+
+/** The signed-in account, from the connected wallet and its role registration. */
+let lastAccount: { key: string; value: { wallet: string; role?: string; org: string } } | null = null;
+function useShallowAccount(s: AppData) {
+  const r = approvedRole(s);
+  const value = { wallet: s.walletAddress, role: r?.role, org: s.org.name || r?.org || "" };
+  const key = JSON.stringify(value);
+  if (lastAccount?.key !== key) lastAccount = { key, value };
+  return lastAccount.value;
+}
 
 export type Faq = { q: string; a: string };
 
 /** Support page shared by every portal: FAQs plus a message form. */
 export function SupportView({ faqs, subtitle = "Answers to common questions, or reach the MineNet team directly." }: { faqs: Faq[]; subtitle?: string }) {
+  const account = useStore(useShallowAccount);
   const [open, setOpen] = useState<number | null>(0);
   const [sent, setSent] = useState(false);
 
@@ -89,10 +103,9 @@ export function SupportView({ faqs, subtitle = "Answers to common questions, or 
           <Card id="account" className="p-6">
             <CardTitle icon={IconUser}>My account</CardTitle>
             <dl className="mt-4 space-y-3 text-sm">
-              <div className="flex justify-between"><dt className="text-ink/60">Name</dt><dd className="font-medium">Jean Uwimana</dd></div>
-              <div className="flex justify-between"><dt className="text-ink/60">Role</dt><dd className="font-medium">Miner</dd></div>
-              <div className="flex justify-between"><dt className="text-ink/60">Organisation</dt><dd className="font-medium">Kigali Gold Mine</dd></div>
-              <div className="flex justify-between"><dt className="text-ink/60">Mining licence</dt><dd className="font-medium">ML-2025-081</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-ink/60">Wallet</dt><dd className="font-mono font-medium">{account.wallet ? short(account.wallet) : "Not connected"}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-ink/60">Role</dt><dd className="font-medium">{account.role ?? "Not registered"}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-ink/60">Organisation</dt><dd className="font-medium">{account.org || "Not set"}</dd></div>
             </dl>
           </Card>
         </div>

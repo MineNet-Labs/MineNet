@@ -1,0 +1,13 @@
+# Secrets are passed at runtime (docker compose env_file), never baked into the image.
+.env
+.env.*
+!.env.example
+node_modules
+dist
+coverage
+uploads
+*.log
+*.tsbuildinfo
+Dockerfile
+.dockerignore
+.git

@@ -44,11 +44,11 @@ export default function ShipmentsPage() {
       />
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-5">
-        <StatCard icon={IconTruck} tone="green" label="Active Shipments" value={shipments.filter((x) => !["Delivered", "Pending"].includes(x.status)).length} delta="+8%" spark={[3, 4, 3, 5, 4, 6, 7]} />
-        <StatCard icon={IconBox} tone="orange" label="In Transit" value={count("In Transit")} delta="+12%" spark={[2, 3, 3, 4, 3, 5, 6]} />
-        <StatCard icon={IconCircleCheck} tone="green" label="Delivered" value={count("Delivered")} delta="+6%" spark={[3, 4, 5, 5, 6, 6, 7]} />
-        <StatCard icon={IconClock} tone="orange" label="Delayed" value={count("Delayed")} deltaDir="down" delta="-25%" spark={[5, 4, 4, 3, 3, 2, 2]} />
-        <StatCard icon={IconAlertTriangle} tone="green" label="Exceptions" value={count("Discrepancy")} deltaDir="down" delta="-50%" spark={[4, 3, 3, 2, 2, 1, 1]} />
+        <StatCard icon={IconTruck} tone="green" label="Active Shipments" value={shipments.filter((x) => !["Delivered", "Pending"].includes(x.status)).length} />
+        <StatCard icon={IconBox} tone="orange" label="In Transit" value={count("In Transit")} />
+        <StatCard icon={IconCircleCheck} tone="green" label="Delivered" value={count("Delivered")} />
+        <StatCard icon={IconClock} tone="orange" label="Delayed" value={count("Delayed")} />
+        <StatCard icon={IconAlertTriangle} tone="green" label="Exceptions" value={count("Discrepancy")} />
       </div>
 
       <Card className="pt-5">
