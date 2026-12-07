@@ -79,6 +79,9 @@ export function Go({ children, busy, disabled }: { children: React.ReactNode; bu
   );
 }
 
+/** Largest file per upload: the API runs on Vercel Functions, whose request bodies are capped at 4.5 MB. */
+export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
+
 /** Files to pin to IPFS with the action, each tagged with its document type. */
 export type PickedFile = { file: File; docType: string };
 export function FilePicker({ value, onChange, docType, label = "Documents", required }: { value: PickedFile[]; onChange: (f: PickedFile[]) => void; docType: string; label?: string; required?: boolean }) {
@@ -87,7 +90,18 @@ export function FilePicker({ value, onChange, docType, label = "Documents", requ
       <span className="font-medium text-ink/80">{label}{required && " *"}</span>
       <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-gray-300 px-4 py-3 text-ink/70 hover:bg-page">
         <IconPaperclip className="size-4" /> Add files (PDF, images, CSV…)
-        <input type="file" multiple className="hidden" onChange={(e) => (onChange([...value, ...Array.from(e.target.files ?? []).map((file) => ({ file, docType }))]), (e.target.value = ""))} />
+        <input
+          type="file"
+          multiple
+          className="hidden"
+          onChange={(e) => {
+            const picked = Array.from(e.target.files ?? []);
+            const tooBig = picked.filter((f) => f.size > MAX_UPLOAD_BYTES);
+            if (tooBig.length) toast(`${tooBig.map((f) => f.name).join(", ")}: over ${MAX_UPLOAD_BYTES / 1024 / 1024} MB. Compress or split it.`, "error");
+            onChange([...value, ...picked.filter((f) => f.size <= MAX_UPLOAD_BYTES).map((file) => ({ file, docType }))]);
+            e.target.value = "";
+          }}
+        />
       </label>
       {value.map((f, i) => (
         <span key={i} className="flex items-center justify-between rounded-lg bg-page px-3 py-1.5 text-xs">
@@ -95,7 +109,7 @@ export function FilePicker({ value, onChange, docType, label = "Documents", requ
           <button type="button" aria-label="Remove" onClick={() => onChange(value.filter((_, j) => j !== i))}><IconX className="size-4" /></button>
         </span>
       ))}
-      <span className="text-xs text-ink/50">Encrypted, then pinned to IPFS. Only the anchor (a hash) goes on-chain.</span>
+      <span className="text-xs text-ink/50">Up to {MAX_UPLOAD_BYTES / 1024 / 1024} MB per file. Encrypted, then pinned to IPFS. Only the anchor (a hash) goes on-chain.</span>
     </div>
   );
 }
