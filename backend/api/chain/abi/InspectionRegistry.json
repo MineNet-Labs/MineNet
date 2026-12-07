@@ -111,6 +111,25 @@
   },
   {
     "type": "function",
+    "name": "authorityFor",
+    "inputs": [
+      {
+        "name": "account",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "authority",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "completeInspection",
     "inputs": [
       {
@@ -267,6 +286,11 @@
             "name": "closed",
             "type": "bool",
             "internalType": "bool"
+          },
+          {
+            "name": "authority",
+            "type": "bytes32",
+            "internalType": "bytes32"
           }
         ]
       }
@@ -300,14 +324,19 @@
             "internalType": "bool"
           },
           {
+            "name": "activeAssignments",
+            "type": "uint32",
+            "internalType": "uint32"
+          },
+          {
             "name": "inspectorateOrg",
             "type": "bytes32",
             "internalType": "bytes32"
           },
           {
-            "name": "activeAssignments",
-            "type": "uint32",
-            "internalType": "uint32"
+            "name": "authority",
+            "type": "bytes32",
+            "internalType": "bytes32"
           }
         ]
       }
@@ -323,6 +352,25 @@
         "name": "",
         "type": "uint32",
         "internalType": "uint32"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "inspectorateAuthority",
+    "inputs": [
+      {
+        "name": "orgId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "authority",
+        "type": "bytes32",
+        "internalType": "bytes32"
       }
     ],
     "stateMutability": "view"
@@ -350,6 +398,11 @@
     "type": "function",
     "name": "inspectorsIn",
     "inputs": [
+      {
+        "name": "authority",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
       {
         "name": "coverage",
         "type": "bytes32",
@@ -437,6 +490,11 @@
             "name": "excluded",
             "type": "address",
             "internalType": "address"
+          },
+          {
+            "name": "authority",
+            "type": "bytes32",
+            "internalType": "bytes32"
           }
         ]
       }
@@ -1023,6 +1081,11 @@
   },
   {
     "type": "error",
+    "name": "InspectionRegistry__InvalidOrg",
+    "inputs": []
+  },
+  {
+    "type": "error",
     "name": "InspectionRegistry__InvalidVrfConfig",
     "inputs": []
   },
@@ -1039,6 +1102,17 @@
         "name": "tokenId",
         "type": "uint256",
         "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "InspectionRegistry__NoLicensingAuthority",
+    "inputs": [
+      {
+        "name": "account",
+        "type": "address",
+        "internalType": "address"
       }
     ]
   },
@@ -1109,17 +1183,6 @@
   },
   {
     "type": "error",
-    "name": "InspectionRegistry__NotInspectorAuthority",
-    "inputs": [
-      {
-        "name": "account",
-        "type": "address",
-        "internalType": "address"
-      }
-    ]
-  },
-  {
-    "type": "error",
     "name": "InspectionRegistry__NotPassport",
     "inputs": [
       {
@@ -1137,6 +1200,49 @@
         "name": "account",
         "type": "address",
         "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "InspectionRegistry__NotRegulator",
+    "inputs": [
+      {
+        "name": "account",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "InspectionRegistry__NotYourInspector",
+    "inputs": [
+      {
+        "name": "inspector",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "authority",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "InspectionRegistry__NotYourInspectorate",
+    "inputs": [
+      {
+        "name": "orgId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "authority",
+        "type": "bytes32",
+        "internalType": "bytes32"
       }
     ]
   },
