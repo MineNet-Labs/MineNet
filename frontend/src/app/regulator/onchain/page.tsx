@@ -1,15 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { IconBuildingFactory2, IconCertificate, IconChecklist, IconMapPin, IconShieldCheck, IconUserCheck } from "@tabler/icons-react";
 import { PageHeader } from "@/components/ui";
 import { CRUMB } from "@/components/regulator/common";
 import { ChainGate, EvidenceFiles, FilePicker, Go, In, Panel, Sel, StorageNotice, useMe, type PickedFile } from "@/components/chain/ChainUI";
 import { useAnchor, useChain } from "@/components/chain/useChain";
 import { Addr, ChainStatus } from "@/components/explorer/common";
-import { C, InspectorateKind, MINING_LICENCE, NATIONAL, Validation, dateToUnix, districtKey, id, orgIdOf, roleId, type RoleName } from "@/lib/chain/contracts";
+import { C, INSTITUTIONS, InspectorateKind, LICENSING, MINING_LICENCE, NATIONAL, Validation, dateToUnix, districtKey, id, orgIdOf, roleId, type RoleName } from "@/lib/chain/contracts";
 import { fmtTime, humanize, shortHex, useSubgraph } from "@/lib/subgraph";
-import { isAddress } from "viem";
+import { isAddress, type Hex } from "viem";
 
 type Data = {
   licences: { id: string; organization: { id: string }; licenceTypeName: string; status: string; validUntil: string }[];
@@ -42,9 +42,25 @@ export default function RegulatorOnchainPage() {
 
 function RegulatorConsole() {
   const me = useMe();
-  const { send, busy } = useChain();
+  const { send, read, busy } = useChain();
   const anchor = useAnchor();
   const { data } = useSubgraph<Data>(["regulator-console"], QUERY, {}, { refetchMs: 15_000 });
+  const myOrg = me.data?.account?.organization?.id ?? null;
+  const institution = INSTITUTIONS.find((n) => orgIdOf(n).toLowerCase() === myOrg);
+
+  // The roles this regulator's institution licenses, as set on-chain by the admin.
+  const [licensed, setLicensed] = useState<RoleName[] | null>(null);
+  useEffect(() => {
+    if (!myOrg) return;
+    let live = true;
+    Promise.all(COMPANY_ROLES.map((r) => read<Hex>({ ...C.registry, functionName: "roleAuthority", args: [roleId(r)] })))
+      .then((auths) => live && setLicensed(COMPANY_ROLES.filter((_, i) => auths[i].toLowerCase() === myOrg)))
+      .catch(() => live && setLicensed([]));
+    return () => {
+      live = false;
+    };
+  }, [myOrg, read]);
+  const licensesInspectors = Boolean(licensed?.includes("INSPECTOR"));
 
   const [co, setCo] = useState({ wallet: "", name: "", role: "MINER", licenceNo: "", expiry: "" });
   const [coFiles, setCoFiles] = useState<PickedFile[]>([]);
@@ -57,11 +73,16 @@ function RegulatorConsole() {
   if (!me.has("REGULATOR"))
     return <p className="rounded-xl bg-accent-soft px-4 py-3 text-sm text-accent">This wallet does not hold the REGULATOR role. The protocol admin onboards regulators under Admin → Network setup.</p>;
 
+  const roleOptions = licensed ?? [];
   const licencesOf = (orgName: string) => (data?.licences ?? []).filter((l) => l.organization.id === orgIdOf(orgName).toLowerCase() && l.licenceTypeName === "MINING_LICENCE");
 
   return (
     <div className="grid gap-5 xl:grid-cols-2">
       <StorageNotice />
+      <p className="text-sm text-ink/70 xl:col-span-2">
+        You act for <b>{institution ?? (myOrg ? shortHex(myOrg) : "an unknown institution")}</b>
+        {licensed === null ? " · reading which roles it licenses…" : licensed.length ? ` · it licenses: ${licensed.join(", ")}` : " · it licenses no role yet (the admin sets this under Network setup)."}
+      </p>
       <Panel title="Register a company" icon={IconBuildingFactory2} hint="Creates the organisation and grants its first wallet the role. For miners it also issues the mining licence. Your institution must be the role's licensing authority.">
         <form
           className="grid gap-3"
@@ -79,12 +100,12 @@ function RegulatorConsole() {
           <In label="Company wallet" placeholder="0x…" value={co.wallet} onChange={(e) => setCo({ ...co, wallet: e.target.value.trim() })} required pattern="^0x[0-9a-fA-F]{40}$" />
           <div className="grid gap-3 sm:grid-cols-2">
             <In label="Company short name" value={co.name} onChange={(e) => setCo({ ...co, name: e.target.value })} required hint={co.name ? `Org id ${shortHex(orgIdOf(co.name))}` : "Used to derive the org id"} />
-            <Sel label="Role" value={co.role} onChange={(e) => setCo({ ...co, role: e.target.value })} options={COMPANY_ROLES} />
+            <Sel label="Role" value={roleOptions.includes(co.role as RoleName) ? co.role : ""} onChange={(e) => setCo({ ...co, role: e.target.value })} required options={[["", roleOptions.length ? "Select" : "Your institution licenses no role"], ...roleOptions.map((r) => [r, r] as [string, string])]} />
             <In label="Licence number" value={co.licenceNo} onChange={(e) => setCo({ ...co, licenceNo: e.target.value })} required />
             <In label="Licence valid until" type="date" value={co.expiry} onChange={(e) => setCo({ ...co, expiry: e.target.value })} required />
           </div>
           <FilePicker value={coFiles} onChange={setCoFiles} docType="Licence" label="Licence and RDB registration" required />
-          <div><Go busy={busy === "Register company" || busy === "Issue mining licence"} disabled={!coFiles.length}>Register company</Go></div>
+          <div><Go busy={busy === "Register company" || busy === "Issue mining licence"} disabled={!coFiles.length || !roleOptions.includes(co.role as RoleName)}>Register company</Go></div>
         </form>
       </Panel>
 
@@ -127,6 +148,11 @@ function RegulatorConsole() {
         </form>
       </Panel>
 
+      {!licensesInspectors ? (
+        <Panel title="Outside inspectors" icon={IconShieldCheck}>
+          <p className="text-sm text-ink/65">Independent inspection companies and their inspectors are registered and deployed by the inspector authority, currently <b>{LICENSING.INSPECTOR}</b>. Inside inspectors are each company&apos;s own site inspectors, appointed by the company.</p>
+        </Panel>
+      ) : (
       <Panel title="Inspectorates and inspectors" icon={IconShieldCheck} hint="Register the inspection company first (role INSPECTOR above). Then approve it as an inspectorate and deploy its inspectors to districts.">
         <form
           className="grid gap-3"
@@ -155,6 +181,7 @@ function RegulatorConsole() {
           </ul>
         )}
       </Panel>
+      )}
 
       <Panel title="Role requests" icon={IconUserCheck} hint="Existing participants asking for an extra role your institution licenses.">
         {!data?.roleRequests.length ? (

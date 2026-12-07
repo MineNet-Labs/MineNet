@@ -84,3 +84,23 @@ export const microDegrees = (deg: string | number) => Math.round(Number(deg) * 1
 
 /** An organisation's bytes32 id from its short name ("RMB" → keccak256("ORG:RMB")), so anyone can re-derive it. */
 export const orgIdOf = (name: string) => id(`ORG:${name.trim().toUpperCase()}`);
+
+/**
+ * Which institution licenses each role (MineNetRegistry.setRoleAuthority).
+ * RMB: mining and minerals trade; RRA: bonded warehouses and customs; RURA:
+ * goods-transport operators; BNR: insurers and lenders. INSPECTOR: the
+ * contracts accept one inspector authority; RMB holds it (outside inspectors).
+ */
+export const LICENSING: Partial<Record<RoleName, string>> = {
+  MINER: "RMB",
+  REFINERY: "RMB",
+  PROCESSOR: "RMB",
+  BUYER: "RMB",
+  INSPECTOR: "RMB",
+  WAREHOUSE: "RRA",
+  CUSTOMS: "RRA",
+  TRANSPORTER: "RURA",
+  INSURER: "BNR",
+  FINANCIER: "BNR",
+};
+export const INSTITUTIONS = ["RMB", "RRA", "RURA", "BNR"] as const;

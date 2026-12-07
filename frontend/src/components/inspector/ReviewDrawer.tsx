@@ -173,7 +173,6 @@ export function ScaleSlip({ slipNo, site, shaft, mineral, kg, moisture, shift, a
     <div className={wide ? "grid items-center gap-6 lg:grid-cols-2" : "space-y-4"}>
       <div className="mx-auto w-full max-w-sm rotate-[-0.6deg] rounded-md bg-[#fffdf7] px-6 py-6 font-mono text-[13px] shadow-[0_8px_30px_rgba(17,24,39,0.12)] ring-1 ring-black/5">
         <p className="flex items-center justify-center gap-2 text-center font-bold tracking-widest"><IconScale className="size-4" /> WEIGHBRIDGE TICKET</p>
-        <p className="mt-1 text-center text-[11px] text-ink/60">Calibrated · RSB cert. RSB-MET-0442</p>
         <div className="my-4 border-t border-dashed border-ink/30" />
         <dl className="space-y-1.5">
           {rows.map(([k, v]) => (
