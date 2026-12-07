@@ -88,8 +88,10 @@ export const orgIdOf = (name: string) => id(`ORG:${name.trim().toUpperCase()}`);
 /**
  * Which institution licenses each role (MineNetRegistry.setRoleAuthority).
  * RMB: mining and minerals trade; RRA: bonded warehouses and customs; RURA:
- * goods-transport operators; BNR: insurers and lenders. INSPECTOR: the
- * contracts accept one inspector authority; RMB holds it (outside inspectors).
+ * goods-transport operators; BNR: insurers and lenders. Outside inspectors:
+ * every institution keeps its own roster in InspectionRegistry (its officers or
+ * inspection companies it approves); INSPECTOR here only says who registers
+ * inspection companies on the registry. Inside inspectors: company site seats.
  */
 export const LICENSING: Partial<Record<RoleName, string>> = {
   MINER: "RMB",

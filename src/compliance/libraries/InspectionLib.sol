@@ -41,14 +41,17 @@ library InspectionLib {
      * @notice An inspector on the roster.
      * @param enrolled Whether the inspector is on the roster.
      * @param available Whether the inspector currently takes new assignments (leave, workload...).
-     * @param inspectorateOrg The inspectorate body that employs the inspector.
      * @param activeAssignments Assignments currently open with the inspector.
+     * @param inspectorateOrg The inspectorate body that employs the inspector.
+     * @param authority The licensing institution that deployed the inspector (e.g. RMB, RRA): it is drawn only for
+     * inspections of that institution's licensees.
      */
     struct Inspector {
         bool enrolled;
         bool available;
-        bytes32 inspectorateOrg;
         uint32 activeAssignments;
+        bytes32 inspectorateOrg;
+        bytes32 authority;
     }
 
     /**
@@ -61,6 +64,7 @@ library InspectionLib {
      * @param coverage Coverage key the inspector was drawn from (a district key or {NATIONAL}).
      * @param completed Whether the inspector submitted its result.
      * @param closed Whether the assignment is closed (result submitted, declined, or replaced after its window).
+     * @param authority Licensing institution whose roster the inspector was drawn from.
      */
     struct Assignment {
         address inspector;
@@ -71,6 +75,7 @@ library InspectionLib {
         bytes32 coverage;
         bool completed;
         bool closed;
+        bytes32 authority;
     }
 
     /**
@@ -79,12 +84,30 @@ library InspectionLib {
      * @param requestedBy Account that requested the inspection.
      * @param requestedAt When the draw was requested.
      * @param excluded Inspector that may not be drawn (the one that declined or let its window lapse).
+     * @param authority Licensing institution whose roster the inspector is drawn from.
      */
     struct PendingDraw {
         uint256 requestId;
         address requestedBy;
         uint64 requestedAt;
         address excluded;
+        bytes32 authority;
+    }
+
+    /**
+     * @notice Who a draw serves and must stay independent of.
+     * @param authority Licensing institution whose roster the inspector is drawn from.
+     * @param excluded Inspector that may not be drawn (the previous one).
+     * @param requester Account that requested the inspection (never drawn to inspect it).
+     * @param ownerOrg The lot owner's organisation.
+     * @param custodianOrg The lot custodian's organisation.
+     */
+    struct DrawParties {
+        bytes32 authority;
+        address excluded;
+        address requester;
+        bytes32 ownerOrg;
+        bytes32 custodianOrg;
     }
 
     /**
@@ -217,10 +240,36 @@ library InspectionLib {
     //////////////////////////////////////////////////////////////*/
 
     /**
-     * @notice `account` is not a regulator of the institution that licenses inspectors.
+     * @notice `account` is not an authorised regulator, so it cannot manage an inspector roster.
      * @param account The account.
      */
-    error InspectionRegistry__NotInspectorAuthority(address account);
+    error InspectionRegistry__NotRegulator(address account);
+
+    /**
+     * @notice Inspectorate `orgId` was approved by another licensing institution, which alone can change it.
+     * @param orgId The inspectorate body.
+     * @param authority The institution that approved it.
+     */
+    error InspectionRegistry__NotYourInspectorate(bytes32 orgId, bytes32 authority);
+
+    /**
+     * @notice `inspector` is on the roster of another licensing institution, which alone can redeploy or remove it.
+     * @param inspector The inspector.
+     * @param authority The institution that deployed it.
+     */
+    error InspectionRegistry__NotYourInspector(address inspector, bytes32 authority);
+
+    /**
+     * @notice No licensing institution can be determined for `account` (not a regulator, holds no licensed role,
+     * and no default inspector authority is set).
+     * @param account The account.
+     */
+    error InspectionRegistry__NoLicensingAuthority(address account);
+
+    /**
+     * @notice The organisation id is zero.
+     */
+    error InspectionRegistry__InvalidOrg();
 
     /**
      * @notice Organisation `orgId` is not an approved inspectorate body.
@@ -331,5 +380,15 @@ library InspectionLib {
      */
     function districtKey(string memory district) internal pure returns (bytes32) {
         return keccak256(bytes(district));
+    }
+
+    /**
+     * @notice The pool of one licensing institution's inspectors deployed to a coverage key.
+     * @param authority Licensing institution (organisation id).
+     * @param coverage District key or {NATIONAL}.
+     * @return The pool key.
+     */
+    function poolKey(bytes32 authority, bytes32 coverage) internal pure returns (bytes32) {
+        return keccak256(abi.encode(authority, coverage));
     }
 }

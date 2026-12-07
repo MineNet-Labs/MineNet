@@ -49,8 +49,15 @@ function Console() {
   const ins = data?.inspector;
   const open = (ins?.assignments ?? []).filter((a) => a.status === "ASSIGNED");
 
-  if (!me.has("INSPECTOR")) return <p className="rounded-xl bg-accent-soft px-4 py-3 text-sm text-accent">This wallet does not hold the INSPECTOR role. An inspection company is registered by RMB, which then deploys its inspectors.</p>;
-  if (!ins?.enrolled) return <p className="rounded-xl bg-accent-soft px-4 py-3 text-sm text-accent">You hold the INSPECTOR role but RMB has not deployed you to any district yet.</p>;
+  // Outside inspectors are company inspectors (INSPECTOR role) or a regulator's own officers, on an institution's roster.
+  if (!ins?.enrolled)
+    return (
+      <p className="rounded-xl bg-accent-soft px-4 py-3 text-sm text-accent">
+        {me.has("INSPECTOR") || me.has("REGULATOR")
+          ? "You are not on any institution's inspector roster yet. A regulator (RMB, RRA, RURA or BNR) deploys you to districts."
+          : "This wallet is not an inspector. Inspectors are deployed by a licensing institution: its own officers or an inspection company it approved."}
+      </p>
+    );
 
   return (
     <div className="grid gap-5 xl:grid-cols-2">

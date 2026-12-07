@@ -7,7 +7,7 @@ import { CRUMB } from "@/components/regulator/common";
 import { ChainGate, EvidenceFiles, FilePicker, Go, In, Panel, Sel, StorageNotice, useMe, type PickedFile } from "@/components/chain/ChainUI";
 import { useAnchor, useChain } from "@/components/chain/useChain";
 import { Addr, ChainStatus } from "@/components/explorer/common";
-import { C, INSTITUTIONS, InspectorateKind, LICENSING, MINING_LICENCE, NATIONAL, Validation, dateToUnix, districtKey, id, orgIdOf, roleId, type RoleName } from "@/lib/chain/contracts";
+import { C, INSTITUTIONS, InspectorateKind, MINING_LICENCE, NATIONAL, Validation, dateToUnix, districtKey, id, orgIdOf, roleId, type RoleName } from "@/lib/chain/contracts";
 import { fmtTime, humanize, shortHex, useSubgraph } from "@/lib/subgraph";
 import { isAddress, type Hex } from "viem";
 
@@ -60,7 +60,6 @@ function RegulatorConsole() {
       live = false;
     };
   }, [myOrg, read]);
-  const licensesInspectors = Boolean(licensed?.includes("INSPECTOR"));
 
   const [co, setCo] = useState({ wallet: "", name: "", role: "MINER", licenceNo: "", expiry: "" });
   const [coFiles, setCoFiles] = useState<PickedFile[]>([]);
@@ -68,7 +67,6 @@ function RegulatorConsole() {
   const [conFiles, setConFiles] = useState<PickedFile[]>([]);
   const [val, setVal] = useState({ siteId: "", status: "Green", until: "" });
   const [valFiles, setValFiles] = useState<PickedFile[]>([]);
-  const [insp, setInsp] = useState({ org: "", kind: "StateInspectorate", wallet: "", districts: "" });
 
   if (!me.has("REGULATOR"))
     return <p className="rounded-xl bg-accent-soft px-4 py-3 text-sm text-accent">This wallet does not hold the REGULATOR role. The protocol admin onboards regulators under Admin → Network setup.</p>;
@@ -148,40 +146,7 @@ function RegulatorConsole() {
         </form>
       </Panel>
 
-      {!licensesInspectors ? (
-        <Panel title="Outside inspectors" icon={IconShieldCheck}>
-          <p className="text-sm text-ink/65">Independent inspection companies and their inspectors are registered and deployed by the inspector authority, currently <b>{LICENSING.INSPECTOR}</b>. Inside inspectors are each company&apos;s own site inspectors, appointed by the company.</p>
-        </Panel>
-      ) : (
-      <Panel title="Inspectorates and inspectors" icon={IconShieldCheck} hint="Register the inspection company first (role INSPECTOR above). Then approve it as an inspectorate and deploy its inspectors to districts.">
-        <form
-          className="grid gap-3"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (insp.org) await send("Approve inspectorate", { ...C.inspections, functionName: "setInspectorate", args: [orgIdOf(insp.org), InspectorateKind[insp.kind as keyof typeof InspectorateKind]] });
-            if (isAddress(insp.wallet)) {
-              const coverage = insp.districts.trim() ? insp.districts.split(",").map((d) => d.trim()).filter(Boolean).map(districtKey) : [NATIONAL];
-              await send("Deploy inspector", { ...C.inspections, functionName: "deployInspector", args: [insp.wallet, coverage] });
-            }
-          }}
-        >
-          <div className="grid gap-3 sm:grid-cols-2">
-            <In label="Inspection company (short name)" value={insp.org} onChange={(e) => setInsp({ ...insp, org: e.target.value })} hint="Leave empty if already approved" />
-            <Sel label="Kind" value={insp.kind} onChange={(e) => setInsp({ ...insp, kind: e.target.value })} options={[["StateInspectorate", "State inspectorate"], ["TraceabilityOperator", "Traceability operator"]]} />
-          </div>
-          <In label="Inspector wallet" placeholder="0x… (holds the INSPECTOR role)" value={insp.wallet} onChange={(e) => setInsp({ ...insp, wallet: e.target.value.trim() })} />
-          <In label="Districts covered" placeholder="Rutsiro, Ngororero (empty = national)" value={insp.districts} onChange={(e) => setInsp({ ...insp, districts: e.target.value })} hint="Exactly as written on the sites" />
-          <div><Go busy={busy === "Approve inspectorate" || busy === "Deploy inspector"} disabled={!insp.org && !insp.wallet}>Save</Go></div>
-        </form>
-        {!!data?.inspectors.length && (
-          <ul className="mt-4 grid gap-1 text-sm">
-            {data.inspectors.map((i) => (
-              <li key={i.id} className="flex items-center justify-between gap-2"><Addr a={i.id} /><span className="text-ink/60">{i.enrolled ? (i.available ? "available" : "unavailable") : "removed"} · {i.activeAssignments} open · {i.completed} done</span></li>
-            ))}
-          </ul>
-        )}
-      </Panel>
-      )}
+      <InspectorRoster institution={institution} myOrg={myOrg} inspectors={data?.inspectors ?? []} />
 
       <Panel title="Role requests" icon={IconUserCheck} hint="Existing participants asking for an extra role your institution licenses.">
         {!data?.roleRequests.length ? (
@@ -228,5 +193,82 @@ function RegulatorConsole() {
         )}
       </Panel>
     </div>
+  );
+}
+
+/**
+ * The institution's own inspector roster (outside inspectors). Inspections requested by its licensees, and its own
+ * unannounced inspections, are drawn from this roster. Inside inspectors are the companies' site inspector seats.
+ */
+function InspectorRoster({ institution, myOrg, inspectors }: { institution?: string; myOrg: string | null; inspectors: Data["inspectors"] }) {
+  const { send, read, busy } = useChain();
+  const anchor = useAnchor();
+  const [v, setV] = useState({ who: "officers", org: "", kind: "TraceabilityOperator", wallet: "", districts: "" });
+  const [mine, setMine] = useState<string[]>([]);
+  const ids = inspectors.filter((i) => i.enrolled).map((i) => i.id).join(",");
+
+  // Which listed inspectors are on this institution's roster (read from the contract).
+  useEffect(() => {
+    if (!myOrg || !ids) return;
+    let live = true;
+    const list = ids.split(",");
+    Promise.all(list.map((a) => read<{ authority: Hex }>({ ...C.inspections, functionName: "getInspector", args: [a] })))
+      .then((recs) => live && setMine(list.filter((_, i) => recs[i].authority.toLowerCase() === myOrg)))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [ids, myOrg, read]);
+
+  const name = institution ?? "your institution";
+  return (
+    <Panel title="Your inspectors" icon={IconShieldCheck} hint={`Outside inspectors on ${name}'s roster. Lots requested for inspection by companies ${name} licensed are inspected by them.`}>
+      <form
+        className="grid gap-3"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!myOrg) return;
+          const body = v.who === "officers" ? myOrg : orgIdOf(v.org);
+          await send("Approve inspection body", { ...C.inspections, functionName: "setInspectorate", args: [body, v.who === "officers" ? InspectorateKind.StateInspectorate : InspectorateKind[v.kind as keyof typeof InspectorateKind]] });
+          if (isAddress(v.wallet)) {
+            const coverage = v.districts.trim() ? v.districts.split(",").map((d) => d.trim()).filter(Boolean).map(districtKey) : [NATIONAL];
+            await send("Deploy inspector", { ...C.inspections, functionName: "deployInspector", args: [v.wallet, coverage] });
+          }
+        }}
+      >
+        <Sel label="Who inspects" value={v.who} onChange={(e) => setV({ ...v, who: e.target.value })} options={[["officers", `${name}'s own officers`], ["company", "An approved inspection company"]]} />
+        {v.who === "company" && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <In label="Inspection company (short name)" value={v.org} onChange={(e) => setV({ ...v, org: e.target.value })} required hint="Registered with the INSPECTOR role" />
+            <Sel label="Kind" value={v.kind} onChange={(e) => setV({ ...v, kind: e.target.value })} options={[["TraceabilityOperator", "Traceability operator (e.g. ITSCI)"], ["StateInspectorate", "State inspectorate"]]} />
+          </div>
+        )}
+        <In label="Inspector wallet" placeholder="0x…" value={v.wallet} onChange={(e) => setV({ ...v, wallet: e.target.value.trim() })} hint={v.who === "officers" ? `An officer wallet the admin onboarded under ${name}` : "A wallet of that company holding the INSPECTOR role"} />
+        <In label="Districts covered" placeholder="Rutsiro, Ngororero (empty = national)" value={v.districts} onChange={(e) => setV({ ...v, districts: e.target.value })} hint="Exactly as written on the sites" />
+        <div><Go busy={busy === "Approve inspection body" || busy === "Deploy inspector"} disabled={!myOrg || (v.who === "company" && !v.org)}>Save</Go></div>
+      </form>
+      {mine.length > 0 && (
+        <ul className="mt-4 grid gap-2 text-sm">
+          {inspectors.filter((i) => mine.includes(i.id)).map((i) => (
+            <li key={i.id} className="flex flex-wrap items-center justify-between gap-2">
+              <Addr a={i.id} />
+              <span className="flex items-center gap-3 text-ink/60">
+                {i.available ? "available" : "unavailable"} · {i.activeAssignments} open · {i.completed} done
+                <button
+                  disabled={!!busy}
+                  onClick={async () => {
+                    const h = await anchor("INSPECTOR_REMOVAL", { data: { inspector: i.id } });
+                    await send("Remove inspector", { ...C.inspections, functionName: "removeInspector", args: [i.id, h] });
+                  }}
+                  className="text-danger underline"
+                >
+                  Remove
+                </button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
   );
 }
