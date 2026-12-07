@@ -724,9 +724,9 @@ dataSources:
     name: InspectionRegistry
     network: base-sepolia
     source:
-      address: "0x2995598088702E4f827019C1796DEEa54F619ce0"
+      address: "0x4a6f3414638e04e459aef03312e97567da54907d"
       abi: InspectionRegistry
-      startBlock: 66137258
+      startBlock: 68669934
     mapping:
       kind: ethereum/events
       apiVersion: 0.0.9
