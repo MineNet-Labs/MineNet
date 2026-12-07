@@ -95,7 +95,7 @@ contract MarketplaceNegotiationTest is MineNetFixture {
         return keccak256(abi.encodePacked("\x19\x01", domainSeparator, structHash));
     }
 
-    function _sign(MarketplaceLib.Offer memory o, uint256 key) internal returns (bytes memory) {
+    function _sign(MarketplaceLib.Offer memory o, uint256 key) internal view returns (bytes memory) {
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(key, _digest(o));
         return abi.encodePacked(r, s, v);
     }
@@ -217,7 +217,7 @@ contract MarketplaceNegotiationTest is MineNetFixture {
         assertEq(uint8(market.getListing(listingId).status), uint8(MarketplaceLib.ListingStatus.Delisted));
     }
 
-    function test_HashOffer_MatchesEip712() public {
+    function test_HashOffer_MatchesEip712() public view {
         MarketplaceLib.Offer memory o = _offer(1, 1_000e6, 1);
         assertEq(market.hashOffer(o), _digest(o));
     }
