@@ -1,9 +1,0 @@
-{
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["dub1"],
-  "functions": {
-    "src/main.ts": {
-      "includeFiles": "certs/**"
-    }
-  }
-}

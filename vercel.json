@@ -1,0 +1,22 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["dub1"],
+  "services": {
+    "frontend": {
+      "root": "frontend"
+    },
+    "api": {
+      "root": "backend/api",
+      "functions": {
+        "src/main.ts": {
+          "includeFiles": "certs/**"
+        }
+      }
+    }
+  },
+  "rewrites": [
+    { "source": "/api/v1/(.*)", "destination": { "service": "api" } },
+    { "source": "/docs(.*)", "destination": { "service": "api" } },
+    { "source": "/(.*)", "destination": { "service": "frontend" } }
+  ]
+}
