@@ -1,17 +1,35 @@
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-// Namespace import: helmet ships separate ESM and CommonJS typings, and a default
-// import is not callable under the CommonJS ones (Vercel type-checks that way).
 import * as helmetModule from 'helmet';
 import { AppModule } from './app.module.js';
 import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter.js';
+
+/** An Express-style middleware, as `helmet()` returns. */
+type Middleware = (
+  req: unknown,
+  res: unknown,
+  next: (err?: unknown) => void,
+) => void;
+
+/**
+ * helmet ships separate ESM and CommonJS typings, and Vercel's build type-checks
+ * them in a mode where neither a default import nor `.default` is callable.
+ * Resolve the function at runtime instead: it is the module itself under
+ * CommonJS and its `default` export under ESM.
+ */
+function helmet(): Middleware {
+  const mod = helmetModule as unknown as { default?: unknown };
+  const fn = (typeof mod === 'function' ? mod : mod.default) as
+    (() => Middleware) | { default?: () => Middleware };
+  return typeof fn === 'function' ? fn() : fn.default!();
+}
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const logger = new Logger('Bootstrap');
 
-  app.use(helmetModule.default());
+  app.use(helmet());
   app.setGlobalPrefix('api/v1');
   app.useGlobalFilters(new PrismaExceptionFilter());
 
