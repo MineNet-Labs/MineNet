@@ -1,6 +1,7 @@
 // After `forge script script/UpgradeInspections.s.sol ... --broadcast`, records the new InspectionRegistry address
 // and deployment block everywhere the app reads it:
-//   deployments/base-sepolia.json, subgraph/networks.json, subgraph/subgraph.yaml, frontend ABIs/addresses.
+//   deployments/base-sepolia.json, subgraph/networks.json, subgraph/subgraph.yaml, frontend ABIs/addresses and the
+//   API's copy (backend/api/chain, checked by its abi-alignment test).
 //
 //   node script/apply-inspections-upgrade.mjs
 //
@@ -36,5 +37,6 @@ tail = tail.replace(/address: "0x[0-9a-fA-F]{40}"/, `address: "${address}"`).rep
 fs.writeFileSync("subgraph/subgraph.yaml", head + tail);
 
 execSync("npm run abi:sync", { cwd: "frontend", stdio: "inherit" });
+execSync("npm run chain:sync", { cwd: "backend/api", stdio: "inherit" });
 console.log(`InspectionRegistry ${old} -> ${address} (block ${block}).`);
 console.log("Next: cd subgraph && graph codegen && graph build && graph deploy mine-net (new version label).");
