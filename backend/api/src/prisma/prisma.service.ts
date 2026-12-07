@@ -2,6 +2,7 @@ import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@prisma/client';
 import { Pool } from 'pg';
+import { poolConfig } from './db-ssl.js';
 
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleDestroy {
@@ -11,7 +12,7 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
     const connectionString =
       process.env.DATABASE_URL ??
       'postgresql://minenet:minenet_dev_password@localhost:5432/minenet?schema=public';
-    const pool = new Pool({ connectionString });
+    const pool = new Pool(poolConfig(connectionString));
     const adapter = new PrismaPg(pool);
     super({ adapter });
     this.pool = pool;
