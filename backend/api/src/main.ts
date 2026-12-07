@@ -1,7 +1,9 @@
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import helmet from 'helmet';
+// Namespace import: helmet ships separate ESM and CommonJS typings, and a default
+// import is not callable under the CommonJS ones (Vercel type-checks that way).
+import * as helmetModule from 'helmet';
 import { AppModule } from './app.module.js';
 import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter.js';
 
@@ -9,7 +11,7 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const logger = new Logger('Bootstrap');
 
-  app.use(helmet());
+  app.use(helmetModule.default());
   app.setGlobalPrefix('api/v1');
   app.useGlobalFilters(new PrismaExceptionFilter());
 
