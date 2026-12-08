@@ -56,19 +56,22 @@ export function CompanyOrders({ org, detailBase }: { org: string; detailBase: st
   );
 }
 
-const SOURCES = [
-  { label: "Marketplace", c: C.market, note: "unused buy-request deposits and refunds" },
-  { label: "Escrow", c: C.escrow, note: "sale proceeds and dispute refunds" },
-  { label: "Supply agreements", c: C.b2b, note: "delivery payments and refunds" },
-] as const;
+const ALL_SOURCES = {
+  market: { label: "Marketplace", c: C.market, note: "unused buy-request deposits and refunds" },
+  escrow: { label: "Escrow", c: C.escrow, note: "sale proceeds and dispute refunds" },
+  b2b: { label: "Supply agreements", c: C.b2b, note: "delivery payments, transport fees, refunds" },
+  services: { label: "Service agreements", c: C.b2bServices, note: "service jobs paid and refunds" },
+} as const;
+export type WithdrawSource = keyof typeof ALL_SOURCES;
 
 /** USDC the wallet can withdraw from each contract, with one-click withdrawal. */
-export function Withdrawals({ me }: { me?: Address }) {
+export function Withdrawals({ me, from = ["market", "escrow", "b2b"] }: { me?: Address; from?: WithdrawSource[] }) {
   const { send, busy } = useChain();
+  const SOURCES = from.map((k) => ALL_SOURCES[k]);
   const reads = useReadContracts({ contracts: SOURCES.map((s) => ({ ...s.c, functionName: "claimable", args: [USDC.address, me ?? zeroAddress] })), query: { enabled: Boolean(me), refetchInterval: 20_000 } });
   const amounts = SOURCES.map((_, i) => (reads.data?.[i]?.result as bigint | undefined) ?? BigInt(0));
   return (
-    <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+    <div className={`grid grid-cols-1 gap-5 ${SOURCES.length > 2 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
       {SOURCES.map((s, i) => (
         <div key={s.label} className="relative">
           <StatCard deltaDir="none" icon={IconWallet} tone={amounts[i] > BigInt(0) ? "green" : "gray"} label={`${s.label}: to withdraw`} value={fmtUsd6(amounts[i].toString())} delta="" note={s.note} />

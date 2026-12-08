@@ -1,106 +1,63 @@
 "use client";
 
-import { useState } from "react";
-import { IconClock, IconEyeOff, IconFileText, IconPencil, IconPlus, IconRoute, IconShieldCheck, IconTrash } from "@tabler/icons-react";
-import { PageHeader, PrimaryButton, StatusBadge, toast } from "@/components/ui";
-import { confirmAction } from "@/components/ui/Confirm";
-import { HaulModal } from "@/components/ProposalForms";
-import { deleteHaulDraft } from "@/lib/proposals";
-import type { HaulContract } from "@/lib/transportData";
-import { KpiRow, KpiTile, Panel } from "@/components/ui/RoleCards";
-import { CRUMB, DispatcherOnly, useTransport } from "@/components/transporter/common";
-import { fmtNum } from "@/lib/data";
-import { daysUntil } from "@/lib/transport";
+import { Card, Empty, PageHeader, StatusBadge } from "@/components/ui";
+import { OrgGate } from "@/components/chain/HrShell";
+import { ServiceAgreements } from "@/components/chain/ServiceAgreements";
+import { useChain } from "@/components/chain/useChain";
+import { CRUMB } from "@/components/transporter/common";
+import { C } from "@/lib/chain/contracts";
+import { fmtGrams, fmtUsd6, humanize, shortHex, useSubgraph } from "@/lib/subgraph";
+import { zeroHash, type Address } from "viem";
 
-/**
- * Hauling agreements with mining companies: rate per ton, minimum charge, SLA
- * window, cargo cover and authorised routes. Freight terms only: the value of
- * the minerals carried is never shown to the transporter.
- */
-export default function ContractsRatesPage() {
-  const { state, dispatcher } = useTransport();
-  const [nowMs] = useState(() => Date.now());
-  // Agreement being proposed (true = new) or a draft being edited.
-  const [editing, setEditing] = useState<HaulContract | true | null>(null);
-  if (!dispatcher) return <DispatcherOnly area="Contracts & Rates" />;
+type Named = { id: string; version: number; status: string; mineralName: string; quantityPerDelivery: string; totalDeliveries: number; transporterAccepted: boolean; proposerOrg: { id: string }; counterpartyOrg: { id: string }; deliveries: { index: string; status: string; feePaid: boolean | null; transportFee: string | null }[] };
 
-  const rows = state.haulContracts.map((c) => {
-    const left = daysUntil(c.validTo, nowMs);
-    const status = c.status === "Draft" ? "Draft" : c.status === "Proposed" ? "Awaiting client" : left < 0 ? "Expired" : left <= 45 ? "Renewal due" : "Active";
-    return { c, left, status };
-  });
-  const active = rows.filter((r) => r.status === "Active" || r.status === "Renewal due");
-  const proposals = rows.filter((r) => r.status === "Draft" || r.status === "Awaiting client").length;
-
+/** Haulage contracts on-chain: service agreements, and supply agreements that name this company's wallet as carrier. */
+export default function TransporterContractsPage() {
   return (
     <>
-      <PageHeader
-        crumb={CRUMB}
-        title="Contracts & Rates"
-        subtitle="Your hauling agreements with mining companies: freight rates, delivery windows, cargo cover and authorised routes."
-        actions={<PrimaryButton icon={IconPlus} onClick={() => setEditing(true)}>Propose agreement</PrimaryButton>}
-      />
-
-      <KpiRow>
-        <KpiTile icon={IconFileText} label="Active agreements" value={active.length} hint={`${proposals} draft or awaiting client · ${rows.filter((r) => r.status === "Expired").length} expired`} />
-        <KpiTile icon={IconRoute} label="Authorised routes" value={active.reduce((n, r) => n + r.c.routes.length, 0)} hint="Trips outside them are flagged" />
-        <KpiTile icon={IconClock} label="Renewals due" value={rows.filter((r) => r.status === "Renewal due").length} hint="Within 45 days" alert={rows.some((r) => r.status === "Renewal due")} />
-        <KpiTile icon={IconShieldCheck} label="Highest cargo cover" value={`USD ${fmtNum(Math.max(0, ...active.map((r) => r.c.cargoCoverUsd)))}`} hint="Per shipment" />
-      </KpiRow>
-
-      <Panel icon={IconFileText} title="Hauling agreements" count={active.length}>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[1000px] text-left text-sm">
-            <thead className="bg-head">
-              <tr>{["Agreement", "Lane", "Rate per ton", "Minimum charge", "Delivery window", "Cargo cover", "Valid", "Status"].map((h) => <th key={h} className="px-4 py-3 text-[13px] font-medium">{h}</th>)}</tr>
-            </thead>
-            <tbody>
-              {rows.map(({ c, left, status }) => (
-                <tr key={c.id} className="border-t border-gray-100 align-top">
-                  <td className="px-4 py-3.5 font-medium">{c.id}<span className="block text-xs font-normal text-ink/55">{c.client}</span></td>
-                  <td className="max-w-[300px] px-4 py-3.5">
-                    {c.from} → {c.to}
-                    {c.routes.map((r) => (
-                      <span key={r} className="mt-0.5 block text-xs text-ink/55">Route: {r}</span>
-                    ))}
-                  </td>
-                  <td className="px-4 py-3.5 tabular-nums">RWF {fmtNum(c.ratePerTonRwf)}</td>
-                  <td className="px-4 py-3.5 tabular-nums">RWF {fmtNum(c.minChargeRwf)}</td>
-                  <td className="px-4 py-3.5">{c.slaHours} h from pickup</td>
-                  <td className="px-4 py-3.5 tabular-nums">USD {fmtNum(c.cargoCoverUsd)}<span className="block text-xs text-ink/55">{c.insurer}</span></td>
-                  <td className="px-4 py-3.5">{c.validFrom} – {c.validTo}{status !== "Expired" && <span className="block text-xs text-ink/55">{left} days left</span>}</td>
-                  <td className="px-4 py-3.5">
-                    <StatusBadge tone={status === "Active" ? "success" : status === "Renewal due" || status === "Awaiting client" ? "pending" : "neutral"}>{status}</StatusBadge>
-                    {c.status === "Draft" && (
-                      <span className="mt-2 flex gap-2">
-                        <button onClick={() => setEditing(c)} className="inline-flex items-center gap-1 rounded-full border border-[#1F5B3A]/40 px-3 py-1.5 text-xs font-medium text-[#1F5B3A] hover:bg-primary-soft">
-                          <IconPencil className="size-3.5" /> Edit
-                        </button>
-                        <button
-                          onClick={async () => {
-                            if (await confirmAction({ title: `Delete draft ${c.id}?`, message: `The draft for ${c.client} is removed. Nothing was sent.`, confirmLabel: "Delete draft", tone: "danger" })) {
-                              deleteHaulDraft(c.id);
-                              toast(`Draft ${c.id} deleted`);
-                            }
-                          }}
-                          aria-label={`Delete draft ${c.id}`}
-                          className="grid size-7 place-items-center rounded-full border border-gray-200 text-ink/60 hover:text-danger"
-                        >
-                          <IconTrash className="size-3.5" />
-                        </button>
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="flex items-center gap-2 border-t border-gray-100 px-5 py-3 text-xs text-ink/55">
-          <IconEyeOff className="size-4 shrink-0" /> Freight terms only. The commercial value of the minerals you carry is not shared with transport.
-        </p>
-      </Panel>
-      {editing && <HaulModal draft={editing === true ? undefined : editing} onClose={() => setEditing(null)} />}
+      <PageHeader crumb={CRUMB} title="Haulage contracts" subtitle="Haulage service agreements you bill per kilogram carried, and supply agreements between mines and buyers that name you as their carrier. Every signature comes from your wallet." />
+      <OrgGate what="manage haulage contracts">{(me) => <><Named me={me.address} /><ServiceAgreements org={me.orgId} me={me.address} kinds={["HAULAGE"]} defaultKind="HAULAGE" /></>}</OrgGate>
     </>
+  );
+}
+
+function Named({ me }: { me: Address }) {
+  const { send, busy } = useChain();
+  const { data, refetch } = useSubgraph<{ supplyAgreements: Named[] }>(
+    ["named-carrier", me],
+    `query($me: Bytes!) { supplyAgreements(first: 100, where: { transporter: $me }, orderBy: createdAt, orderDirection: desc) {
+      id version status mineralName quantityPerDelivery totalDeliveries transporterAccepted proposerOrg { id } counterpartyOrg { id }
+      deliveries(first: 400, orderBy: index) { index status feePaid transportFee }
+    } }`,
+    { me: me.toLowerCase() },
+    { refetchMs: 30_000 },
+  );
+  const rows = data?.supplyAgreements ?? [];
+  return (
+    <Card className="p-5">
+      <p className="mb-3 font-semibold">Supply agreements naming you as carrier</p>
+      {!data ? <p className="text-sm text-ink/60">Reading…</p> : rows.length === 0 ? <Empty>No supply agreement names your wallet as carrier.</Empty> : (
+        <ul className="grid gap-3 text-sm">
+          {rows.map((a) => {
+            const fees = a.deliveries.reduce((n, d) => n + BigInt(d.feePaid ? d.transportFee ?? 0 : 0), BigInt(0));
+            return (
+              <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-100 p-4">
+                <span>
+                  <b className="font-semibold">Agreement #{a.id}</b> <StatusBadge tone={a.status === "ACTIVE" ? "success" : a.status === "PROPOSED" ? "pending" : "neutral"}>{humanize(a.status)}</StatusBadge>
+                  <span className="block text-ink/70">{a.totalDeliveries} × {fmtGrams(a.quantityPerDelivery)} {humanize(a.mineralName)} between {shortHex(a.proposerOrg.id)} and {shortHex(a.counterpartyOrg.id)} · fees paid {fmtUsd6(fees.toString())}</span>
+                </span>
+                {a.status === "PROPOSED" && !a.transporterAccepted && (
+                  <span className="flex gap-2">
+                    <button disabled={!!busy} onClick={() => void send("Accept as carrier", { ...C.b2b, functionName: "acceptAsTransporter", args: [BigInt(a.id), a.version] }).then(() => refetch()).catch(() => {})} className="rounded-full bg-[#1F5B3A] px-3 py-1.5 text-xs font-medium text-white disabled:opacity-40">Accept v{a.version}</button>
+                    <button disabled={!!busy} onClick={() => void send("Decline as carrier", { ...C.b2b, functionName: "declineAsTransporter", args: [BigInt(a.id), zeroHash] }).then(() => refetch()).catch(() => {})} className="rounded-full border border-gray-200 px-3 py-1.5 text-xs disabled:opacity-40">Decline</button>
+                  </span>
+                )}
+                {a.transporterAccepted && <StatusBadge tone="success">You accepted</StatusBadge>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Card>
   );
 }
