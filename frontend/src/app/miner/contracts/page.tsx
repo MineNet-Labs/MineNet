@@ -1,255 +1,217 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
-import { IconFileCertificate, IconLock, IconPackageExport, IconPencil, IconPlus, IconShieldCheck, IconSignature, IconTrash, IconTruckDelivery, IconUsers } from "@tabler/icons-react";
-import { PageHeader, StatusBadge, toast, type BadgeTone } from "@/components/ui";
-import { confirmAction } from "@/components/ui/Confirm";
-import { agreementText, termsSummary } from "@/lib/agreements";
-import { deleteOfftakeDraft } from "@/lib/proposals";
-import { SigningModal, useMinerSigning } from "@/components/signature/Signature";
+import { IconFileCertificate, IconPlus, IconSignature, IconWallet } from "@tabler/icons-react";
+import { CancelButton, Card, Empty, Field, Modal, PageHeader, PrimaryButton, StatCard, StatusBadge, SubmitButton, formValues, inputClass, toast, type BadgeTone } from "@/components/ui";
+import { Select } from "@/components/ui/Select";
 import { Tabs } from "@/components/ui/Tabs";
-import { KpiRow, KpiTile, Panel, PanelEmpty } from "@/components/ui/RoleCards";
-import { fmtKg, fmtNum } from "@/lib/data";
-import { update, useStore } from "@/lib/store";
-import type { KycStatus, Offtake, OfftakeStatus } from "@/lib/hqData";
+import { EvidenceFiles, FilePicker, type PickedFile } from "@/components/chain/ChainUI";
+import { HrGate } from "@/components/chain/HrShell";
+import { useAnchor, useChain } from "@/components/chain/useChain";
+import { C, MINERALS, USDC, daysFromNow, id, kgToGrams, usd6 } from "@/lib/chain/contracts";
+import { fmtGrams, fmtTime, fmtUsd6, humanize, shortHex, useSubgraph } from "@/lib/subgraph";
+import { isAddress, zeroAddress, zeroHash, type Address } from "viem";
+import { useReadContract } from "wagmi";
 
-/** Record one party's signature; the agreement goes Active only when HQ and the buyer have both signed. */
-function signOfftake(id: string, party: "hq" | "buyer") {
-  update((x) => ({
-    offtakes: x.offtakes.map((o) => {
-      if (o.id !== id) return o;
-      const signed = { ...o.signed, [party]: true };
-      return { ...o, signed, status: signed.hq && signed.buyer ? "Active" : "Awaiting counterparty signature" };
-    }),
-  }));
+type Delivery = { id: string; index: string; status: string; deliveredQty: string | null; goodsFunded: string | null; goodsPaid: string | null };
+type Agreement = {
+  id: string; proposerOrg: { id: string }; counterpartyOrg: { id: string }; proposer: { id: string }; seller: string; mineralName: string;
+  quantityPerDelivery: string; quantityToleranceBps: number; minGradeBps: number; pricePerKg: string; totalDeliveries: number; deliveryInterval: string;
+  termsHash: string; version: number; proposerSigned: boolean; counterpartySigned: boolean; transporter: string | null; status: string;
+  firstDueAt: string | null; terminationRequested: boolean; terminationRequestedBy: string | null; accepted: number; missed: number; gramsDelivered: string;
+  deliveries: Delivery[]; createdAt: string;
+};
+type FreeLot = { id: string; mineralName: string | null; quantity: string };
+
+const FIELDS = `id proposerOrg { id } counterpartyOrg { id } proposer { id } seller mineralName quantityPerDelivery quantityToleranceBps minGradeBps pricePerKg totalDeliveries deliveryInterval
+  termsHash version proposerSigned counterpartySigned transporter status firstDueAt terminationRequested terminationRequestedBy accepted missed gramsDelivered
+  deliveries(first: 400, orderBy: index) { id index status deliveredQty goodsFunded goodsPaid } createdAt`;
+const QUERY = `query($org: String!) {
+  asProposer: supplyAgreements(first: 200, where: { proposerOrg: $org }, orderBy: createdAt, orderDirection: desc) { ${FIELDS} }
+  asCounterparty: supplyAgreements(first: 200, where: { counterpartyOrg: $org }, orderBy: createdAt, orderDirection: desc) { ${FIELDS} }
+  lots(first: 300, where: { owner_: { organization: $org }, escrowLocked: false, frozen: false }) { id mineralName quantity }
+}`;
+const tone: Record<string, BadgeTone> = { PROPOSED: "pending", ACTIVE: "success", COMPLETED: "info" };
+const DAY = 86_400;
+
+/** Supply agreements on-chain (B2B): terms anchored on IPFS, both companies sign, deliveries paid from escrow. */
+export default function ContractsPage() {
+  return (
+    <>
+      <PageHeader title="Supply agreements" subtitle="Long-term supply contracts with buyers and refineries, on-chain: each version of the terms is signed by both companies, deliveries are paid from escrow and every step is signed by your wallet." />
+      <HrGate what="manage supply agreements">{(hr) => <Agreements org={hr.org!} me={hr.me.address as Address | undefined} />}</HrGate>
+    </>
+  );
 }
 
-const offtakeTone: Record<OfftakeStatus, BadgeTone> = { Active: "success", "Awaiting counterparty signature": "pending", Draft: "neutral", Expired: "neutral" };
-const kycTone: Record<KycStatus, BadgeTone> = { Verified: "success", "Documents pending": "pending", Expired: "danger" };
+function Agreements({ org, me }: { org: string; me?: Address }) {
+  const { send, busy } = useChain();
+  const anchor = useAnchor();
+  const [tab, setTab] = useState("open");
+  const [proposing, setProposing] = useState(false);
+  const [dispatching, setDispatching] = useState<{ a: Agreement; index: number } | null>(null);
+  const { data, refetch } = useSubgraph<{ asProposer: Agreement[]; asCounterparty: Agreement[]; lots: FreeLot[] }>(["supply-agreements", org], QUERY, { org }, { refetchMs: 20_000 });
+  const claimable = useReadContract({ ...C.b2b, functionName: "claimable", args: [USDC.address, me ?? zeroAddress], query: { enabled: Boolean(me) } });
+  const all = [...(data?.asProposer ?? []), ...(data?.asCounterparty ?? [])].sort((a, b) => Number(b.createdAt) - Number(a.createdAt));
+  const groups: Record<string, (a: Agreement) => boolean> = { open: (a) => a.status === "PROPOSED" || a.status === "ACTIVE", closed: (a) => a.status !== "PROPOSED" && a.status !== "ACTIVE" };
+  const owed = (claimable.data as bigint | undefined) ?? BigInt(0);
+  const done = () => void refetch();
 
-/**
- * HQ's commercial desk: off-take agreements (only HQ negotiates and signs
- * them), buyer KYC and licences, export declarations, and the release orders
- * HQ has issued for direct-from-site dispatch.
- */
-export default function ContractsBuyersPage() {
-  const s = useStore((x) => x);
-  const [tab, setTab] = useState("offtakes");
-  const [signing, setSigning] = useState<Offtake | null>(null);
-  const authority = useMinerSigning();
-  const active = s.offtakes.filter((o) => o.status === "Active");
-  const awaiting = s.offtakes.filter((o) => o.status === "Awaiting counterparty signature" || o.status === "Draft");
-  const kycIssues = s.buyerKyc.filter((b) => b.kyc !== "Verified");
-  const lotIds = new Set(s.lots.map((l) => l.id));
-  const exports = s.declarations.filter((d) => lotIds.has(d.lotId));
-  // Release orders: HQ released the movement (the handover exists); the site has not dispatched it yet.
-  const releases = s.transfers.filter((t) => t.status === "Awaiting handover");
+  const sideOf = (a: Agreement) => (a.proposerOrg.id === org ? "PROPOSER" : "COUNTERPARTY");
+  const [asking, setAsking] = useState<{ title: string; note: string; label: string; run: (reasonHash: `0x${string}`) => Promise<unknown> } | null>(null);
+  const decline = (a: Agreement) => setAsking({ title: sideOf(a) === "PROPOSER" ? `Withdraw proposal #${a.id}` : `Decline agreement #${a.id}`, note: "The proposal closes for good.", label: "Decline agreement", run: (h) => send("Decline agreement", { ...C.b2b, functionName: "decline", args: [BigInt(a.id), h] }) });
+  const terminate = (a: Agreement) => setAsking({ title: `Ask to end agreement #${a.id}`, note: "The other company must confirm. Funded deliveries are refunded and the rest cancelled.", label: "Request termination", run: (h) => send("Request termination", { ...C.b2b, functionName: "requestTermination", args: [BigInt(a.id), h] }) });
 
   return (
     <>
-      <PageHeader
-        title="Contracts & Buyers"
-        subtitle="Agreements with buyers, refineries, transporters, warehouses, insurers and financiers; buyer KYC, export declarations and release orders. Only HQ negotiates, signs and releases."
-        actions={
-          <Link href="/miner/contracts/new" className="inline-flex items-center gap-2 rounded-full bg-[#1F5B3A] px-5 py-2.5 text-sm font-semibold whitespace-nowrap text-white hover:bg-primary">
-            <IconPlus className="size-[18px]" /> Propose contract
-          </Link>
-        }
-      />
-
-      <KpiRow>
-        <KpiTile icon={IconFileCertificate} label="Active agreements" value={active.length} hint={`${fmtKg(active.filter((o) => (o.counterpartyRole ?? "Buyer") === "Buyer").reduce((n, o) => n + o.volumeKg, 0))} sold forward a month`} />
-        <KpiTile icon={IconLock} label="Awaiting signature" value={awaiting.length} hint="Release orders stay locked" alert={awaiting.length > 0} />
-        <KpiTile icon={IconUsers} label="Buyer KYC issues" value={kycIssues.length} hint={kycIssues.length ? "Expired or documents pending" : "All buyers verified"} alert={kycIssues.length > 0} />
-        <KpiTile icon={IconTruckDelivery} label="Release orders open" value={releases.length} hint="Waiting for site dispatch" />
-      </KpiRow>
-
-      <div className="overflow-x-auto">
-        <Tabs
-          value={tab}
-          onChange={setTab}
-          items={[
-            { key: "offtakes", label: "Agreements", count: s.offtakes.length },
-            { key: "buyers", label: "Buyers & KYC", count: s.buyerKyc.length },
-            { key: "exports", label: "Export declarations", count: exports.length },
-            { key: "releases", label: "Release orders", count: releases.length },
-          ]}
-        />
+      <div className="flex flex-wrap justify-end gap-2">
+        {owed > BigInt(0) && <button disabled={!!busy} onClick={() => void send("Withdraw payments", { ...C.b2b, functionName: "withdraw", args: [USDC.address] }).then(() => claimable.refetch()).catch(() => {})} className="inline-flex items-center gap-2 rounded-full border border-[#1F5B3A] px-5 py-2.5 text-sm font-semibold text-[#1F5B3A]"><IconWallet className="size-4" /> Withdraw {fmtUsd6(owed.toString())}</button>}
+        <PrimaryButton icon={IconPlus} onClick={() => setProposing(true)}>Propose an agreement</PrimaryButton>
       </div>
-
-      {tab === "offtakes" && (
-        <Panel icon={IconFileCertificate} title="Agreements" count={awaiting.length}>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[1080px] text-left text-sm">
-              <thead className="bg-head">
-                <tr>{["Agreement", "Counterparty", "Key terms", "Term", "Documents", "Signatures", "Status", ""].map((h) => <th key={h} className="px-4 py-3 text-[13px] font-medium">{h}</th>)}</tr>
-              </thead>
-              <tbody>
-                {s.offtakes.map((o) => {
-                  const both = o.signed.hq && o.signed.buyer;
-                  return (
-                    <tr key={o.id} className="border-t border-gray-100 align-top">
-                      <td className="px-4 py-3.5 font-medium">{o.id}<span className="block text-xs font-normal text-ink/55">{o.kind ?? "Off-take agreement"}</span></td>
-                      <td className="px-4 py-3.5">{o.buyer}<span className="block text-xs text-ink/55">{o.counterpartyRole ?? "Buyer"}{o.sentOn ? ` · sent ${o.sentOn}` : ""}</span></td>
-                      <td className="max-w-[260px] px-4 py-3.5">
-                        {termsSummary(o) || <span className="text-ink/40">Not set</span>}
-                        {(!o.counterpartyRole || o.counterpartyRole === "Buyer") && o.incoterm && <span className="block text-xs text-ink/55">{o.incoterm} · {o.payment}</span>}
-                        {o.notes && <span className="mt-1 block text-xs text-ink/55">{o.notes}</span>}
-                      </td>
-                      <td className="px-4 py-3.5">{o.from || "—"} – {o.to || "—"}</td>
-                      <td className="px-4 py-3.5 text-xs">
-                        {o.docs?.length ? o.docs.map((d) => <span key={d.sha256} className="block max-w-[160px] truncate" title={`sha256 ${d.sha256}`}>{d.name}</span>) : <span className="text-ink/40">None</span>}
-                      </td>
-                      <td className="px-4 py-3.5 text-xs">
-                        <span className={`block ${o.signed.hq ? "text-[#1F6B3A]" : "text-ink/50"}`}>{o.signed.hq ? "✓" : "○"} HQ (Managing Director)</span>
-                        <span className={`block ${o.signed.buyer ? "text-[#1F6B3A]" : "text-ink/50"}`}>{o.signed.buyer ? "✓" : "○"} {o.buyer}</span>
-                        {!both && o.status !== "Expired" && <span className="mt-1 block text-accent-deep">{(o.counterpartyRole ?? "Buyer") === "Buyer" ? "Release orders and escrow unlock once both sign" : "In force once both sign"}</span>}
-                        {s.signatureRecords
-                          .filter((r) => r.docId === o.id)
-                          .map((r) => (
-                            <Link key={r.code} href={`/verify/${r.code}`} className="mt-1 block font-mono text-[11px] text-[#1F5B3A] hover:underline">
-                              Verify {r.code}
-                            </Link>
-                          ))}
-                      </td>
-                      <td className="px-4 py-3.5"><StatusBadge tone={offtakeTone[o.status]}>{o.status}</StatusBadge></td>
-                      <td className="px-4 py-3.5 text-right">
-                        {o.status === "Draft" && (
-                          <span className="inline-flex gap-2">
-                            <Link href={`/miner/contracts/new?draft=${o.id}`} className="inline-flex items-center gap-1.5 rounded-full border border-[#1F5B3A]/40 px-4 py-2 text-sm font-medium whitespace-nowrap text-[#1F5B3A] hover:bg-primary-soft">
-                              <IconPencil className="size-4" /> Edit & sign
-                            </Link>
-                            <button
-                              onClick={async () => {
-                                if (await confirmAction({ title: `Delete draft ${o.id}?`, message: `The draft off-take with ${o.buyer} is removed. Nothing was sent to the buyer.`, confirmLabel: "Delete draft", tone: "danger" })) {
-                                  deleteOfftakeDraft(o.id);
-                                  toast(`Draft ${o.id} deleted`);
-                                }
-                              }}
-                              aria-label={`Delete draft ${o.id}`}
-                              className="grid size-9 place-items-center rounded-full border border-gray-200 text-ink/60 hover:border-danger/40 hover:text-danger"
-                            >
-                              <IconTrash className="size-4" />
-                            </button>
-                          </span>
-                        )}
-                        {o.status === "Awaiting counterparty signature" && !o.signed.hq && (
-                          authority.canSign ? (
-                            <button onClick={() => setSigning(o)} className="inline-flex items-center gap-1.5 rounded-full bg-[#1F5B3A] px-4 py-2 text-sm font-medium whitespace-nowrap text-white hover:bg-primary">
-                              <IconSignature className="size-4" /> Sign
-                            </button>
-                          ) : (
-                            <span className="text-xs text-ink/55">Managing Director signs</span>
-                          )
-                        )}
-                        {o.status !== "Expired" && o.signed.hq && !o.signed.buyer && (
-                          <button onClick={() => (signOfftake(o.id, "buyer"), toast(`${o.buyer}'s signature recorded; ${o.id} is in force`))} className="rounded-full border border-gray-200 px-4 py-2 text-sm font-medium whitespace-nowrap hover:bg-page">
-                            Record counterparty signature
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </Panel>
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+        <StatCard deltaDir="none" icon={IconFileCertificate} tone="green" label="Active" value={all.filter((a) => a.status === "ACTIVE").length} delta="" note="agreements" />
+        <StatCard deltaDir="none" icon={IconSignature} tone="orange" label="Awaiting signature" value={all.filter((a) => a.status === "PROPOSED").length} delta="" note="proposals" />
+        <StatCard deltaDir="none" icon={IconWallet} tone="violet" label="To withdraw" value={fmtUsd6(owed.toString())} delta="" note="paid out of escrow" />
+      </div>
+      <Card className="pt-5">
+        <div className="border-b border-gray-100 px-5"><Tabs value={tab} onChange={setTab} items={[{ key: "open", label: "Open", count: all.filter(groups.open).length }, { key: "closed", label: "Closed", count: all.filter(groups.closed).length }]} /></div>
+        <div className="grid gap-4 p-5">
+          {!data ? <p className="text-sm text-ink/60">Reading agreements…</p> : all.filter(groups[tab]).length === 0 ? <Empty>No agreements here.</Empty> : all.filter(groups[tab]).map((a) => {
+            const side = sideOf(a);
+            const iSigned = side === "PROPOSER" ? a.proposerSigned : a.counterpartySigned;
+            const seller = a.seller === side;
+            const next = Array.from({ length: a.totalDeliveries }, (_, i) => a.deliveries.find((d) => Number(d.index) === i) ?? { id: `${a.id}-${i}`, index: String(i), status: "SCHEDULED", deliveredQty: null, goodsFunded: null, goodsPaid: null })
+              .filter((d) => d.status === "SCHEDULED" || d.status === "FUNDED").slice(0, 3);
+            return (
+              <div key={a.id} className="rounded-2xl border border-gray-100 p-4 text-sm">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="font-semibold">Agreement #{a.id} · v{a.version} <StatusBadge tone={tone[a.status] ?? "neutral"}>{humanize(a.status)}</StatusBadge></p>
+                    <p className="mt-1 text-ink/70">You {seller ? "sell" : "buy"} {humanize(a.mineralName)}: {a.totalDeliveries} × {fmtGrams(a.quantityPerDelivery)} at {fmtUsd6(a.pricePerKg)}/kg, every {Number(a.deliveryInterval) / DAY} days · with org {shortHex(side === "PROPOSER" ? a.counterpartyOrg.id : a.proposerOrg.id)}</p>
+                    <p className="text-xs text-ink/60">{a.accepted} accepted · {a.missed} missed · {fmtGrams(a.gramsDelivered)} delivered{a.firstDueAt ? ` · first due ${fmtTime(a.firstDueAt)}` : ""}</p>
+                  </div>
+                  <EvidenceFiles anchor={a.termsHash} compact />
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {a.status === "PROPOSED" && !iSigned && <Btn busy={!!busy} onClick={() => void send("Sign agreement", { ...C.b2b, functionName: "sign", args: [BigInt(a.id), a.version] }).then(done).catch(() => {})}>Sign v{a.version}</Btn>}
+                  {a.status === "PROPOSED" && <Btn busy={!!busy} muted onClick={() => decline(a)}>{side === "PROPOSER" ? "Withdraw" : "Decline"}</Btn>}
+                  {a.status === "ACTIVE" && seller && next.map((d) => <Btn key={d.id} busy={!!busy} onClick={() => setDispatching({ a, index: Number(d.index) })}>Dispatch delivery {Number(d.index) + 1}{d.status === "FUNDED" ? " (funded)" : ""}</Btn>)}
+                  {a.status === "ACTIVE" && !a.terminationRequested && <Btn busy={!!busy} muted onClick={() => terminate(a)}>Ask to end</Btn>}
+                  {a.status === "ACTIVE" && a.terminationRequested && a.terminationRequestedBy !== side && <Btn busy={!!busy} onClick={() => void send("Confirm termination", { ...C.b2b, functionName: "confirmTermination", args: [BigInt(a.id)] }).then(done).catch(() => {})}>Confirm ending</Btn>}
+                  {a.status === "ACTIVE" && a.terminationRequested && a.terminationRequestedBy === side && <Btn busy={!!busy} muted onClick={() => void send("Withdraw termination request", { ...C.b2b, functionName: "withdrawTerminationRequest", args: [BigInt(a.id)] }).then(done).catch(() => {})}>Withdraw request to end</Btn>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+      {asking && (
+        <Modal title={asking.title} subtitle={asking.note} onClose={() => setAsking(null)} footer={<><CancelButton onClick={() => setAsking(null)} /><SubmitButton form="reason-form">{busy ? "Waiting for wallet…" : "Sign"}</SubmitButton></>}>
+          <form id="reason-form" className="grid gap-4" onSubmit={(e) => {
+            const v = formValues(e);
+            void (async () => asking.run(v.reason ? await anchor("B2B_REASON", { data: { reason: v.reason } }) : zeroHash))().then(() => (setAsking(null), done())).catch(() => {});
+          }}>
+            <Field label="Reason (optional, stored on IPFS)"><textarea name="reason" rows={3} className={`${inputClass} h-auto py-3`} /></Field>
+          </form>
+        </Modal>
       )}
-
-
-      {signing && (
-        <SigningModal
-          docType={signing.kind ?? "Off-take agreement"}
-          docId={signing.id}
-          docTitle={`${signing.id} · ${signing.buyer}`}
-          docText={agreementText(signing, authority.org.name)}
-          signer={authority.signer}
-          org={authority.org}
-          canStamp={authority.canStamp}
-          onClose={() => setSigning(null)}
-          onSigned={() => {
-            signOfftake(signing.id, "hq");
-            toast(signing.signed.buyer ? `${signing.id} is active` : `Signed and sealed. Waiting for ${signing.buyer}`);
-          }}
-        />
-      )}
-
-      {tab === "buyers" && (
-        <Panel icon={IconUsers} title="Buyers & KYC" count={kycIssues.length} urgent={kycIssues.some((b) => b.kyc === "Expired")}>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] text-left text-sm">
-              <thead className="bg-head">
-                <tr>{["Buyer", "Type", "Country", "Licence / registration", "RMAP status", "KYC", "Last checked"].map((h) => <th key={h} className="px-4 py-3 text-[13px] font-medium">{h}</th>)}</tr>
-              </thead>
-              <tbody>
-                {s.buyerKyc.map((b) => (
-                  <tr key={b.name} className="border-t border-gray-100">
-                    <td className="px-4 py-3.5 font-medium">{b.name}</td>
-                    <td className="px-4 py-3.5">{b.kind}</td>
-                    <td className="px-4 py-3.5">{b.country}</td>
-                    <td className="px-4 py-3.5">{b.licence}</td>
-                    <td className="px-4 py-3.5">{b.rmap === "Conformant" ? <StatusBadge tone="success" icon={IconShieldCheck}>Conformant</StatusBadge> : <StatusBadge tone="neutral">{b.rmap}</StatusBadge>}</td>
-                    <td className="px-4 py-3.5"><StatusBadge tone={kycTone[b.kyc]}>{b.kyc}</StatusBadge></td>
-                    <td className="px-4 py-3.5">{b.checked}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="border-t border-gray-100 px-5 py-3 text-xs text-ink/55">Sell only to buyers with verified KYC. Smelters and refiners should be RMAP conformant (Responsible Minerals Initiative) for 3TG due diligence.</p>
-        </Panel>
-      )}
-
-      {tab === "exports" && (
-        <Panel icon={IconPackageExport} title="Export declarations" count={exports.filter((d) => d.status !== "Exported").length}>
-          {exports.length === 0 ? (
-            <PanelEmpty>No export declarations for your lots.</PanelEmpty>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[860px] text-left text-sm">
-                <thead className="bg-head">
-                  <tr>{["Declaration", "Lot", "Buyer · destination", "Quantity", "Value", "Royalty", "Status"].map((h) => <th key={h} className="px-4 py-3 text-[13px] font-medium">{h}</th>)}</tr>
-                </thead>
-                <tbody>
-                  {exports.map((d) => (
-                    <tr key={d.id} className="border-t border-gray-100">
-                      <td className="px-4 py-3.5 font-medium">{d.id}<span className="block text-xs font-normal text-ink/55">Submitted {d.submitted}</span></td>
-                      <td className="px-4 py-3.5"><Link href={`/miner/mineral-lots/${d.lotId}`} className="hover:underline">{d.lotId}</Link><span className="block text-xs text-ink/55">{d.mineral}</span></td>
-                      <td className="px-4 py-3.5">{d.buyer}<span className="block text-xs text-ink/55">{d.destination}</span></td>
-                      <td className="px-4 py-3.5 tabular-nums">{fmtKg(d.qtyKg)}</td>
-                      <td className="px-4 py-3.5 tabular-nums">USD {fmtNum(d.valueUsd)}</td>
-                      <td className="px-4 py-3.5">{d.royaltyPaid ? <StatusBadge tone="success">Paid</StatusBadge> : <StatusBadge tone="danger">Unpaid</StatusBadge>}</td>
-                      <td className="px-4 py-3.5"><StatusBadge tone={d.status === "Exported" || d.status === "Cleared" ? "success" : d.status === "Requires Action" ? "danger" : "pending"}>{d.status}</StatusBadge></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Panel>
-      )}
-
-      {tab === "releases" && (
-        <Panel icon={IconTruckDelivery} title="Release orders" count={releases.length}>
-          {releases.length === 0 ? (
-            <PanelEmpty>No open release orders. A release order is created when HQ approves a mineral handover for dispatch.</PanelEmpty>
-          ) : (
-            <ul className="divide-y divide-gray-100">
-              {releases.map((t) => (
-                <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-sm">
-                  <span className="min-w-0">
-                    <b className="font-medium">{t.id}</b> · <Link href={`/miner/mineral-lots/${t.lotId}`} className="hover:underline">{t.lotId}</Link>
-                    <span className="block text-ink/60">{t.from} → {t.to} · seal {t.seal}{t.vehicle ? ` · ${t.vehicle}` : ""}</span>
-                  </span>
-                  <StatusBadge tone={t.senderConfirmed ? "success" : "pending"}>{t.senderConfirmed ? "Site released · awaiting pickup" : "Waiting for site dispatch"}</StatusBadge>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-      )}
+      {proposing && <ProposeModal onClose={() => setProposing(false)} onDone={done} />}
+      {dispatching && <DispatchModal a={dispatching.a} index={dispatching.index} lots={(data?.lots ?? []).filter((l) => l.mineralName === dispatching.a.mineralName)} onClose={() => setDispatching(null)} onDone={done} />}
     </>
+  );
+}
+
+function Btn({ children, onClick, busy, muted }: { children: React.ReactNode; onClick: () => void; busy: boolean; muted?: boolean }) {
+  return <button disabled={busy} onClick={onClick} className={muted ? "rounded-full border border-gray-200 px-3 py-1.5 text-xs disabled:opacity-40" : "rounded-full bg-[#1F5B3A] px-3 py-1.5 text-xs font-medium text-white disabled:opacity-40"}>{children}</button>;
+}
+
+function ProposeModal({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+  const { send, busy } = useChain();
+  const anchor = useAnchor();
+  const [files, setFiles] = useState<PickedFile[]>([]);
+  return (
+    <Modal title="Propose a supply agreement" subtitle="Proposing signs version 1 with your wallet. The other company signs to make it active. Terms are pinned to IPFS." onClose={onClose} footer={<><CancelButton onClick={onClose} /><SubmitButton form="propose-form">{busy ? "Waiting for wallet…" : "Sign & propose"}</SubmitButton></>}>
+      <form id="propose-form" className="grid grid-cols-2 gap-4" onSubmit={(e) => {
+        const v = formValues(e);
+        const transporter = (v.transporter || zeroAddress) as Address;
+        const arbiter = (v.arbiter || zeroAddress) as Address;
+        if (!isAddress(v.counterparty) || (v.transporter && !isAddress(v.transporter)) || (v.arbiter && !isAddress(v.arbiter))) return toast("Check the wallet addresses", "error");
+        const escrowed = v.escrow === "yes";
+        void (async () => {
+          const termsHash = await anchor("B2B_TERMS", { files, data: { terms: v.terms, ...v }, visibility: "PRIVATE" });
+          await send("Propose agreement", {
+            ...C.b2b,
+            functionName: "propose",
+            args: [v.counterparty as Address, {
+              seller: Number(v.seller),
+              supply: { mineralType: id(v.mineral), quantityPerDelivery: kgToGrams(v.qty), quantityToleranceBps: Math.round(Number(v.tolerance) * 100), minGradeBps: Math.round(Number(v.grade || 0) * 100), pricePerKg: usd6(v.price), totalDeliveries: Number(v.count), deliveryInterval: Number(v.interval) * DAY, firstDeliveryOffset: Number(v.first) * DAY },
+              transport: { transporter, distanceKm: transporter === zeroAddress ? 0 : Number(v.distance || 0), feePerKm: transporter === zeroAddress ? BigInt(0) : usd6(v.fee || "0") },
+              inspectionRequired: v.inspection === "yes",
+              arbiter,
+              paymentToken: escrowed ? USDC.address : zeroAddress,
+              reviewPeriod: Number(v.review) * DAY,
+              maxMissed: Number(v.maxMissed),
+              proposalExpiresAt: daysFromNow(Number(v.valid)),
+              termsHash,
+            }],
+          });
+        })().then(() => (onClose(), onDone())).catch(() => {});
+      }}>
+        <Field label="Counterparty company wallet" className="col-span-2"><input name="counterparty" required placeholder="0x…" className={inputClass} /></Field>
+        <Field label="Who sells"><Select name="seller" defaultValue="0"><option value="0">We sell</option><option value="1">They sell</option></Select></Field>
+        <Field label="Mineral"><Select name="mineral" defaultValue="GOLD">{MINERALS.map((m) => <option key={m} value={m}>{humanize(m)}</option>)}</Select></Field>
+        <Field label="Kg per delivery"><input name="qty" type="number" min="0.001" step="0.001" required className={inputClass} /></Field>
+        <Field label="Quantity tolerance (%)"><input name="tolerance" type="number" min={0} max={20} step="0.1" defaultValue={5} className={inputClass} /></Field>
+        <Field label="Price per kg (USD)"><input name="price" type="number" min="0.01" step="0.01" required className={inputClass} /></Field>
+        <Field label="Minimum grade (%)"><input name="grade" type="number" min={0} max={100} step="0.01" className={inputClass} /></Field>
+        <Field label="Number of deliveries"><input name="count" type="number" min={1} max={365} required defaultValue={12} className={inputClass} /></Field>
+        <Field label="Every (days)"><input name="interval" type="number" min={1} max={365} required defaultValue={30} className={inputClass} /></Field>
+        <Field label="First delivery in (days)"><input name="first" type="number" min={0} max={365} required defaultValue={14} className={inputClass} /></Field>
+        <Field label="Missed deliveries allowed"><input name="maxMissed" type="number" min={0} max={365} required defaultValue={1} className={inputClass} /></Field>
+        <Field label="Payment"><Select name="escrow" defaultValue="yes"><option value="yes">USDC through escrow</option><option value="no">Off-chain</option></Select></Field>
+        <Field label="Buyer review period (days)"><input name="review" type="number" min={1} max={30} required defaultValue={7} className={inputClass} /></Field>
+        <Field label="Inspection required"><Select name="inspection" defaultValue="yes"><option value="yes">Yes</option><option value="no">No</option></Select></Field>
+        <Field label="Proposal open for (days)"><input name="valid" type="number" min={1} max={60} required defaultValue={14} className={inputClass} /></Field>
+        <Field label="Transporter wallet (optional)" className="col-span-2"><input name="transporter" placeholder="0x… (leave empty for direct handover)" className={inputClass} /></Field>
+        <Field label="Distance (km)"><input name="distance" type="number" min={0} className={inputClass} /></Field>
+        <Field label="Fee per km (USD)"><input name="fee" type="number" min={0} step="0.01" className={inputClass} /></Field>
+        <Field label="Arbiter wallet (optional)" className="col-span-2"><input name="arbiter" placeholder="0x… neutral party for disputes" className={inputClass} /></Field>
+        <Field label="Terms (private)" className="col-span-2"><textarea name="terms" rows={3} required className={`${inputClass} h-auto py-3`} placeholder="Incoterms, sampling, packaging, governing law" /></Field>
+        <div className="col-span-2"><FilePicker value={files} onChange={setFiles} docType="Supply agreement" label="Signed contract or annexes (optional)" /></div>
+      </form>
+    </Modal>
+  );
+}
+
+function DispatchModal({ a, index, lots, onClose, onDone }: { a: Agreement; index: number; lots: FreeLot[]; onClose: () => void; onDone: () => void }) {
+  const { send, busy } = useChain();
+  const anchor = useAnchor();
+  const [files, setFiles] = useState<PickedFile[]>([]);
+  const [picked, setPicked] = useState<string[]>([]);
+  return (
+    <Modal title={`Dispatch delivery ${index + 1} · agreement #${a.id}`} subtitle={`${fmtGrams(a.quantityPerDelivery)} of ${humanize(a.mineralName)} due (±${a.quantityToleranceBps / 100}%). The lots are committed to the buyer; ${a.transporter ? "give the shipment carrying them" : "custody is handed over directly"}.`} onClose={onClose} footer={<><CancelButton onClick={onClose} /><SubmitButton form="dispatch-form">{busy ? "Waiting for wallet…" : "Sign & dispatch"}</SubmitButton></>}>
+      {lots.length === 0 ? <Empty>No free {humanize(a.mineralName)} lot to dispatch.</Empty> : (
+        <form id="dispatch-form" className="grid gap-4" onSubmit={(e) => {
+          const v = formValues(e);
+          if (!picked.length) return toast("Pick at least one lot", "error");
+          void (async () => {
+            const evidenceHash = files.length ? await anchor("B2B_DISPATCH", { files, data: { agreement: a.id, delivery: index } }) : zeroHash;
+            await send("Dispatch delivery", { ...C.b2b, functionName: "dispatchDelivery", args: [BigInt(a.id), BigInt(index), picked.map(BigInt), BigInt(v.shipment || 0), evidenceHash] });
+          })().then(() => (onClose(), onDone())).catch(() => {});
+        }}>
+          <div className="grid gap-2">
+            {lots.map((l) => (
+              <label key={l.id} className="flex items-center gap-3 rounded-xl border border-gray-100 px-3 py-2">
+                <input type="checkbox" checked={picked.includes(l.id)} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, l.id] : p.filter((x) => x !== l.id)))} />
+                Lot #{l.id} · {fmtGrams(l.quantity)}
+              </label>
+            ))}
+          </div>
+          <p className="text-xs text-ink/60">Picked {fmtGrams(lots.filter((l) => picked.includes(l.id)).reduce((n, l) => n + BigInt(l.quantity), BigInt(0)).toString())}</p>
+          {a.transporter && <Field label="Shipment id"><input name="shipment" type="number" min={1} required className={inputClass} /></Field>}
+          <FilePicker value={files} onChange={setFiles} docType="Delivery note" label="Delivery note, assay, export papers (optional)" />
+        </form>
+      )}
+    </Modal>
   );
 }
