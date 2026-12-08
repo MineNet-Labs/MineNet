@@ -8,6 +8,7 @@ import { IconCheck, IconExternalLink, IconEye, IconFileText, IconLoader2, IconPa
 import { useQuery } from "@tanstack/react-query";
 import { useSwitchChain } from "wagmi";
 import { Card, CardTitle, Modal, StatusBadge, inputClass, toast } from "@/components/ui";
+import { Select } from "@/components/ui/Select";
 import { WalletButton } from "@/components/wallet/ConnectWallet";
 import { API_URL, evidenceFile, resolveEvidence } from "@/lib/api";
 import { CHAIN_ID } from "@/lib/chain/contracts";
@@ -77,14 +78,28 @@ export function In({ label, hint, className = "", ...p }: React.InputHTMLAttribu
     </label>
   );
 }
-export function Sel({ label, options, className = "", ...p }: React.SelectHTMLAttributes<HTMLSelectElement> & { label: string; options: (string | [string, string])[] }) {
+/** "DEFAULT_ADMIN" → "Default admin"; short acronyms (RMB, BNR) and other text stay as they are. */
+const humanize = (v: string) => (/^[A-Z][A-Z0-9_]{4,}$/.test(v) ? (v.charAt(0) + v.slice(1).toLowerCase()).replace(/_/g, " ") : v);
+
+/** A labelled dropdown (MineNet's menu, not the browser's). Options are values, or [value, label] pairs. */
+export function Sel({ label, options, className = "", name, value, defaultValue, onChange, required, disabled }: {
+  label: string;
+  options: (string | [string, string])[];
+  className?: string;
+  name?: string;
+  value?: string;
+  defaultValue?: string;
+  onChange?: (e: { target: { value: string; name?: string } }) => void;
+  required?: boolean;
+  disabled?: boolean;
+}) {
   return (
-    <label className={`grid gap-1.5 text-sm ${className}`}>
+    <div className={`grid gap-1.5 text-sm ${className}`}>
       <span className="font-medium text-ink/80">{label}</span>
-      <select {...p} className={inputClass}>
-        {options.map((o) => (Array.isArray(o) ? <option key={o[0]} value={o[0]}>{o[1]}</option> : <option key={o} value={o}>{o}</option>))}
-      </select>
-    </label>
+      <Select aria-label={label} name={name} value={value} defaultValue={defaultValue} onChange={onChange} required={required} disabled={disabled}>
+        {options.map((o) => (Array.isArray(o) ? <option key={o[0]} value={o[0]}>{o[1]}</option> : <option key={o} value={o}>{humanize(o)}</option>))}
+      </Select>
+    </div>
   );
 }
 

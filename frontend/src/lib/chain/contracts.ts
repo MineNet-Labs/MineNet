@@ -106,3 +106,12 @@ export const LICENSING: Partial<Record<RoleName, string>> = {
   FINANCIER: "BNR",
 };
 export const INSTITUTIONS = ["RMB", "RRA", "RURA", "BNR"] as const;
+/** Full names of the licensing institutions, for menus. */
+export const INSTITUTION_NAMES: Record<(typeof INSTITUTIONS)[number], string> = {
+  RMB: "RMB · Rwanda Mines, Petroleum and Gas Board",
+  RRA: "RRA · Rwanda Revenue Authority",
+  RURA: "RURA · Rwanda Utilities Regulatory Authority",
+  BNR: "BNR · National Bank of Rwanda",
+};
+/** Institutions as [value, label] menu options. */
+export const INSTITUTION_OPTIONS = INSTITUTIONS.map((n) => [n, INSTITUTION_NAMES[n]] as [string, string]);

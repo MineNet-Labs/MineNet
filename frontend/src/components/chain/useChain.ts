@@ -8,6 +8,8 @@ import { useCallback, useState, useSyncExternalStore } from "react";
 import { BaseError, ContractFunctionRevertedError, UserRejectedRequestError, type Abi, type Address, type Hash, type TransactionReceipt } from "viem";
 import { useAccount, usePublicClient, useSignMessage, useSwitchChain, useWriteContract } from "wagmi";
 import { toast } from "@/components/ui";
+import { dismissToast } from "@/components/ui/Toast";
+import { txUrl } from "@/lib/subgraph";
 import { API_URL, ApiError, anchorEvidence, asBytes32, clearSession, sessionFor, signIn, type Visibility } from "@/lib/api";
 import { CHAIN_ID } from "@/lib/chain/contracts";
 
@@ -36,6 +38,9 @@ export function explain(e: unknown): string {
   }
   return e instanceof Error ? e.message : String(e);
 }
+
+/** A mined transaction that reverted (already reported with its Basescan link). */
+class Reverted extends Error {}
 
 /** Whether an error is the contract rejecting the call (as opposed to an RPC, network or wallet problem). */
 function isContractRevert(e: unknown) {
@@ -70,15 +75,20 @@ export function useChain() {
         }
         toast(`${label}: confirm in your wallet`, "info");
         const hash = await writeContractAsync(request);
-        toast(`${label}: sent, waiting for confirmation…`, "info");
+        const onBasescan = { href: txUrl(hash), label: "View on Basescan" };
+        const pending = toast(`${label}: sent, waiting for confirmation…`, "info", onBasescan);
         const receipt = await client.waitForTransactionReceipt({ hash });
-        if (receipt.status !== "success") throw new Error(`${label} reverted on-chain.`);
-        toast(`${label}: confirmed`);
+        dismissToast(pending);
+        if (receipt.status !== "success") {
+          toast(`${label} reverted on-chain.`, "error", onBasescan);
+          throw new Reverted(`${label} reverted on-chain.`);
+        }
+        toast(`${label}: confirmed`, "success", onBasescan);
         // The subgraph indexes a few seconds after the block.
         for (const ms of [3000, 8000, 15000]) setTimeout(() => void qc.invalidateQueries({ queryKey: ["subgraph"] }), ms);
         return { hash, receipt, result };
       } catch (e) {
-        toast(`${label} failed: ${explain(e)}`, "error");
+        if (!(e instanceof Reverted)) toast(`${label} failed: ${explain(e)}`, "error");
         throw e;
       } finally {
         setBusy(null);

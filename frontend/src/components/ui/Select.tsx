@@ -154,7 +154,7 @@ export function Select({
         <ul
           id={listId}
           role="listbox"
-          className={`absolute left-0 z-50 ${size === "sm" ? "w-max max-w-[320px] min-w-full" : "right-0"} ${up ? "bottom-full mb-1.5" : "top-full mt-1.5"} rounded-2xl border border-gray-100 bg-white p-1.5 shadow-[0_12px_32px_rgba(17,24,39,0.14)]`}
+          className={`absolute left-0 z-50 max-h-72 overflow-y-auto overscroll-contain ${size === "sm" ? "w-max max-w-[320px] min-w-full" : "right-0"} ${up ? "bottom-full mb-1.5" : "top-full mt-1.5"} rounded-2xl border border-gray-100 bg-white p-1.5 shadow-[0_12px_32px_rgba(17,24,39,0.14)]`}
         >
           {choices.map((o, i) => {
             const sel = o.value === current;
@@ -164,6 +164,7 @@ export function Select({
                 role="option"
                 aria-selected={sel}
                 aria-disabled={o.disabled}
+                ref={i === active ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined}
                 onMouseEnter={() => setActive(i)}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={(e) => {
