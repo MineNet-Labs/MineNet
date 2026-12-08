@@ -33,7 +33,7 @@ export function LandingNav({
 }: {
   nav: NavLink[];
   onJump: (e: React.MouseEvent, href: string) => void;
-  onConnected: () => void;
+  onConnected: (address?: string) => void;
 }) {
   const path = usePathname();
   const onHome = path === "/";

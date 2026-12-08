@@ -46,9 +46,9 @@ import {
 } from "@tabler/icons-react";
 import { PublicShell } from "@/components/landing/PublicShell";
 import { WalletButton } from "@/components/wallet/ConnectWallet";
-import { getState, useStore } from "@/lib/store";
+import { useStore } from "@/lib/store";
 import { activityByDay, networkActivity } from "@/lib/admin";
-import { homeFor } from "@/lib/wallet";
+import { resolveHome } from "@/lib/onchainHome";
 import { fmtKg } from "@/lib/data";
 import { firstName } from "@/components/ui";
 import { ownerNav } from "@/components/layout/Sidebar";
@@ -537,7 +537,7 @@ export default function Landing() {
           <p className="mx-auto mt-6 max-w-[620px] text-[18px] leading-relaxed text-ink/70">The future of mineral traceability isn&apos;t about changing the industry. It&apos;s about securing it, empowering the people in it, and moving it forward with trust.</p>
           <div className="mt-9 flex flex-wrap items-center justify-center gap-5">
             <Link href="/register" className="inline-flex items-center gap-2 rounded-full bg-[#1F5B3A] px-8 py-3.5 font-semibold text-white shadow-[0_10px_24px_rgba(31,91,58,0.3)] hover:bg-primary">Get started</Link>
-            <WalletButton onConnected={() => router.push(homeFor(getState()))} className="!bg-white !px-6 !py-3 !text-[15px] !font-semibold !text-ink shadow-sm hover:!bg-page" />
+            <WalletButton onConnected={(address) => void resolveHome(address).then(({ href }) => router.push(href))} className="!bg-white !px-6 !py-3 !text-[15px] !font-semibold !text-ink shadow-sm hover:!bg-page" />
           </div>
         </div>
         {/* Workspace preview, cut off by the next section */}
