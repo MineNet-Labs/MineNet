@@ -8,7 +8,7 @@ import { useCallback, useState, useSyncExternalStore } from "react";
 import { BaseError, ContractFunctionRevertedError, UserRejectedRequestError, type Abi, type Address, type Hash, type TransactionReceipt } from "viem";
 import { useAccount, usePublicClient, useSignMessage, useSwitchChain, useWriteContract } from "wagmi";
 import { toast } from "@/components/ui";
-import { API_URL, anchorEvidence, sessionFor, signIn, type Visibility } from "@/lib/api";
+import { API_URL, ApiError, anchorEvidence, asBytes32, clearSession, sessionFor, signIn, type Visibility } from "@/lib/api";
 import { CHAIN_ID } from "@/lib/chain/contracts";
 
 export type Call = { address: Address; abi: Abi; functionName: string; args?: readonly unknown[] };
@@ -37,6 +37,11 @@ export function explain(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 
+/** Whether an error is the contract rejecting the call (as opposed to an RPC, network or wallet problem). */
+function isContractRevert(e: unknown) {
+  return e instanceof BaseError && Boolean(e.walk((x) => x instanceof ContractFunctionRevertedError));
+}
+
 /** Sends contract calls from the connected wallet on Base Sepolia. */
 export function useChain() {
   const { address, chainId, isConnected } = useAccount();
@@ -52,8 +57,18 @@ export function useChain() {
       setBusy(label);
       try {
         if (chainId !== CHAIN_ID) await switchChainAsync({ chainId: CHAIN_ID });
-        // Simulate first: a contract error shows as a readable message before the wallet opens.
-        const { request, result } = await client.simulateContract({ ...call, args: call.args ?? [], account: address });
+        // Simulate first so a contract rejection shows its reason instead of a failed transaction. Only a real
+        // contract revert stops here; if the check itself fails (RPC or network), the wallet still opens.
+        let result: unknown;
+        let request: Parameters<typeof writeContractAsync>[0] = { ...call, args: call.args ?? [], chainId: CHAIN_ID } as Parameters<typeof writeContractAsync>[0];
+        try {
+          const sim = await client.simulateContract({ ...call, args: call.args ?? [], account: address });
+          result = sim.result;
+          request = sim.request as Parameters<typeof writeContractAsync>[0];
+        } catch (e) {
+          if (isContractRevert(e)) throw e;
+        }
+        toast(`${label}: confirm in your wallet`, "info");
         const hash = await writeContractAsync(request);
         toast(`${label}: sent, waiting for confirmation…`, "info");
         const receipt = await client.waitForTransactionReceipt({ hash });
@@ -106,9 +121,6 @@ export function useApiSession() {
       const t = await signIn(address, (message) => signMessageAsync({ message }));
       sessionListeners.forEach((l) => l());
       return t;
-    } catch (e) {
-      toast(`Sign-in failed: ${explain(e)}`, "error");
-      throw e;
     } finally {
       setSigning(false);
     }
@@ -117,18 +129,68 @@ export function useApiSession() {
   return { token, ensure, signing, enabled: Boolean(API_URL) };
 }
 
+/** API failures that should not block the transaction: unreachable, server errors, not configured. */
+function apiUnavailable(e: unknown) {
+  if (e instanceof ApiError) return e.status === 0 || e.status >= 500;
+  return e instanceof TypeError; // fetch could not reach the API (offline, DNS, CORS on an error page)
+}
+
+/** Hex sha256 of bytes. */
+async function sha256Hex(data: BufferSource) {
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** JSON with object keys sorted, so the same content always hashes the same. */
+function canonical(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(canonical).join(",")}]`;
+  if (v && typeof v === "object") return `{${Object.keys(v as object).sort().map((k) => `${JSON.stringify(k)}:${canonical((v as Record<string, unknown>)[k])}`).join(",")}}`;
+  return JSON.stringify(v ?? null);
+}
+
 /**
  * Pins files + data to IPFS as one evidence manifest and returns its bytes32
  * anchor, the value every `…Hash` argument takes. Signs in to the API first if needed.
+ *
+ * If the API cannot be reached, the transaction still goes ahead: the same
+ * content is hashed in the browser (a manifest of each file's sha256 plus the
+ * data) and that hash is anchored, with a warning that the files were not
+ * stored on IPFS. Cancelling the sign-in or an API refusal (e.g. not allowed)
+ * still stops the action.
  */
 export function useAnchor() {
   const { ensure } = useApiSession();
   const { address } = useAccount();
   return useCallback(
     async (kind: string, v: { files?: { file: File; docType: string }[]; data?: Record<string, unknown>; visibility?: Visibility } = {}) => {
-      const token = await ensure();
-      const ev = await anchorEvidence(token, { kind, files: v.files, data: v.data, uploadedBy: address ?? "wallet", visibility: v.visibility ?? "PRIVATE" });
-      return ev.anchor;
+      const store = async () => {
+        const token = await ensure();
+        const ev = await anchorEvidence(token, { kind, files: v.files, data: v.data, uploadedBy: address ?? "wallet", visibility: v.visibility ?? "PRIVATE" });
+        return ev.anchor;
+      };
+      try {
+        try {
+          return await store();
+        } catch (e) {
+          // An expired or revoked session: sign in again once.
+          if (e instanceof ApiError && e.status === 401 && address) {
+            clearSession(address);
+            return await store();
+          }
+          throw e;
+        }
+      } catch (e) {
+        if (!API_URL || apiUnavailable(e)) {
+          const files = [];
+          for (const f of v.files ?? []) files.push({ docType: f.docType, name: f.file.name, size: f.file.size, mimeType: f.file.type, sha256: `0x${await sha256Hex(await f.file.arrayBuffer())}` });
+          const manifest = { schema: "minenet.evidence/v1-local", kind, chainId: CHAIN_ID, data: v.data ?? null, files };
+          const anchor = asBytes32(await sha256Hex(new TextEncoder().encode(canonical(manifest))));
+          toast(`Document storage is unreachable, so ${files.length ? "the files were not stored on IPFS" : "the details were not stored"}; only their fingerprint goes on-chain. Keep your copies.`, "info");
+          return anchor;
+        }
+        toast(`Could not store the documents: ${explain(e)}`, "error");
+        throw e;
+      }
     },
     [address, ensure],
   );
