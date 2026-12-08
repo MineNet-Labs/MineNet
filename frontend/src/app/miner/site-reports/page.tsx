@@ -1,136 +1,67 @@
 "use client";
 
 import { useState } from "react";
-import { IconClock, IconNotes, IconPick, IconPlus, IconUsers } from "@tabler/icons-react";
-import { CancelButton, Card, CardTitle, Empty, Field, FilterSelect, Modal, PageHeader, PrimaryButton, StatCard, StatusBadge, SubmitButton, formValues, inputClass, toast } from "@/components/ui";
-import { Select } from "@/components/ui/Select";
-import { fmtKg, fmtNum, today } from "@/lib/data";
-import { fmtInputDate } from "@/lib/domain";
-import { getState, nextId, siteName, update, useMe, useStore } from "@/lib/store";
-import { downloadCSV } from "@/lib/csv";
-import { queueShiftReport, shiftReportStatus } from "@/lib/inspector";
+import { IconClipboardCheck, IconClipboardList, IconClipboardX, IconPlus } from "@tabler/icons-react";
+import { Card, Empty, PageHeader, PrimaryButton, StatCard, StatusBadge, type BadgeTone } from "@/components/ui";
+import { Tabs } from "@/components/ui/Tabs";
+import { EvidenceFiles } from "@/components/chain/ChainUI";
+import { HrGate } from "@/components/chain/HrShell";
+import { SiteReportModal } from "@/components/chain/SiteReportForm";
+import { TUNNELS_QUERY, type HrTunnel, type useCompanyHr } from "@/lib/chain/hr";
+import { fmtGrams, fmtTime, humanize, useSubgraph } from "@/lib/subgraph";
 
-/** End-of-shift report from each site: crew, hours, output and notes. */
-export default function ShiftReportsPage() {
-  const state = useStore((s) => s);
-  const me = useMe();
-  const { shiftReports, sites } = state;
-  const [site, setSite] = useState("");
-  const [adding, setAdding] = useState(false);
-  const rows = shiftReports.filter((r) => !site || siteName(state, r.siteId) === site);
-  const output = rows.reduce((n, r) => n + r.outputKg, 0);
-  const hours = rows.reduce((n, r) => n + r.hours * r.crew, 0);
+const tone: Record<string, BadgeTone> = { SUBMITTED: "pending", ACCEPTED: "success", REJECTED: "danger" };
 
+/** Shift and period reports on-chain (SiteOperations): filed by site staff, checked by the site inspector. */
+export default function SiteReportsPage() {
   return (
     <>
-      <PageHeader
-        title="Shift Reports"
-        subtitle="Each site manager closes every shift with crew, hours, output and anything the owner should know."
-        actions={<PrimaryButton icon={IconPlus} onClick={() => setAdding(true)}>Submit shift report</PrimaryButton>}
-      />
-
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard deltaDir="none" icon={IconNotes} tone="green" label="Reports" value={rows.length} delta="" note="submitted" />
-        <StatCard deltaDir="none" icon={IconPick} tone="orange" label="Output reported" value={fmtKg(output)} delta="" note="all shifts" />
-        <StatCard deltaDir="none" icon={IconClock} tone="violet" label="Labour hours" value={fmtNum(hours)} delta="" note="crew × hours" />
-        <StatCard deltaDir="none" icon={IconUsers} tone="gray" label="kg per labour hour" value={hours ? (output / hours).toFixed(2) : "—"} delta="" note="productivity" />
-      </div>
-
-      <Card className="pt-5">
-        <div className="flex items-center justify-between px-5">
-          <CardTitle icon={IconNotes} iconClass="text-[#1F5B3A]">Reports</CardTitle>
-          <div className="flex gap-3">
-            <FilterSelect label="All sites" options={sites.map((s) => s.name)} value={site} onChange={setSite} />
-            <button
-              onClick={() => {
-                downloadCSV("shift-reports", rows, [
-                  ["Report", (r) => r.id],
-                  ["Site", (r) => siteName(state, r.siteId)],
-                  ["Date", (r) => r.date],
-                  ["Shift", (r) => r.shift],
-                  ["Crew", (r) => r.crew],
-                  ["Hours", (r) => r.hours],
-                  ["Output kg", (r) => r.outputKg],
-                  ["Notes", (r) => r.notes],
-                  ["By", (r) => r.by],
-                ]);
-                toast("Shift reports exported");
-              }}
-              className="rounded-full border border-gray-200 px-4 py-2 text-sm hover:bg-page"
-            >
-              Export
-            </button>
-          </div>
-        </div>
-        <div className="mt-4 px-2 pb-4">
-          {rows.length === 0 ? (
-            <Empty>No shift reports yet.</Empty>
-          ) : (
-            <ul className="divide-y divide-gray-100">
-              {rows.map((r) => (
-                <li key={r.id} className="grid gap-2 px-3 py-4 md:grid-cols-[220px_1fr_auto]">
-                  <div>
-                    <p className="font-medium">{siteName(state, r.siteId)}</p>
-                    <p className="text-xs text-ink/60">{r.date} · {r.shift} shift · {r.id}</p>
-                  </div>
-                  <p className="text-sm text-ink/80">{r.notes}<span className="block text-xs text-ink/55">by {r.by}</span></p>
-                  <div className="text-right text-sm">
-                    <b className="font-heading text-lg">{fmtKg(r.outputKg)}</b>
-                    <span className="block text-xs text-ink/60">{r.crew} crew · {r.hours} h</span>
-                    <InspectionState reportId={r.id} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </Card>
-
-      {adding && (
-        <Modal title="Submit shift report" subtitle="The site inspector checks the output against the scale slip. Once approved it becomes an official extraction record." onClose={() => setAdding(false)} footer={<><CancelButton onClick={() => setAdding(false)} /><SubmitButton form="shift-form">Submit</SubmitButton></>}>
-          <form
-            id="shift-form"
-            className="grid grid-cols-2 gap-4"
-            onSubmit={(e) => {
-              const v = formValues(e);
-              const id = nextId(getState().shiftReports.map((r) => r.id), "SR-", 4);
-              const report = { id, siteId: v.site, date: fmtInputDate(v.date) || today(), shift: v.shift as "Day" | "Night", crew: Number(v.crew), outputKg: Number(v.output), hours: Number(v.hours), notes: v.notes, by: me.name };
-              update((s) => ({ shiftReports: [report, ...s.shiftReports] }));
-              // The site inspector verifies the weight before it counts as official extraction.
-              queueShiftReport(report);
-              toast(`Shift report ${id} submitted to the site inspector`);
-              setAdding(false);
-            }}
-          >
-            <Field label="Site">
-              <Select name="site" required defaultValue={sites.length === 1 ? sites[0].id : ""}>
-                <option value="" disabled>Select site</option>
-                {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </Select>
-            </Field>
-            <Field label="Shift">
-              <Select name="shift" defaultValue="Day">
-                <option>Day</option>
-                <option>Night</option>
-              </Select>
-            </Field>
-            <Field label="Date"><input name="date" type="date" required defaultValue={new Date().toISOString().slice(0, 10)} className={inputClass} /></Field>
-            <Field label="Crew size"><input name="crew" type="number" min={1} required className={inputClass} /></Field>
-            <Field label="Hours worked"><input name="hours" type="number" min={1} max={24} required defaultValue={9} className={inputClass} /></Field>
-            <Field label="Output (kg)"><input name="output" type="number" min={0} required className={inputClass} /></Field>
-            <Field label="Notes" className="col-span-2"><textarea name="notes" required rows={3} className={`${inputClass} h-auto py-3`} placeholder="Breakdowns, safety, geology, anything unusual" /></Field>
-          </form>
-        </Modal>
-      )}
+      <PageHeader title="Site reports" subtitle="Shift logs and period reports filed on-chain. The site inspector accepts or rejects each one and verifies the declared output." />
+      <HrGate what="file site reports">{(hr) => <Reports hr={hr} />}</HrGate>
     </>
   );
 }
 
-/** Where the report is in the inspector's review (reports filed before the inspector seat show nothing). */
-function InspectionState({ reportId }: { reportId: string }) {
-  const sub = useStore((s) => shiftReportStatus(s, reportId));
-  if (!sub) return null;
-  if (sub.status === "Pending") return <span className="mt-1 inline-block"><StatusBadge tone="pending">Awaiting inspector</StatusBadge></span>;
-  if (sub.status === "Approved") return <span className="mt-1 inline-block" title={sub.decision?.txHash}><StatusBadge tone="success">Verified {fmtKg(sub.decision?.verifiedKg ?? sub.scaleKg)}</StatusBadge></span>;
-  return <span className="mt-1 block max-w-[220px] text-xs text-danger" title={sub.decision?.reason}><StatusBadge tone="danger">Rejected</StatusBadge> {sub.decision?.reason}</span>;
+function Reports({ hr }: { hr: ReturnType<typeof useCompanyHr> }) {
+  const [tab, setTab] = useState("All");
+  const [adding, setAdding] = useState(false);
+  const { data } = useSubgraph<{ tunnels: HrTunnel[] }>(["tunnels", hr.org], TUNNELS_QUERY, { org: hr.org ?? "" }, { enabled: Boolean(hr.org) });
+  const all = hr.reports;
+  const rows = all.filter((r) => tab === "All" || r.status === tab.toUpperCase());
+
+  return (
+    <>
+      <div className="flex justify-end"><PrimaryButton icon={IconPlus} onClick={() => setAdding(true)} disabled={!hr.sites.length}>File report</PrimaryButton></div>
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+        <StatCard deltaDir="none" icon={IconClipboardList} tone="orange" label="Waiting for inspector" value={all.filter((r) => r.status === "SUBMITTED").length} delta="" note="reports" />
+        <StatCard deltaDir="none" icon={IconClipboardCheck} tone="green" label="Accepted" value={all.filter((r) => r.status === "ACCEPTED").length} delta="" note="reports" />
+        <StatCard deltaDir="none" icon={IconClipboardX} tone="gray" label="Rejected" value={all.filter((r) => r.status === "REJECTED").length} delta="" note="reports" />
+      </div>
+      <Card className="pt-5">
+        <div className="border-b border-gray-100 px-5">
+          <Tabs value={tab} onChange={setTab} items={["All", "Submitted", "Accepted", "Rejected"].map((k) => ({ key: k, label: k === "Submitted" ? "Waiting" : k, count: k === "All" ? all.length : all.filter((r) => r.status === k.toUpperCase()).length }))} />
+        </div>
+        <div className="overflow-x-auto px-2 py-4">
+          {rows.length === 0 ? <Empty>{hr.sites.length ? "No reports on-chain yet." : "Register a mine site first."}</Empty> : (
+            <table className="w-full text-left text-sm">
+              <thead className="bg-head"><tr>{["Report", "Site", "Covers", "Output (declared → verified)", "Status", "Files"].map((h) => <th key={h} className="px-3 py-3 text-[13px] font-medium">{h}</th>)}</tr></thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.id} className="border-b border-gray-100 last:border-0">
+                    <td className="px-3 py-3 font-medium">#{r.id}<span className="block text-xs font-normal text-ink/60">{humanize(r.kind)} · {fmtTime(r.submittedAt)}</span></td>
+                    <td className="px-3">#{r.site.id}</td>
+                    <td className="px-3">{fmtTime(r.periodStart)} → {fmtTime(r.periodEnd)}</td>
+                    <td className="px-3">{r.outputs.length ? r.outputs.map((o) => <span key={o.mineralName} className="block">{humanize(o.mineralName)}: {fmtGrams(o.estimated)}{r.status === "ACCEPTED" ? ` → ${fmtGrams(o.verified)}` : ""}</span>) : "—"}</td>
+                    <td className="px-3"><StatusBadge tone={tone[r.status] ?? "neutral"}>{r.status === "SUBMITTED" ? "Waiting" : humanize(r.status)}</StatusBadge></td>
+                    <td className="px-3"><EvidenceFiles anchor={r.reportHash} compact /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </Card>
+      {adding && <SiteReportModal sites={hr.sites} tunnels={data?.tunnels ?? []} onClose={() => setAdding(false)} onDone={() => setTab("Submitted")} />}
+    </>
+  );
 }
