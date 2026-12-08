@@ -170,3 +170,20 @@ export const TUNNELS_QUERY = `query($org: String!) { tunnels(first: 500, where: 
 
 /** Badge tone per tunnel status. */
 export const tunnelTone: Record<string, "success" | "pending" | "neutral"> = { ACTIVE: "success", INACTIVE: "pending", CLOSED: "neutral" };
+
+/** MineSiteRegistry SafetyMeasure, in enum order. */
+export const SAFETY_MEASURES = ["Fencing", "Backfilling", "Warning signs", "Slope stabilisation", "Drainage", "Revegetation", "Security guard", "Other"] as const;
+/** A company site with its minerals, as the sites pages show it. */
+export type SiteFull = {
+  id: string; province: string; district: string; sector: string; cell: string; village: string; latitude: number; longitude: number;
+  status: string; validation: string; validUntil: string | null; lastSafetyInspectionPassed: boolean | null; lastSafetyInspectionAt: string | null; registeredAt: string;
+  concession: { id: string; licence: { id: string; status: string; validUntil: string } };
+  manager: { id: string } | null; hr: { id: string } | null; inspector: { id: string } | null;
+  minerals: { mineralName: string; extracted: string; lotted: string; ceiling: string | null; declaredReserve: string | null; reserveVerified: boolean }[];
+};
+/** Query for a company's sites in full; variables { org }. */
+export const SITES_QUERY = `query($org: String!) { sites(where: { organization: $org }, orderBy: registeredAt, orderDirection: desc) {
+  id province district sector cell village latitude longitude status validation validUntil lastSafetyInspectionPassed lastSafetyInspectionAt registeredAt
+  concession { id licence { id status validUntil } } manager { id } hr { id } inspector { id }
+  minerals { mineralName extracted lotted ceiling declaredReserve reserveVerified }
+} }`;
