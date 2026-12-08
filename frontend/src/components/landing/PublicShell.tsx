@@ -8,9 +8,10 @@ import { IconBrandWhatsapp, IconMail } from "@tabler/icons-react";
 import { Toaster } from "@/components/ui/Toast";
 import { ConfirmHost } from "@/components/ui/Confirm";
 import { LandingNav } from "@/components/landing/LandingNav";
-import { getState, useStore } from "@/lib/store";
+import { useStore } from "@/lib/store";
 import { toast } from "@/components/ui";
-import { PORTAL, freshlyApproved, homeFor, markWelcomed } from "@/lib/wallet";
+import { PORTAL, freshlyApproved, markWelcomed } from "@/lib/wallet";
+import { resolveHome } from "@/lib/onchainHome";
 
 /** Landing links are sections of the home page, except the marketplace. */
 const NAV = [
@@ -77,8 +78,12 @@ export function PublicShell({
 }) {
   const router = useRouter();
   const path = usePathname();
-  // After connecting: straight to the wallet's portal, or to the role page.
-  const onConnected = () => router.push(homeFor(getState()));
+  // After connecting: the interface for the wallet's on-chain role, else its saved role, else the role page.
+  const onConnected = (address?: string) =>
+    void resolveHome(address).then(({ href, label }) => {
+      if (label) toast(`Signed in as ${label}`, "info");
+      router.push(href);
+    });
   // Coming back after the authority approved the role: straight into the portal.
   const approvedNow = useStore((s) => freshlyApproved(s));
   useEffect(() => {
