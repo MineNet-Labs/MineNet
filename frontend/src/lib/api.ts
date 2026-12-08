@@ -18,8 +18,12 @@ export class ApiError extends Error {
 
 const KEY = (address: string) => `minenet.api.session.${address.toLowerCase()}`;
 type Session = { token: string; at: number };
-/** Tokens last 7 days; refresh a day early. */
-const MAX_AGE = 6 * 86_400_000;
+/**
+ * The API sign-in lasts as long as the wallet session: it is cleared when the
+ * wallet disconnects. Tokens are issued for 7 days; an expired one is replaced
+ * by signing in again on the next upload.
+ */
+const MAX_AGE = 7 * 86_400_000;
 
 export function sessionFor(address?: string) {
   if (!address || typeof window === "undefined") return null;

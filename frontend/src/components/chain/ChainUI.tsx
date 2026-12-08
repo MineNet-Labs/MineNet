@@ -11,6 +11,8 @@ import { Card, CardTitle, Modal, StatusBadge, inputClass, toast } from "@/compon
 import { WalletButton } from "@/components/wallet/ConnectWallet";
 import { API_URL, evidenceFile, resolveEvidence } from "@/lib/api";
 import { CHAIN_ID } from "@/lib/chain/contracts";
+import { useStore } from "@/lib/store";
+import { useWalletRestoring } from "@/lib/walletSession";
 import { shortHex, txUrl, useSubgraph } from "@/lib/subgraph";
 import { explain, useApiSession, useChain } from "./useChain";
 
@@ -18,6 +20,22 @@ import { explain, useApiSession, useChain } from "./useChain";
 export function ChainGate({ children, what = "use this console" }: { children: React.ReactNode; what?: string }) {
   const { isConnected, wrongChain } = useChain();
   const { switchChain, isPending } = useSwitchChain();
+  const restoring = useWalletRestoring();
+  const saved = useStore((s) => s.walletAddress);
+  if (!isConnected && saved && restoring)
+    return (
+      <Card className="flex items-center gap-3 p-6 text-sm text-ink/70">
+        <IconLoader2 className="size-5 animate-spin text-[#1F5B3A]" /> Reconnecting your wallet…
+      </Card>
+    );
+  if (!isConnected && saved)
+    return (
+      <Card className="flex flex-col items-start gap-4 p-6">
+        <p className="flex items-center gap-2 font-semibold"><IconPlugConnected className="size-5 text-[#1F5B3A]" /> Unlock your wallet to {what}.</p>
+        <p className="text-sm text-ink/60">You&apos;re still signed in as {shortHex(saved)}, but your wallet isn&apos;t answering. Unlock it (or open it), then continue.</p>
+        <WalletButton />
+      </Card>
+    );
   if (!isConnected)
     return (
       <Card className="flex flex-col items-start gap-4 p-6">
