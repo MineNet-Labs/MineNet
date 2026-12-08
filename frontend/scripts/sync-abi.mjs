@@ -8,10 +8,9 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const src = path.resolve(here, "../../deployments");
 const out = path.resolve(here, "../src/lib/chain/abi");
-const CONTRACTS = [
-  "MineNetRegistry", "LicenceRegistry", "MineSiteRegistry", "WorkforceManager", "SiteOperations", "LotPassport",
-  "InspectionRegistry", "Marketplace", "EscrowManager", "DeliveryManager", "CurrencyManager",
-];
+// Every deployed contract that has an ABI (OracleRateFeed, SupplyChainExplorer etc. included).
+const dep0 = JSON.parse(fs.readFileSync(path.join(src, "base-sepolia.json"), "utf8"));
+const CONTRACTS = Object.keys(dep0.contracts).filter((c) => fs.existsSync(path.join(src, "abi", `${c}.json`)));
 fs.mkdirSync(out, { recursive: true });
 for (const c of CONTRACTS) fs.copyFileSync(path.join(src, "abi", `${c}.json`), path.join(out, `${c}.json`));
 const dep = JSON.parse(fs.readFileSync(path.join(src, "base-sepolia.json"), "utf8"));

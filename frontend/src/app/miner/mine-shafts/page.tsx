@@ -1,131 +1,64 @@
 "use client";
 
 import Link from "next/link";
-import { withConfirm } from "@/components/ui/Confirm";
-import { useMemo, useState } from "react";
-import { IconBuildingFactory2, IconCircleCheck, IconDownload, IconLock, IconPick, IconPlus, IconRuler, IconTool, IconPlayerPlay } from "@tabler/icons-react";
-import {
-  Card,
-  CardTitle,
-  Empty,
-  FilterSelect,
-  PageHeader,
-  Pagination,
-  PrimaryButton,
-  RowMenu,
-  StatCard,
-  StatusBadge,
-  statusTone,
-  toast,
-  usePaged,
-} from "@/components/ui";
-import { AddShaftModal } from "@/components/forms";
-import type { ShaftStatus } from "@/lib/data";
-import { siteName, update, useStore } from "@/lib/store";
-import { downloadCSV } from "@/lib/csv";
+import { useState } from "react";
+import { IconPick, IconPlayerPause, IconPlayerPlay, IconPlus } from "@tabler/icons-react";
+import { Card, Empty, PageHeader, PrimaryButton, StatCard, StatusBadge } from "@/components/ui";
+import { HrGate } from "@/components/chain/HrShell";
+import { SiteReportModal } from "@/components/chain/SiteReportForm";
+import { TUNNELS_QUERY, tunnelTone, type HrTunnel, type useCompanyHr } from "@/lib/chain/hr";
+import { fmtTime, humanize, useSubgraph } from "@/lib/subgraph";
 
-const shaftTone = (s: ShaftStatus) => statusTone(s === "Maintenance" ? "pending" : s);
-
+/** Tunnels (shafts) on-chain: opened, paused and closed through period reports (SiteOperations). */
 export default function MineShaftsPage() {
-  const state = useStore((s) => s);
-  const { shafts, records, sites } = state;
-  const [site, setSite] = useState("");
-  const [status, setStatus] = useState("");
-  const [open, setOpen] = useState(false);
-
-  const rows = useMemo(
-    () => shafts.filter((s) => (!site || siteName(state, s.siteId) === site) && (!status || s.status === status)),
-    [shafts, site, status, state],
+  return (
+    <>
+      <PageHeader title="Mine shafts" subtitle="Tunnels recorded on-chain. A shaft is opened, paused or closed by filing a period report with the change, which the site inspector then checks." />
+      <HrGate what="manage shafts">{(hr) => <Shafts hr={hr} />}</HrGate>
+    </>
   );
-  const { rows: page, pager } = usePaged(rows, 8);
-  const output = (id: string) => records.filter((r) => r.shaftId === id && r.status === "Approved").reduce((t, r) => t + r.quantityKg, 0);
+}
 
-  const setStatusOf = (id: string, s: ShaftStatus) => {
-    update((st) => ({ shafts: st.shafts.map((x) => (x.id === id ? { ...x, status: s } : x)) }));
-    toast(`Shaft ${id} set to ${s.toLowerCase()}`, "info");
-  };
-
-  const count = (s: ShaftStatus) => shafts.filter((x) => x.status === s).length;
-  const avgDepth = Math.round(shafts.reduce((t, s) => t + s.depthM, 0) / Math.max(1, shafts.length));
+function Shafts({ hr }: { hr: ReturnType<typeof useCompanyHr> }) {
+  const { data, refetch } = useSubgraph<{ tunnels: HrTunnel[] }>(["tunnels", hr.org], TUNNELS_QUERY, { org: hr.org ?? "" }, { enabled: Boolean(hr.org), refetchMs: 20_000 });
+  const tunnels = data?.tunnels ?? [];
+  const [change, setChange] = useState<{ siteId?: string; name: string; status: string } | null>(null);
 
   return (
     <>
-      <PageHeader
-        title="Mine Shafts"
-        subtitle="Monitor shaft status, depth and output across all your sites."
-        actions={<PrimaryButton icon={IconPlus} onClick={() => setOpen(true)}>Add Shaft</PrimaryButton>}
-      />
-
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={IconPick} tone="orange" label="Total Shafts" value={shafts.length} />
-        <StatCard icon={IconCircleCheck} tone="green" label="Operational" value={count("Operational")} />
-        <StatCard icon={IconTool} tone="orange" label="Under Maintenance" value={count("Maintenance")} delta="0" deltaDir="none" deltaClass="text-ink/70" />
-        <StatCard icon={IconRuler} tone="violet" label="Average Depth" value={`${avgDepth} m`} />
+      <div className="flex justify-end"><PrimaryButton icon={IconPlus} onClick={() => setChange({ name: "", status: "1" })} disabled={!hr.sites.length}>Open a shaft</PrimaryButton></div>
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+        <StatCard deltaDir="none" icon={IconPlayerPlay} tone="green" label="Active" value={tunnels.filter((t) => t.status === "ACTIVE").length} delta="" note="shafts" />
+        <StatCard deltaDir="none" icon={IconPlayerPause} tone="orange" label="Paused" value={tunnels.filter((t) => t.status === "INACTIVE").length} delta="" note="shafts" />
+        <StatCard deltaDir="none" icon={IconPick} tone="gray" label="Closed" value={tunnels.filter((t) => t.status === "CLOSED").length} delta="" note="shafts" />
       </div>
-
-      <Card className="pt-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5">
-          <CardTitle icon={IconBuildingFactory2}>All Shafts</CardTitle>
-          <div className="flex gap-2">
-            <FilterSelect label="All sites" options={sites.map((s) => s.name)} value={site} onChange={setSite} />
-            <FilterSelect label="All statuses" options={["Operational", "Maintenance", "Closed"]} value={status} onChange={setStatus} />
-            <button
-              aria-label="Export shafts"
-              onClick={() => {
-                downloadCSV("mine-shafts", rows, [
-                  ["Shaft", (s) => s.name],
-                  ["Site", (s) => siteName(state, s.siteId)],
-                  ["Mineral", (s) => s.mineral],
-                  ["Depth (m)", (s) => s.depthM],
-                  ["Status", (s) => s.status],
-                  ["Approved output (kg)", (s) => output(s.id)],
-                  ["Last inspection", (s) => s.lastInspection],
-                ]);
-                toast(`${rows.length} shafts exported`);
-              }}
-              className="grid size-10 place-items-center rounded-full border border-gray-200 hover:bg-page"
-            >
-              <IconDownload className="size-4" />
-            </button>
-          </div>
-        </div>
-        <div className="mt-5 overflow-x-auto px-2">
-          {page.length === 0 ? (
-            <Empty>No shafts match these filters.</Empty>
-          ) : (
-            <table className="w-full text-left text-[15px]">
-              <thead className="bg-head">
-                <tr>{["Shaft", "Mining site", "Mineral", "Depth", "Approved output", "Last inspection", "Status", ""].map((h, i) => <th key={i} className="px-4 py-3.5 text-[13px] font-medium">{h}</th>)}</tr>
-              </thead>
-              <tbody>
-                {page.map((s) => (
-                  <tr key={s.id} className="border-b border-gray-100">
-                    <td className="px-4 py-3.5 font-semibold"><Link href={`/miner/mine-shafts/${s.id}`} className="hover:text-[#1F5B3A] hover:underline">{s.name}</Link></td>
-                    <td className="px-4"><Link href={`/miner/mining-sites/${s.siteId}`} className="hover:text-[#1F5B3A] hover:underline">{siteName(state, s.siteId)}</Link></td>
-                    <td className="px-4">{s.mineral}</td>
-                    <td className="px-4">{s.depthM} m</td>
-                    <td className="px-4">{output(s.id).toLocaleString()} kg</td>
-                    <td className="px-4 text-ink/70">{s.lastInspection}</td>
-                    <td className="px-4"><StatusBadge tone={shaftTone(s.status)}>{s.status}</StatusBadge></td>
-                    <td className="px-4 text-right">
-                      <RowMenu
-                        items={[
-                          ...(s.status !== "Operational" ? [{ label: "Mark operational", icon: IconPlayerPlay, onClick: () => setStatusOf(s.id, "Operational") }] : []),
-                          ...(s.status !== "Maintenance" ? [{ label: "Set under maintenance", icon: IconTool, onClick: () => setStatusOf(s.id, "Maintenance") }] : []),
-                          ...(s.status !== "Closed" ? [{ label: "Close shaft", icon: IconLock, danger: true, onClick: withConfirm({ title: "Close shaft?", message: `${s.name} will be marked closed and no new extraction can be recorded there.`, confirmLabel: "Close shaft", tone: "danger" }, () => setStatusOf(s.id, "Closed")) }] : []),
-                        ]}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-        <Pagination {...pager} noun="shafts" />
+      <Card className="overflow-x-auto px-2 py-4">
+        {tunnels.length === 0 ? <Empty>{hr.sites.length ? "No shafts on-chain yet. Open one with a period report." : "Register a mine site first."}</Empty> : (
+          <table className="w-full text-left text-sm">
+            <thead className="bg-head"><tr>{["Shaft", "Site", "Status", "Last report", "Updated", ""].map((h) => <th key={h} className="px-3 py-3 text-[13px] font-medium">{h}</th>)}</tr></thead>
+            <tbody>
+              {tunnels.map((t) => (
+                <tr key={t.id} className="border-b border-gray-100 last:border-0">
+                  <td className="px-3 py-3 font-medium"><Link href={`/miner/mine-shafts/${encodeURIComponent(t.id)}`} className="hover:underline">{t.tunnelName}</Link></td>
+                  <td className="px-3">#{t.site.id} · {t.site.district}</td>
+                  <td className="px-3"><StatusBadge tone={tunnelTone[t.status] ?? "neutral"}>{humanize(t.status)}</StatusBadge></td>
+                  <td className="px-3">#{t.lastReport.id}</td>
+                  <td className="px-3">{fmtTime(t.updatedAt)}</td>
+                  <td className="px-3 text-right">
+                    {t.status !== "CLOSED" && (
+                      <span className="flex justify-end gap-2">
+                        <button onClick={() => setChange({ siteId: t.site.id, name: t.tunnelName, status: t.status === "ACTIVE" ? "2" : "1" })} className="text-xs font-medium text-[#1F5B3A] underline">{t.status === "ACTIVE" ? "Pause" : "Reopen"}</button>
+                        <button onClick={() => setChange({ siteId: t.site.id, name: t.tunnelName, status: "3" })} className="text-xs text-ink/60 underline">Close</button>
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </Card>
-
-      {open && <AddShaftModal onClose={() => setOpen(false)} />}
+      {change && <SiteReportModal sites={hr.sites} tunnels={tunnels} initial={{ kind: 0, siteId: change.siteId, change: { name: change.name, status: change.status } }} onClose={() => setChange(null)} onDone={() => void refetch()} />}
     </>
   );
 }

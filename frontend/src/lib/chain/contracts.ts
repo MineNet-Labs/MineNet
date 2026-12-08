@@ -15,6 +15,17 @@ import Marketplace from "./abi/Marketplace.json";
 import EscrowManager from "./abi/EscrowManager.json";
 import DeliveryManager from "./abi/DeliveryManager.json";
 import CurrencyManager from "./abi/CurrencyManager.json";
+import PayrollEngine from "./abi/PayrollEngine.json";
+import SupplyChain from "./abi/SupplyChain.json";
+import CertificateRegistry from "./abi/CertificateRegistry.json";
+import LotFinance from "./abi/LotFinance.json";
+import B2B from "./abi/B2B.json";
+import B2BServices from "./abi/B2BServices.json";
+import AuditRegistry from "./abi/AuditRegistry.json";
+import LotTagRegistry from "./abi/LotTagRegistry.json";
+import CargoTracker from "./abi/CargoTracker.json";
+import MineralPriceOracle from "./abi/MineralPriceOracle.json";
+import OracleRateFeed from "./abi/OracleRateFeed.json";
 
 export const CHAIN_ID = deployment.chainId; // 84532, Base Sepolia
 export const ADMIN_ADDRESS = deployment.admin.toLowerCase();
@@ -34,6 +45,17 @@ export const C = {
   escrow: { address: at("EscrowManager"), abi: EscrowManager as Abi },
   delivery: { address: at("DeliveryManager"), abi: DeliveryManager as Abi },
   currencies: { address: at("CurrencyManager"), abi: CurrencyManager as Abi },
+  payroll: { address: at("PayrollEngine"), abi: PayrollEngine as Abi },
+  supplyChain: { address: at("SupplyChain"), abi: SupplyChain as Abi },
+  certificates: { address: at("CertificateRegistry"), abi: CertificateRegistry as Abi },
+  lotFinance: { address: at("LotFinance"), abi: LotFinance as Abi },
+  b2b: { address: at("B2B"), abi: B2B as Abi },
+  b2bServices: { address: at("B2BServices"), abi: B2BServices as Abi },
+  audits: { address: at("AuditRegistry"), abi: AuditRegistry as Abi },
+  tags: { address: at("LotTagRegistry"), abi: LotTagRegistry as Abi },
+  cargo: { address: at("CargoTracker"), abi: CargoTracker as Abi },
+  priceOracle: { address: at("MineralPriceOracle"), abi: MineralPriceOracle as Abi },
+  rateFeed: { address: at("OracleRateFeed"), abi: OracleRateFeed as Abi },
 } as const;
 export type ContractRef = (typeof C)[keyof typeof C];
 

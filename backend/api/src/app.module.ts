@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { RateLimitGuard } from './common/guards/rate-limit.guard.js';
 import { HealthModule } from './health/health.module.js';
 import { AccessModule } from './modules/access/access.module.js';
 import { AiModule } from './modules/ai/ai.module.js';
@@ -29,12 +29,6 @@ import { PrismaModule } from './prisma/prisma.module.js';
     ConfigModule.forRoot({
       isGlobal: true,
     }),
-    ThrottlerModule.forRoot([
-      {
-        ttl: 60_000,
-        limit: 120,
-      },
-    ]),
     PrismaModule,
     Web3Module,
     HealthModule,
@@ -58,7 +52,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     AppService,
     {
       provide: APP_GUARD,
-      useClass: ThrottlerGuard,
+      useClass: RateLimitGuard,
     },
     {
       provide: APP_GUARD,

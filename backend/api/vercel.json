@@ -1,14 +1,21 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "npm install",
+  "installCommand": "npm install --include=dev",
   "buildCommand": "npm run build",
   "outputDirectory": "public",
-  "regions": ["dub1"],
+  "regions": [
+    "dub1"
+  ],
   "functions": {
     "api/index.js": {
-      "includeFiles": "{dist/**,chain/**,node_modules/swagger-ui-dist/**}"
+      "includeFiles": "{dist/**,chain/**,node_modules/swagger-ui-dist/**,node_modules/.prisma/client/**,node_modules/@prisma/client/**}"
     }
   },
-  "rewrites": [{ "source": "/(.*)", "destination": "/api" }]
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api"
+    }
+  ]
 }
