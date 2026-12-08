@@ -4,10 +4,13 @@ import "@rainbow-me/rainbowkit/styles.css";
 import { RainbowKitProvider, connectorsForWallets, lightTheme, type DisclaimerComponent, type Theme } from "@rainbow-me/rainbowkit";
 import { coinbaseWallet, injectedWallet, metaMaskWallet, rainbowWallet, walletConnectWallet } from "@rainbow-me/rainbowkit/wallets";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { WagmiProvider, createConfig, http, useAccount } from "wagmi";
 import { baseSepolia } from "wagmi/chains";
+import { clearSession } from "@/lib/api";
+import { getState } from "@/lib/store";
 import { setWallet } from "@/lib/wallet";
+import { markRestored } from "@/lib/walletSession";
 
 // MineNet's contracts are deployed on Base Sepolia (deployments/base-sepolia.json).
 // Mobile wallets connect through
@@ -63,13 +66,36 @@ const Disclaimer: DisclaimerComponent = ({ Text }) => (
   <Text>Your wallet address is your MineNet account: no password, and MineNet never holds your keys. Mobile banking is coming soon.</Text>
 );
 
-/** Keeps MineNet's identity in step with the connected wallet (reconnects on return). */
+/**
+ * Keeps MineNet's identity in step with the wallet. The session lasts until
+ * the user disconnects: on page load the wallet starts "disconnected" and then
+ * reconnects, so only a connected → disconnected change (the user
+ * disconnecting here or in the wallet) ends it. The API sign-in ends with it.
+ */
 function WalletSync() {
   const { address, status, connector } = useAccount();
+  const was = useRef<{ status: string; address?: string }>({ status });
   useEffect(() => {
-    if (status === "connected" && address) setWallet(address, connector?.name);
-    if (status === "disconnected") setWallet("");
+    const prev = was.current;
+    if (status === "connected" && address) {
+      setWallet(address, connector?.name);
+      markRestored();
+    }
+    if (status === "disconnected") {
+      if (prev.status === "connected") {
+        if (prev.address) clearSession(prev.address);
+        setWallet("");
+      }
+      // A reconnect attempt that ended without a wallet (locked, or never connected here).
+      if (prev.status === "reconnecting" || prev.status === "connected" || !getState().walletAddress) markRestored();
+    }
+    was.current = { status, address: address ?? prev.address };
   }, [address, status, connector]);
+  // Don't wait forever on a wallet extension that never answers.
+  useEffect(() => {
+    const t = setTimeout(markRestored, 6000);
+    return () => clearTimeout(t);
+  }, []);
   return null;
 }
 

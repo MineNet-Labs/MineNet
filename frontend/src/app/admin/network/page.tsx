@@ -6,7 +6,7 @@ import { PageHeader, StatusBadge } from "@/components/ui";
 import { CRUMB } from "@/components/admin/common";
 import { ChainGate, FilePicker, Go, In, Panel, Sel, StorageNotice, type PickedFile } from "@/components/chain/ChainUI";
 import { useAnchor, useChain } from "@/components/chain/useChain";
-import { C, INSTITUTIONS, LICENSING, ROLES, USDC, dateToUnix, orgIdOf, roleId, short32, type RoleName } from "@/lib/chain/contracts";
+import { C, INSTITUTIONS, INSTITUTION_OPTIONS, LICENSING, ROLES, USDC, dateToUnix, orgIdOf, roleId, short32, type RoleName } from "@/lib/chain/contracts";
 import { shortHex } from "@/lib/subgraph";
 import { isAddress, zeroHash, type Hex } from "viem";
 
@@ -115,7 +115,7 @@ function AdminConsole() {
           }}
         >
           <In label="Regulator wallet" placeholder="0x…" value={reg.wallet} onChange={(e) => setReg({ ...reg, wallet: e.target.value.trim() })} required pattern="^0x[0-9a-fA-F]{40}$" />
-          <Sel label="Institution" value={reg.org} onChange={(e) => setReg({ ...reg, org: e.target.value })} options={[...INSTITUTIONS]} />
+          <Sel label="Institution" value={reg.org} onChange={(e) => setReg({ ...reg, org: e.target.value })} options={INSTITUTION_OPTIONS} />
           <In label="Appointment valid until" type="date" value={reg.expiry} onChange={(e) => setReg({ ...reg, expiry: e.target.value })} />
           <FilePicker value={regFiles} onChange={setRegFiles} docType="Appointment" label="Appointment letter" />
           <div><Go busy={busy === "Onboard regulator"}>Onboard regulator</Go></div>
@@ -132,7 +132,7 @@ function AdminConsole() {
           }}
         >
           <Sel label="Role" value={auth.role} onChange={(e) => setAuth({ ...auth, role: e.target.value, org: LICENSING[e.target.value as RoleName] ?? auth.org })} options={ROLES.filter((r) => r !== "REGULATOR")} />
-          <Sel label="Licensing institution" value={auth.org} onChange={(e) => setAuth({ ...auth, org: e.target.value })} options={[...INSTITUTIONS]} />
+          <Sel label="Licensing institution" value={auth.org} onChange={(e) => setAuth({ ...auth, org: e.target.value })} options={INSTITUTION_OPTIONS} />
           <div><Go busy={busy === "Set role authority"}>Set authority</Go></div>
         </form>
       </Panel>

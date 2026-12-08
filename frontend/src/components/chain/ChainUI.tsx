@@ -8,9 +8,12 @@ import { IconCheck, IconExternalLink, IconEye, IconFileText, IconLoader2, IconPa
 import { useQuery } from "@tanstack/react-query";
 import { useSwitchChain } from "wagmi";
 import { Card, CardTitle, Modal, StatusBadge, inputClass, toast } from "@/components/ui";
+import { Select } from "@/components/ui/Select";
 import { WalletButton } from "@/components/wallet/ConnectWallet";
 import { API_URL, evidenceFile, resolveEvidence } from "@/lib/api";
 import { CHAIN_ID } from "@/lib/chain/contracts";
+import { useStore } from "@/lib/store";
+import { useWalletRestoring } from "@/lib/walletSession";
 import { shortHex, txUrl, useSubgraph } from "@/lib/subgraph";
 import { explain, useApiSession, useChain } from "./useChain";
 
@@ -18,6 +21,22 @@ import { explain, useApiSession, useChain } from "./useChain";
 export function ChainGate({ children, what = "use this console" }: { children: React.ReactNode; what?: string }) {
   const { isConnected, wrongChain } = useChain();
   const { switchChain, isPending } = useSwitchChain();
+  const restoring = useWalletRestoring();
+  const saved = useStore((s) => s.walletAddress);
+  if (!isConnected && saved && restoring)
+    return (
+      <Card className="flex items-center gap-3 p-6 text-sm text-ink/70">
+        <IconLoader2 className="size-5 animate-spin text-[#1F5B3A]" /> Reconnecting your wallet…
+      </Card>
+    );
+  if (!isConnected && saved)
+    return (
+      <Card className="flex flex-col items-start gap-4 p-6">
+        <p className="flex items-center gap-2 font-semibold"><IconPlugConnected className="size-5 text-[#1F5B3A]" /> Unlock your wallet to {what}.</p>
+        <p className="text-sm text-ink/60">You&apos;re still signed in as {shortHex(saved)}, but your wallet isn&apos;t answering. Unlock it (or open it), then continue.</p>
+        <WalletButton />
+      </Card>
+    );
   if (!isConnected)
     return (
       <Card className="flex flex-col items-start gap-4 p-6">
@@ -59,14 +78,28 @@ export function In({ label, hint, className = "", ...p }: React.InputHTMLAttribu
     </label>
   );
 }
-export function Sel({ label, options, className = "", ...p }: React.SelectHTMLAttributes<HTMLSelectElement> & { label: string; options: (string | [string, string])[] }) {
+/** "DEFAULT_ADMIN" → "Default admin"; short acronyms (RMB, BNR) and other text stay as they are. */
+const humanize = (v: string) => (/^[A-Z][A-Z0-9_]{4,}$/.test(v) ? (v.charAt(0) + v.slice(1).toLowerCase()).replace(/_/g, " ") : v);
+
+/** A labelled dropdown (MineNet's menu, not the browser's). Options are values, or [value, label] pairs. */
+export function Sel({ label, options, className = "", name, value, defaultValue, onChange, required, disabled }: {
+  label: string;
+  options: (string | [string, string])[];
+  className?: string;
+  name?: string;
+  value?: string;
+  defaultValue?: string;
+  onChange?: (e: { target: { value: string; name?: string } }) => void;
+  required?: boolean;
+  disabled?: boolean;
+}) {
   return (
-    <label className={`grid gap-1.5 text-sm ${className}`}>
+    <div className={`grid gap-1.5 text-sm ${className}`}>
       <span className="font-medium text-ink/80">{label}</span>
-      <select {...p} className={inputClass}>
-        {options.map((o) => (Array.isArray(o) ? <option key={o[0]} value={o[0]}>{o[1]}</option> : <option key={o} value={o}>{o}</option>))}
-      </select>
-    </label>
+      <Select aria-label={label} name={name} value={value} defaultValue={defaultValue} onChange={onChange} required={required} disabled={disabled}>
+        {options.map((o) => (Array.isArray(o) ? <option key={o[0]} value={o[0]}>{o[1]}</option> : <option key={o} value={o}>{humanize(o)}</option>))}
+      </Select>
+    </div>
   );
 }
 
