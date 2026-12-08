@@ -12,7 +12,7 @@ import { monthlyByMineral } from "@/lib/series";
 import { AnomalyCard } from "@/components/AnomalyCard";
 
 import Link from "next/link";
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
 import {
   IconAlertTriangle,
   IconBox,
@@ -40,7 +40,7 @@ import { firstName,
   statusTone,
 } from "@/components/ui";
 import { Donut,  LiveBadge, MineralBars } from "@/components/ui/charts";
-import { CreateLotModal } from "@/components/forms";
+import { useRouter } from "next/navigation";
 import { clearedAtSite, fmtKg, lotStageLabel } from "@/lib/data";
 import { siteName, useStore, useMe } from "@/lib/store";
 import { Split } from "@/components/Split";
@@ -51,7 +51,7 @@ function OwnerOverview() {
   const production = useMemo(() => monthlyByMineral(allRecords), [allRecords]);
   const state = useStore((s) => s);
   const { sites, lots, records, inspections } = state;
-  const [open, setOpen] = useState(false);
+  const router = useRouter();
 
   const active = sites.filter((s) => s.status === "Active").length;
   const extracted = records.filter((r) => r.status === "Approved").reduce((t, r) => t + r.quantityKg, 0);
@@ -65,7 +65,7 @@ function OwnerOverview() {
         actions={
           <>
             <DateRange />
-            {can.registerLot(me.role) && <PrimaryButton icon={IconPlus} onClick={() => setOpen(true)}>Register Lot at Site</PrimaryButton>}
+            {can.registerLot(me.role) && <PrimaryButton icon={IconPlus} onClick={() => router.push("/miner/onchain")}>Register Lot at Site</PrimaryButton>}
           </>
         }
       />
@@ -219,7 +219,6 @@ function OwnerOverview() {
       </Split>
 
 
-      {open && <CreateLotModal onClose={() => setOpen(false)} />}
     </>
   );
 }

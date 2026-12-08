@@ -25,7 +25,7 @@ import {
 } from "@/components/ui";
 import { AreaChart, Donut, LiveBadge } from "@/components/ui/charts";
 import { Tabs } from "@/components/ui/Tabs";
-import { NewRecordModal } from "@/components/forms";
+import { useRouter } from "next/navigation";
 import { fmtNum } from "@/lib/data";
 import { siteName, useStore } from "@/lib/store";
 import { downloadCSV } from "@/lib/csv";
@@ -40,7 +40,7 @@ export default function ExtractionRecordsPage() {
   const [search, setSearch] = useState("");
   useQueryParam("q", useCallback((v: string) => setSearch(v), []));
   const [sortDesc, setSortDesc] = useState(true);
-  const [open, setOpen] = useState(false);
+  const router = useRouter();
 
   const rows = useMemo(() => {
     const r = records.filter(
@@ -84,7 +84,7 @@ export default function ExtractionRecordsPage() {
         actions={
           <>
             <DateRange />
-            <PrimaryButton icon={IconPlus} onClick={() => setOpen(true)}>New Record</PrimaryButton>
+            <PrimaryButton icon={IconPlus} onClick={() => router.push("/miner/site-reports")}>File production on-chain</PrimaryButton>
           </>
         }
       />
@@ -196,7 +196,6 @@ export default function ExtractionRecordsPage() {
         </div>
       </Split>
 
-      {open && <NewRecordModal onClose={() => setOpen(false)} />}
     </>
   );
 }

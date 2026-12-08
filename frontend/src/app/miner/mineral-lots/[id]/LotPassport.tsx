@@ -27,7 +27,8 @@ function Passport({ id }: { id: string }) {
   if (isLoading) return <p className="text-sm text-ink/60">Reading the lot passport…</p>;
   if (!lot) return <Empty>Lot #{id} is not on-chain (yet). New lots appear a few seconds after their transaction is mined.</Empty>;
 
-  const mine = me.address && (lot.owner.id.toLowerCase() === me.address || lot.custodian?.id.toLowerCase() === me.address);
+  const self = me.address?.toLowerCase();
+  const mine = self && (lot.owner.id.toLowerCase() === self || lot.custodian?.id.toLowerCase() === self);
   const free = !lot.escrowLocked && !lot.frozen;
   const actions = [
     { show: free && !lot.listings.some((l) => l.status === "ACTIVE"), label: "Sell on marketplace", icon: IconTag, run: () => openForm("sell", lot.id) },

@@ -1,108 +1,80 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { useState } from "react";
-import { IconPlus } from "@tabler/icons-react";
-import { Card, CardTitle, DateRange, Modal, Pagination, PrimaryButton, usePaged } from "@/components/ui";
-import { FOOTNOTE, FilterBar, NoteCard, RowLink, StatGrid, StatusBadge, THead, Td, TradeHeader, TradeStat, offerTone, useTableControls } from "@/components/trade/common";
-import { OfferModal } from "@/components/trade/forms";
-import { useStore } from "@/lib/store";
-import { daysUntil } from "@/lib/domain";
-import { parseDate } from "@/lib/data";
-import { kgs, pad2, usd, type BuyerRequest, type Offer } from "@/lib/trade";
+import { useRouter } from "next/navigation";
+import { IconLink, IconSignature } from "@tabler/icons-react";
+import { Card, Empty, PrimaryButton, inputClass, toast } from "@/components/ui";
+import { OrgGate } from "@/components/chain/HrShell";
+import { MakeOfferModal, OfferLinkModal } from "@/components/chain/OfferForms";
+import { TradeHeader } from "@/components/trade/common";
+import { decodeOffer, encodeOffer, savedOffers, type SignedOffer } from "@/lib/chain/offers";
+import { fmtTime, fmtUsd6, shortHex } from "@/lib/subgraph";
 
-const TABS: Record<string, (o: Offer) => boolean> = {
-  Received: (o) => o.direction === "received",
-  Sent: (o) => o.direction === "sent",
-  "Pending response": (o) => o.status === "Pending response",
-  Counteroffers: (o) => o.status === "Countered" || (o.status === "Pending response" && o.versions.length > 1),
-  Accepted: (o) => o.status === "Accepted",
-  Rejected: (o) => o.status === "Rejected" || o.status === "Withdrawn",
-  Expired: (o) => o.status === "Expired",
-};
-const COUNTED = ["Received", "Sent", "Pending response", "Counteroffers"];
-
-export default function OffersPage() {
-  const q = useSearchParams();
-  const s = useStore((x) => x);
-  const [tab, setTab] = useState(q.get("tab") && TABS[q.get("tab")!] ? q.get("tab")! : "Received");
-  const [pick, setPick] = useState(false);
-  const [req, setReq] = useState<BuyerRequest | null>(null);
-  const offers = s.tradeOffers;
-  const awaiting = offers.filter((o) => o.direction === "received" && o.status === "Pending response");
-  const sent = offers.filter((o) => o.direction === "sent");
-  const negotiating = offers.filter((o) => o.versions.length > 1 && (o.status === "Pending response" || o.status === "Countered"));
-
-  const { rows, controls } = useTableControls(
-    offers.filter(TABS[tab]),
-    (o) => `${o.id} ${o.mineral} ${o.counterparty}`,
-    { label: "Filter", options: [...new Set(offers.map((o) => o.mineral))], get: (o) => o.mineral },
-    [
-      { label: "Newest first", by: (a, b) => b.id.localeCompare(a.id) },
-      { label: "Expires soonest", by: (a, b) => (parseDate(a.expires) || Infinity) - (parseDate(b.expires) || Infinity) },
-      { label: "Highest value", by: (a, b) => b.qtyKg * b.priceKg - a.qtyKg * a.priceKg },
-    ],
+/**
+ * Private offers: signed in the wallet (EIP-712) and sent as a link; the other
+ * company accepts on-chain (Marketplace.acceptOffer) or the signer cancels.
+ */
+export default function TradeOffersPage() {
+  return (
+    <div className="space-y-5">
+      <TradeHeader title="Offers" subtitle="Negotiate privately: sign an offer with your wallet and send the link. When the other company accepts, the contract moves the price into escrow and opens the order." />
+      <OrgGate what="make offers">{(me) => <Offers me={me.address.toLowerCase()} />}</OrgGate>
+    </div>
   );
-  const { rows: page, pager } = usePaged(rows, 6);
-  const counts = Object.fromEntries(COUNTED.map((t) => [t, offers.filter(TABS[t]).length]));
-  const expiresLabel = (o: Offer) => (o.status === "Accepted" ? `${o.expires.slice(0, 6)} · Accepted` : o.status === "Rejected" || o.status === "Withdrawn" ? "—" : daysUntil(o.expires) === 0 ? "Today" : o.expires);
-  const open = s.buyerRequests.filter((r) => !r.mine && r.status !== "Closed");
+}
+
+function Offers({ me }: { me: string }) {
+  const [making, setMaking] = useState<"buyer" | "seller" | null>(null);
+  const [showing, setShowing] = useState<SignedOffer | null>(null);
+  const [link, setLink] = useState("");
+  const router = useRouter();
+  const [mine] = useState(() => savedOffers().filter((s) => s.signer.toLowerCase() === me));
+
+  const open = () => {
+    const code = link.includes("o=") ? new URL(link, "https://x").searchParams.get("o") ?? "" : link;
+    const s = decodeOffer(code);
+    if (!s) return toast("That is not an offer link", "error");
+    router.push(`/offer?o=${encodeOffer(s)}`);
+  };
 
   return (
     <>
-      <TradeHeader title="Offers & Negotiations" subtitle="Keep every proposal, revision and decision in one place." actions={<><DateRange /><PrimaryButton icon={IconPlus} onClick={() => setPick(true)}>New Offer</PrimaryButton></>} />
-
-      <StatGrid>
-        <TradeStat label="Awaiting your response" value={pad2(awaiting.length)} note={`${awaiting.filter((o) => daysUntil(o.expires) <= 2).length} expire in the next 48 hours`} tone="violet" />
-        <TradeStat label="Sent offers" value={pad2(sent.length)} note={`${sent.filter((o) => o.status === "Pending response").length} pending buyer response`} />
-        <TradeStat label="In negotiation" value={pad2(negotiating.length)} note="Versioned terms and messages" tone="orange" />
-        <TradeStat label="Accepted" value={pad2(offers.filter((o) => o.status === "Accepted").length)} note="Converted to contract drafts" tone="red" />
-      </StatGrid>
-
-      <FilterBar tabs={Object.keys(TABS)} value={tab} onChange={setTab} counts={counts} />
-
-      <Card className="pt-5">
-        <div className="px-5"><CardTitle action={controls}>Offers inbox</CardTitle></div>
-        <div className="mt-4 px-3">
-          <table className="w-full text-left">
-            <THead cols={["Offer / mineral", "Counterparty", "Quantity", "Total / USD", "Expires", "Status"]} />
+      <div className="flex flex-wrap justify-end gap-2">
+        <PrimaryButton icon={IconSignature} onClick={() => setMaking("buyer")}>Offer to buy a lot</PrimaryButton>
+        <button onClick={() => setMaking("seller")} className="rounded-full border border-gray-300 px-5 py-2.5 text-sm font-semibold">Offer one of my lots</button>
+      </div>
+      <Card className="flex flex-wrap items-center gap-3 p-5 text-sm">
+        <IconLink className="size-5 text-[#1F5B3A]" />
+        <span className="font-medium">Received an offer link?</span>
+        <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="Paste it here" className={`${inputClass} min-w-64 flex-1`} />
+        <button onClick={open} disabled={!link} className="rounded-full bg-[#1F5B3A] px-5 py-2 font-semibold text-white disabled:opacity-40">Open</button>
+      </Card>
+      <Card className="overflow-x-auto px-2 py-4">
+        <p className="px-3 pb-3 text-sm font-semibold">Offers you signed on this device</p>
+        {mine.length === 0 ? <Empty>No signed offers yet.</Empty> : (
+          <table className="w-full text-left text-sm">
+            <thead className="bg-head"><tr>{["Lot", "You are", "Counterparty", "Price", "Valid until", ""].map((h) => <th key={h} className="px-3 py-3 text-[13px] font-medium">{h}</th>)}</tr></thead>
             <tbody>
-              {page.map((o) => (
-                <RowLink key={o.id} href={`/trade/offers/${o.id}`}>
-                  <Td strong>{o.id} · {o.mineral}</Td>
-                  <Td>{o.counterparty}</Td>
-                  <Td>{kgs(o.qtyKg)}</Td>
-                  <Td>{usd(o.qtyKg * o.priceKg)}</Td>
-                  <Td>{expiresLabel(o)}</Td>
-                  <Td><StatusBadge tone={offerTone[o.status]}>{o.status}</StatusBadge></Td>
-                </RowLink>
-              ))}
-              {page.length === 0 && <tr><td colSpan={6} className="px-3 py-6 text-center text-sm text-ink/60">No offers here.</td></tr>}
+              {mine.map((s) => {
+                const buyer = s.offer.buyer.toLowerCase() === me;
+                return (
+                  <tr key={String(s.offer.nonce)} className="border-b border-gray-100 last:border-0">
+                    <td className="px-3 py-3 font-medium"><Link href={`/explorer/lot/${s.offer.tokenId}`} className="hover:underline">Lot #{String(s.offer.tokenId)}</Link></td>
+                    <td className="px-3">{buyer ? "Buyer" : "Seller"}</td>
+                    <td className="px-3 font-mono text-xs">{shortHex(buyer ? s.offer.seller : s.offer.buyer)}</td>
+                    <td className="px-3">{fmtUsd6(s.offer.amount.toString())}</td>
+                    <td className="px-3">{fmtTime(String(s.offer.deadline))}</td>
+                    <td className="px-3 text-right"><span className="flex justify-end gap-2"><button onClick={() => setShowing(s)} className="text-xs underline">Link</button><Link href={`/offer?o=${encodeOffer(s)}`} className="text-xs font-medium text-[#1F5B3A] underline">Status / cancel</Link></span></td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
-        </div>
-        <Pagination {...pager} noun="records" />
+        )}
       </Card>
-
-      <NoteCard title="Every proposal keeps its history">An accepted offer can create a contract draft. It is not a signed contract. Submitted terms can only change through a new revision.</NoteCard>
-      {FOOTNOTE}
-
-      {pick && (
-        <Modal title="New offer" subtitle="Choose the buyer request you are offering on." onClose={() => setPick(false)}>
-          <ul className="divide-y divide-gray-100">
-            {open.map((r) => (
-              <li key={r.id}>
-                <button onClick={() => (setPick(false), setReq(r))} className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-3 text-left text-sm hover:bg-page">
-                  <span><b className="font-medium">{r.id}</b> · {r.product} · {r.buyer}</span>
-                  <span className="text-ink/60">{kgs(r.remainingKg)} · USD {r.minKg}–{r.maxKg}</span>
-                </button>
-              </li>
-            ))}
-            {open.length === 0 && <li className="py-3 text-sm text-ink/60">No open buyer requests.</li>}
-          </ul>
-        </Modal>
-      )}
-      {req && <OfferModal to={req.buyer} mineral={req.mineral} qtyKg={req.remainingKg} priceKg={req.maxKg} requestId={req.id} onClose={() => setReq(null)} />}
+      {making && <MakeOfferModal side={making} onClose={() => setMaking(null)} />}
+      {showing && <OfferLinkModal signed={showing} onClose={() => setShowing(null)} />}
     </>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { IconLink as IconOnchain } from "@tabler/icons-react";
+import { IconLink as IconOnchain, IconReceipt } from "@tabler/icons-react";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -61,6 +61,7 @@ export const ownerNav: NavItem[] = [
   { label: "Extraction Records", href: "/miner/extraction-records", icon: IconClipboardList },
   { label: "Mineral Lots", href: "/miner/mineral-lots", icon: IconBox },
   { label: "Marketplace", href: "/miner/marketplace", icon: IconBuildingStore },
+  { label: "Orders & Escrow", href: "/miner/orders", icon: IconReceipt },
   { label: "Contracts & Buyers", href: "/miner/contracts", icon: IconFileCertificate },
   { label: "Workers & Roles", href: "/miner/workers", icon: IconUsers },
   { label: "Inspections & Audits", href: "/miner/inspections", icon: IconShieldCheck },
@@ -79,6 +80,7 @@ export const minerNav: NavItem[] = [
   { label: "Extraction Records", href: "/miner/extraction-records", icon: IconClipboardList },
   { label: "Mineral Lots", href: "/miner/mineral-lots", icon: IconBox },
   { label: "Marketplace", href: "/miner/marketplace", icon: IconBuildingStore },
+  { label: "Orders & Escrow", href: "/miner/orders", icon: IconReceipt },
   { label: "Inspections", href: "/miner/inspections", icon: IconShieldCheck },
   { label: "Workers", href: "/miner/workers", icon: IconUsers },
   { label: "Job Adverts", href: "/miner/jobs", icon: IconSpeakerphone },
