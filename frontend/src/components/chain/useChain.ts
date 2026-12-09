@@ -168,11 +168,26 @@ function canonical(v: unknown): string {
  * stored on IPFS. Cancelling the sign-in or an API refusal (e.g. not allowed)
  * still stops the action.
  */
+/**
+ * Document uploads to the API/IPFS. Off unless NEXT_PUBLIC_UPLOADS=on: every action then anchors only the
+ * fingerprint (sha256 of the manifest) on-chain, with no sign-in and no upload.
+ */
+const UPLOADS_ENABLED = process.env.NEXT_PUBLIC_UPLOADS === "on";
+
+/** The bytes32 fingerprint of an action's data and files, computed in the browser. */
+async function localAnchor(kind: string, v: { files?: { file: File; docType: string }[]; data?: Record<string, unknown> }) {
+  const files = [];
+  for (const f of v.files ?? []) files.push({ docType: f.docType, name: f.file.name, size: f.file.size, mimeType: f.file.type, sha256: `0x${await sha256Hex(await f.file.arrayBuffer())}` });
+  const manifest = { schema: "minenet.evidence/v1-local", kind, chainId: CHAIN_ID, data: v.data ?? null, files };
+  return { anchor: asBytes32(await sha256Hex(new TextEncoder().encode(canonical(manifest)))), files };
+}
+
 export function useAnchor() {
   const { ensure } = useApiSession();
   const { address } = useAccount();
   return useCallback(
     async (kind: string, v: { files?: { file: File; docType: string }[]; data?: Record<string, unknown>; visibility?: Visibility } = {}) => {
+      if (!UPLOADS_ENABLED) return (await localAnchor(kind, v)).anchor;
       const store = async () => {
         const token = await ensure();
         const ev = await anchorEvidence(token, { kind, files: v.files, data: v.data, uploadedBy: address ?? "wallet", visibility: v.visibility ?? "PRIVATE" });
@@ -191,10 +206,7 @@ export function useAnchor() {
         }
       } catch (e) {
         if (!API_URL || apiUnavailable(e)) {
-          const files = [];
-          for (const f of v.files ?? []) files.push({ docType: f.docType, name: f.file.name, size: f.file.size, mimeType: f.file.type, sha256: `0x${await sha256Hex(await f.file.arrayBuffer())}` });
-          const manifest = { schema: "minenet.evidence/v1-local", kind, chainId: CHAIN_ID, data: v.data ?? null, files };
-          const anchor = asBytes32(await sha256Hex(new TextEncoder().encode(canonical(manifest))));
+          const { anchor, files } = await localAnchor(kind, v);
           toast(`Document storage is unreachable, so ${files.length ? "the files were not stored on IPFS" : "the details were not stored"}; only their fingerprint goes on-chain. Keep your copies.`, "info");
           return anchor;
         }

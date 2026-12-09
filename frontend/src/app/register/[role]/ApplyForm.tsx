@@ -9,6 +9,7 @@ import { Select } from "@/components/ui/Select";
 import { PublicShell } from "@/components/landing/PublicShell";
 import { ConnectWalletModal } from "@/components/wallet/ConnectWallet";
 import { update, useStore } from "@/lib/store";
+import { submitRoleApplication } from "@/lib/api";
 import { PORTAL, requestRole, short, type RegistrationDetails } from "@/lib/wallet";
 import { roleBySlug } from "../roles";
 
@@ -152,6 +153,16 @@ export function ApplyForm({ slug }: { slug: string }) {
       files: def.docs.map((d) => ({ doc: d, name: files[d]!.name, size: files[d]!.size })),
       details: { ...details, licenceNo: licensed ? details.licenceNo : undefined, licenceExpiry: licensed ? details.licenceExpiry : undefined },
     });
+    // Licensed roles go to the licensing authority's queue on the API.
+    if (licensed)
+      void submitRoleApplication({
+        walletAddress: wallet.toLowerCase(),
+        role: def.role,
+        orgName: legalName.trim(),
+        email: email.trim(),
+        docs: def.docs.map((d) => `${d}: ${files[d]!.name}`),
+        details: { ...details, authority: def.authority },
+      }).catch(() => toast(`Saved here, but it could not reach ${def.authority}. Try again in a moment.`, "error"));
     if (def.role === "Buyer") update(() => ({ tradeWorkspace: "buyer" }));
     if (licensed) {
       toast(`Application sent to ${def.authority}`);
