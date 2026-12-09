@@ -29,6 +29,7 @@ import {
   DocumentAccessService,
   documentTarget,
   evidenceTarget,
+  fileInEvidenceTarget,
 } from './document-access.service.js';
 import { DocumentStorageService } from './document-storage.service.js';
 
@@ -430,7 +431,7 @@ export class EvidenceService {
     await this.access.authorize(
       ctx,
       doc.id,
-      documentTarget(doc),
+      fileInEvidenceTarget(doc, evidence),
       DocumentAccessAction.DOWNLOAD,
       evidence.id,
     );
