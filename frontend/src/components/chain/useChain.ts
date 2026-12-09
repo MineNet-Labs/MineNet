@@ -136,7 +136,13 @@ export function useApiSession() {
     }
   }, [address, signMessageAsync]);
 
-  return { token, ensure, signing, enabled: Boolean(API_URL) };
+  /** Drops the stored session (e.g. its roles are out of date); the next ensure() signs in again. */
+  const reset = useCallback(() => {
+    if (address) clearSession(address);
+    sessionListeners.forEach((l) => l());
+  }, [address]);
+
+  return { token, ensure, reset, signing, enabled: Boolean(API_URL) };
 }
 
 /** API failures that should not block the transaction: unreachable, server errors, not configured. */
