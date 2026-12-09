@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { IconBox, IconChartBar, IconFileText, IconFolder, IconHome, IconMapPin, IconRosetteDiscountCheck, IconShieldCheck } from "@tabler/icons-react";
+import { IconBox, IconCertificate, IconChartBar, IconFileText, IconFolder, IconHome, IconMapPin, IconRosetteDiscountCheck, IconShieldCheck } from "@tabler/icons-react";
 import { Card, CardTitle, StatusBadge, ViewAll, type BadgeTone } from "@/components/ui";
 import type { NavItem } from "@/components/layout/Sidebar";
 import { PortalTopbar } from "@/components/layout/PortalTopbar";
@@ -12,6 +12,7 @@ export const complianceNav: NavItem[] = [
   { label: "Overview", href: "/compliance", icon: IconHome },
   { label: "Auditor Queue", href: "/compliance/inspections", icon: IconShieldCheck },
   { label: "Verification", href: "/compliance/verification", icon: IconRosetteDiscountCheck },
+  { label: "Third-party Audits", href: "/compliance/audits", icon: IconCertificate },
   { label: "Compliance Cases", href: "/compliance/cases", icon: IconFileText },
   { label: "Audit & Traceability", href: "/compliance/audit", icon: IconBox },
   { label: "Sites & Facilities", href: "/compliance/sites", icon: IconMapPin },

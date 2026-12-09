@@ -6,6 +6,8 @@ import { IconClipboardCheck, IconClock, IconPlus, IconSearch } from "@tabler/ico
 import { Card, Empty, PageHeader, PrimaryButton, StatCard, StatusBadge, type BadgeTone } from "@/components/ui";
 import { Tabs } from "@/components/ui/Tabs";
 import { HrGate } from "@/components/chain/HrShell";
+import { ChainGate } from "@/components/chain/ChainUI";
+import { AuditDesk } from "@/components/chain/AuditDesk";
 import { INSPECTION_LOTS_QUERY, type InspLot } from "@/lib/chain/finance";
 import { fmtTime, humanize, shortHex, useSubgraph } from "@/lib/subgraph";
 import { RequestInspectionModal, inspectable } from "./RequestInspectionModal";
@@ -18,6 +20,9 @@ export default function InspectionsPage() {
     <>
       <PageHeader title="Inspections" subtitle="Independent inspections of your lots. Each request draws an inspector at random from your licensing authority's roster; the result is anchored on the lot's passport." />
       <HrGate what="request inspections">{(hr) => <Inspections org={hr.org!} />}</HrGate>
+      <h2 className="mt-8 text-xl font-semibold">Third-party audits</h2>
+      <p className="mb-4 mt-1 text-sm text-ink/65">Company-level audits by an accredited firm (ICGLR, OECD, RMI). A passed, reviewed audit certifies your company for the scheme on-chain.</p>
+      <ChainGate what="manage audits"><AuditDesk /></ChainGate>
     </>
   );
 }
