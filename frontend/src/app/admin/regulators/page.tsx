@@ -7,6 +7,9 @@ import { Tabs } from "@/components/ui/Tabs";
 import { CRUMB, TermBadge, fmtDate, regTone, shortHash, useAdmin } from "@/components/admin/common";
 import { REGULATOR_ORGS, ROLE_INFO, onboardRegulator, orgName, renewRegulator, revokeRegulator, type RegOrgId, type RegulatorAccount } from "@/lib/admin";
 import { useQueryParam } from "@/lib/useQueryParam";
+import { useChain } from "@/components/chain/useChain";
+import { C, dateToUnix, id, orgIdOf, roleId } from "@/lib/chain/contracts";
+import { isAddress, type Address } from "viem";
 
 const inYear = () => new Date(Date.now() + 365 * 86_400_000).toISOString().slice(0, 10);
 
@@ -14,6 +17,7 @@ const inYear = () => new Date(Date.now() + 365 * 86_400_000).toISOString().slice
 function OnboardModal({ onClose }: { onClose: () => void }) {
   const { roles } = useAdmin();
   const [org, setOrg] = useState<RegOrgId | "">("");
+  const { send, busy } = useChain();
   const licensed = roles.filter((c) => c.enabled && c.authority === org);
   return (
     <Modal
@@ -24,7 +28,7 @@ function OnboardModal({ onClose }: { onClose: () => void }) {
       footer={
         <>
           <CancelButton onClick={onClose} />
-          <button type="submit" form="reg-form" disabled={!org} className="rounded-full bg-[#1F5B3A] px-6 py-3 text-[15px] font-medium text-white hover:bg-primary disabled:opacity-40">Onboard regulator</button>
+          <button type="submit" form="reg-form" disabled={!org || !!busy} className="rounded-full bg-[#1F5B3A] px-6 py-3 text-[15px] font-medium text-white hover:bg-primary disabled:opacity-40">{busy ? "Waiting for wallet…" : "Sign & onboard regulator"}</button>
         </>
       }
     >
@@ -35,10 +39,16 @@ function OnboardModal({ onClose }: { onClose: () => void }) {
           e.preventDefault();
           if (!org) return;
           const v = Object.fromEntries(new FormData(e.currentTarget).entries()) as Record<string, string>;
-          const res = onboardRegulator({ orgId: org, name: v.name, title: v.title, wallet: v.wallet, appointment: v.appointment, termEnds: new Date(v.term).getTime() });
-          if (!res.ok) return toast(res.error ?? "Could not onboard", "error");
-          toast(`${v.name.trim()} onboarded as a ${org} regulator`);
-          onClose();
+          const wallet = v.wallet.trim();
+          if (!isAddress(wallet)) return toast("Enter a valid wallet address", "error");
+          // On-chain first (MineNetRegistry.onboard as admin); the name and title stay off-chain.
+          void send(`Onboard ${org} regulator`, { ...C.registry, functionName: "onboard", args: [wallet as Address, roleId("REGULATOR"), orgIdOf(org), id(v.appointment.trim()), dateToUnix(v.term)] })
+            .then(() => {
+              const res = onboardRegulator({ orgId: org, name: v.name, title: v.title, wallet, appointment: v.appointment, termEnds: new Date(v.term).getTime() });
+              if (!res.ok) toast(res.error ?? "Recorded on-chain; local roster not updated", "error");
+              onClose();
+            })
+            .catch(() => {});
         }}
       >
         <div>
