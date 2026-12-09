@@ -1,5 +1,7 @@
 "use client";
 
+import { IconSignature as IconActions } from "@tabler/icons-react";
+
 import { IconLink as IconOnchain } from "@tabler/icons-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -40,6 +42,7 @@ export const transportNav: NavItem[] = [
   { label: "Incidents", href: "/transporter/incidents", icon: IconAlertTriangle },
   { label: "Deliveries & History", href: "/transporter/deliveries", icon: IconHistory },
   { label: "On-chain shipments", href: "/transporter/onchain", icon: IconOnchain },
+  { label: "On-chain actions", href: "/transporter/actions", icon: IconActions },
 ];
 
 /** Fleet, contracts and billing: the dispatcher / fleet owner's areas. */

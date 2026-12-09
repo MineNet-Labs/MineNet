@@ -1,5 +1,7 @@
 "use client";
 
+import { IconSignature as IconActions } from "@tabler/icons-react";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
@@ -31,6 +33,7 @@ export const warehouseNav: NavItem[] = [
   { label: "Insurance", href: "/warehouse/insurance", icon: IconUmbrella },
   { label: "Team", href: "/warehouse/team", icon: IconUsers },
   { label: "Reports", href: "/warehouse/reports", icon: IconChartBar },
+  { label: "On-chain actions", href: "/warehouse/actions", icon: IconActions },
 ];
 
 export const CRUMB = { icon: IconBuildingWarehouse, label: "WAREHOUSE" };

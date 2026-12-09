@@ -1,5 +1,7 @@
 "use client";
 
+import { IconSignature as IconActions } from "@tabler/icons-react";
+
 import { IconLink as IconOnchain } from "@tabler/icons-react";
 import { useMemo } from "react";
 import {
@@ -61,6 +63,7 @@ export const adminNav: NavItem[] = [
   { label: "Network setup (on-chain)", href: "/admin/network", icon: IconOnchain },
   { label: "Network Activity", href: "/admin/activity", icon: IconActivity },
   { label: "Notifications", href: "/admin/notifications", icon: IconBell },
+  { label: "Protocol parameters", href: "/admin/protocol", icon: IconActions },
 ];
 
 export const CRUMB = { icon: IconShieldLock, label: "PROTOCOL ADMIN" };

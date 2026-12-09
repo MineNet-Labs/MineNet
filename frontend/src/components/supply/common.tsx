@@ -1,5 +1,7 @@
 "use client";
 
+import { IconSignature as IconActions } from "@tabler/icons-react";
+
 import {
   IconBox,
   IconBuildingFactory2,
@@ -25,6 +27,7 @@ export const supplyNav: NavItem[] = [
   { label: "Export", href: "/supply/export", icon: IconUpload },
   { label: "Traceability", href: "/supply/traceability", icon: IconShieldCheck },
   { label: "Records & Reports", href: "/supply/reports", icon: IconFileText },
+  { label: "On-chain actions", href: "/supply/actions", icon: IconActions },
 ];
 
 
