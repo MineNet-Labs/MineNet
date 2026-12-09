@@ -8,6 +8,8 @@ import { CRUMB, dirTone, siteNameOf, useRegulator } from "@/components/regulator
 import { fmtNum } from "@/lib/data";
 import { decideRemediation, fmtDate, fmtWhen, nowMs, recordDirectiveSafety, submitRemediation, type Directive } from "@/lib/regulator";
 import { useQueryParam } from "@/lib/useQueryParam";
+import { ChainGate } from "@/components/chain/ChainUI";
+import { SiteDesk } from "@/components/chain/RegulatorDesk";
 
 /** Corrective and preventive actions: review the company's proof of remediation. */
 export default function RemediationPage() {
@@ -27,6 +29,15 @@ export default function RemediationPage() {
   return (
     <>
       <PageHeader crumb={CRUMB} title="Remediation & Corrective Actions" subtitle="Directives, fines and suspensions issued to operators, with the evidence they upload to fix them. Verifying a suspension's remediation lifts it and unlocks the site." />
+      <ChainGate what="lift suspensions">
+        <SiteDesk
+          title="Suspended sites"
+          empty="No site is suspended."
+          filter={(s) => s.status === "SUSPENDED"}
+          actions={["safety", "lift"]}
+          note="Lifting a suspension needs a passing safety re-inspection recorded after the suspension, and a valid concession. Both are checked by the contract."
+        />
+      </ChainGate>
 
       <Card className="pt-5">
         <div className="overflow-x-auto border-b border-gray-200 px-5">
