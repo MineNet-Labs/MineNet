@@ -7,6 +7,8 @@ import { Tabs } from "@/components/ui/Tabs";
 import { TH } from "@/components/widgets";
 import { CRUMB, fieldTone, siteNameOf, useRegulator } from "@/components/regulator/common";
 import { EnforcementModal } from "@/components/regulator/EnforcementModal";
+import { ChainGate } from "@/components/chain/ChainUI";
+import { SiteDesk } from "@/components/chain/RegulatorDesk";
 import { CHECKLIST, fmtDate, fmtWhen, isSenior, nowMs, saveInspection, type ChecklistAnswer, type FieldInspection } from "@/lib/regulator";
 import { getState } from "@/lib/store";
 import { shortHash } from "@/lib/inspector";
@@ -32,6 +34,15 @@ export default function FieldInspectionsPage() {
   return (
     <>
       <PageHeader crumb={CRUMB} title="Field Inspections & Compliance Audits" subtitle="Conduct and log on-site inspections with the statutory checklist: underground and pit safety, environmental compliance and enforcement." />
+      <ChainGate what="record safety inspections">
+        <SiteDesk
+          title="Sites awaiting a safety re-inspection"
+          empty="No dormant or suspended site needs a re-inspection."
+          filter={(s) => s.status === "DORMANT" || s.status === "SUSPENDED"}
+          actions={["safety"]}
+          note="A dormant or suspended site resumes only after a passing physical re-inspection signed on-chain (MineSiteRegistry.inspectSafety). You cannot inspect your own company's site."
+        />
+      </ChainGate>
       <Card className="pt-5">
         <div className="border-b border-gray-200 px-5">
           <Tabs items={[{ key: "open", label: `To conduct (${inspections.filter((i) => i.status !== "Completed").length})` }, { key: "done", label: "Filed reports" }]} value={tab} onChange={setTab} />
