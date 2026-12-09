@@ -1,152 +1,73 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { IconBarcode, IconCircleCheck, IconCircleX, IconLock, IconScale, IconScan } from "@tabler/icons-react";
-import { Card, CardTitle, Empty, Field, PageHeader, StatusBadge, inputClass, toast } from "@/components/ui";
+import { useState } from "react";
+import { Card, Empty, Field, PageHeader, StatusBadge, SubmitButton, formValues, inputClass, toast } from "@/components/ui";
 import { Select } from "@/components/ui/Select";
-import { CRUMB, StageBadge, siteNameOf, useCustoms } from "@/components/customs/common";
-import { fmtKg, fmtNum } from "@/lib/data";
-import { WEIGHT_MAX, WEIGHT_OK, recordScan } from "@/lib/customs";
-import { regStatus } from "@/lib/regulator";
+import { OrgGate } from "@/components/chain/HrShell";
+import { useChain } from "@/components/chain/useChain";
+import { CRUMB } from "@/components/customs/common";
+import { C, id } from "@/lib/chain/contracts";
+import { fmtDateTime, useSubgraph } from "@/lib/subgraph";
+import { zeroHash, type Address } from "viem";
 
-/** Scan export tags at the dry port or border and weigh the cargo against the declaration. */
-export default function TagScanPage() {
-  const { state, rows } = useCustoms();
-  const open = rows.filter((r) => r.c && !["Cleared", "Exported"].includes(r.stage));
-  const [declId, setDeclId] = useState(open[0]?.d.id ?? "");
-  const row = rows.find((r) => r.d.id === declId);
-  const c = row?.c;
-  const first = open[0]?.c?.tagScan;
-  const [scanned, setScanned] = useState<string[]>(first?.scanned ?? []);
-  const [input, setInput] = useState("");
-  const [gross, setGross] = useState(first ? String(first.grossKg) : "");
-  const [net, setNet] = useState(first ? String(first.netKg) : "");
+const RESULTS = ["Match", "OCR mismatch", "Void tag", "Unknown tag"];
 
-  const pick = (id: string) => {
-    setDeclId(id);
-    const r = rows.find((x) => x.d.id === id);
-    setScanned(r?.c?.tagScan?.scanned ?? []);
-    setGross(r?.c?.tagScan ? String(r.c.tagScan.grossKg) : "");
-    setNet(r?.c?.tagScan ? String(r.c.tagScan.netKg) : "");
-  };
-  const add = (raw: string) => {
-    const t = raw.trim().toUpperCase();
-    if (!t) return;
-    if (scanned.includes(t)) return toast(`${t} already scanned`, "info");
-    setScanned((x) => [...x, t]);
-    if (c && !c.tags.includes(t)) toast(`${t} is not on this declaration`, "error");
-  };
-
-  // Every tag must trace to a licensed, active site with no flags on the lot.
-  const trace = useMemo(() => {
-    if (!row || !c) return null;
-    const site = state.sites.find((s) => s.id === c.siteId);
-    return {
-      site,
-      active: !!site && regStatus(state, c.siteId) === "Active",
-      frozen: state.quarantines.some((q) => q.lotId === row.d.lotId && q.status === "Frozen"),
-      qhold: state.lotChecks.some((q) => q.lotId === row.d.lotId && q.status === "On hold"),
-    };
-  }, [row, c, state]);
-
-  const netKg = Number(net);
-  const v = row && netKg ? (netKg - row.d.qtyKg) / row.d.qtyKg : 0;
-  const unknown = c ? scanned.filter((t) => !c.tags.includes(t)) : [];
-  const missing = c ? c.tags.filter((t) => !scanned.includes(t)) : [];
-
+/** Tag scans on-chain (LotTagRegistry.recordScan): an OCR mismatch or a void tag flags the lot automatically. */
+export default function CustomsTagsPage() {
   return (
-    <>
-      <PageHeader crumb={CRUMB} title="Mineral Tag & Seal Verification" subtitle="Scan the ITSCI / RMTS tags on every export bag or drum and cross-check them against the on-chain chain of custody, then weigh the cargo." />
-
-      {open.length === 0 ? (
-        <Card><Empty>No open consignments to scan.</Empty></Card>
-      ) : (
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
-          <div className="min-w-0 space-y-5">
-            <Card className="p-5">
-              <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
-                <Field label="Consignment">
-                  <Select value={declId} onChange={(e) => pick(e.target.value)}>
-                    {open.map((r) => <option key={r.d.id} value={r.d.id}>{r.d.id} · {r.d.mineral} · {fmtKg(r.d.qtyKg)} · {r.c!.bags} bags</option>)}
-                  </Select>
-                </Field>
-                {row && <StageBadge stage={row.stage} />}
-              </div>
-              <form className="mt-4 flex gap-2" onSubmit={(e) => (e.preventDefault(), add(input), setInput(""))}>
-                <label className="flex h-11 flex-1 items-center gap-2 rounded-xl border border-gray-200 px-4 focus-within:border-[#1F5B3A]">
-                  <IconBarcode className="size-5 text-ink/50" />
-                  <input autoFocus value={input} onChange={(e) => setInput(e.target.value)} placeholder="Scan or type a tag (handheld scanners type and press Enter)" aria-label="Tag serial" className="min-w-0 flex-1 bg-transparent font-mono text-sm outline-none" />
-                </label>
-                <button type="submit" className="rounded-full bg-[#1F5B3A] px-5 text-sm font-medium text-white hover:bg-primary">Add</button>
-                {c && <button type="button" onClick={() => (setScanned(c.tags), toast(`Demo: ${c.tags.length} tags read by the handheld`, "info"))} className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 px-4 text-sm font-medium hover:bg-page"><IconScan className="size-4" /> Scan all (demo)</button>}
-              </form>
-            </Card>
-
-            {c && (
-              <Card className="p-5">
-                <CardTitle icon={IconBarcode} iconClass="text-[#1F5B3A]">Bags and tags <span className="text-sm font-normal text-ink/60">· {scanned.length - unknown.length} of {c.tags.length} matched</span></CardTitle>
-                <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-                  {c.tags.map((t) => {
-                    const ok = scanned.includes(t);
-                    return (
-                      <span key={t} className={`flex items-center gap-2 rounded-xl border px-3 py-2 font-mono text-xs ${ok ? "border-[#1F5B3A]/30 bg-primary-soft/50" : "border-gray-200 text-ink/55"}`}>
-                        {ok ? <IconCircleCheck className="size-4 shrink-0 text-[#1F6B3A]" /> : <span className="size-4 shrink-0 rounded-full border border-gray-300" />}
-                        {t}
-                      </span>
-                    );
-                  })}
-                  {unknown.map((t) => (
-                    <span key={t} className="flex items-center gap-2 rounded-xl border border-danger/40 bg-danger-soft px-3 py-2 font-mono text-xs text-danger"><IconCircleX className="size-4 shrink-0" />{t}</span>
-                  ))}
-                </div>
-                {c.tags.length === 0 && <Empty>No tags registered for this lot.</Empty>}
-              </Card>
-            )}
-          </div>
-
-          {row && c && trace && (
-            <div className="min-w-0 space-y-5">
-              <Card className="space-y-3 p-5 text-sm">
-                <CardTitle icon={IconLock}>Chain of custody</CardTitle>
-                <Line ok={trace.active} label="Licensed, active origin" note={trace.site ? `${siteNameOf(state.sites, c.siteId)} · ${trace.site.district}` : "Origin not in the registry"} />
-                <Line ok={!trace.qhold} label="No Internal_Quality_Hold" note={trace.qhold ? "The company's inspector holds this lot" : "Clear"} />
-                <Line ok={!trace.frozen} label="No Regulatory_Quarantine_Flag" note={trace.frozen ? "Frozen by RMB: the contract refuses release" : "Clear"} />
-                <Line ok={!missing.length && !unknown.length && scanned.length > 0} label="All tags present" note={scanned.length ? `${missing.length} missing, ${unknown.length} unknown` : "Not scanned yet"} />
-              </Card>
-
-              <Card className="space-y-4 p-5">
-                <CardTitle icon={IconScale} iconClass="text-accent">Border weighbridge</CardTitle>
-                <div className="grid grid-cols-2 gap-3">
-                  <Field label="Gross (kg)" hint={`Declared ${fmtNum(c.grossKg, 1)}`}><input type="number" step="0.1" value={gross} onChange={(e) => setGross(e.target.value)} className={inputClass} /></Field>
-                  <Field label="Net (kg)" hint={`Declared ${fmtNum(row.d.qtyKg, 1)}`}><input type="number" step="0.1" value={net} onChange={(e) => setNet(e.target.value)} className={inputClass} /></Field>
-                </div>
-                {netKg > 0 && (
-                  <StatusBadge tone={Math.abs(v) > WEIGHT_MAX ? "danger" : Math.abs(v) > WEIGHT_OK ? "pending" : "success"}>
-                    {v >= 0 ? "+" : ""}{(v * 100).toFixed(2)}% vs declaration{Math.abs(v) > WEIGHT_MAX ? " · above 2%: hold" : ""}
-                  </StatusBadge>
-                )}
-                <button
-                  disabled={!scanned.length || !netKg || !Number(gross)}
-                  onClick={() => (recordScan(row.d.id, scanned, Number(gross), netKg), toast(`Scan saved for ${row.d.id}`))}
-                  className="w-full rounded-full bg-[#1F5B3A] px-5 py-3 text-[15px] font-medium text-white hover:bg-primary disabled:opacity-40"
-                >
-                  Save scan & weights
-                </button>
-                {c.tagScan && <p className="text-xs text-ink/55">Last saved: {c.tagScan.scanned.length} tags, net {fmtNum(c.tagScan.netKg, 1)} kg, by {c.tagScan.by}.</p>}
-              </Card>
-            </div>
-          )}
-        </div>
-      )}
-    </>
+    <div className="space-y-5">
+      <PageHeader crumb={CRUMB} title="Tag scans" subtitle="Scan the lot tag at the post and compare the printed record. A mismatch or a voided tag flags the lot on its passport straight away. Needs the SCAN_TAG permission." />
+      <OrgGate what="scan tags">{(me) => <Scans me={me.address} />}</OrgGate>
+    </div>
   );
 }
 
-function Line({ ok, label, note }: { ok: boolean; label: string; note: string }) {
+function Scans({ me }: { me: Address }) {
+  const { send, read, busy } = useChain();
+  const [verified, setVerified] = useState<string | null>(null);
+  const { data, refetch } = useSubgraph<{ tagScanneds: { id: string; tokenId: string; result: number; blockTimestamp: string }[] }>(
+    ["tag-scans", me],
+    `query($me: Bytes!) { tagScanneds(first: 100, where: { scanner: $me }, orderBy: blockTimestamp, orderDirection: desc) { id tokenId result blockTimestamp } }`,
+    { me: me.toLowerCase() },
+    { refetchMs: 20_000 },
+  );
   return (
-    <p className="flex gap-3">
-      {ok ? <IconCircleCheck className="mt-0.5 size-5 shrink-0 text-[#1F6B3A]" /> : <IconCircleX className="mt-0.5 size-5 shrink-0 text-danger" />}
-      <span><b className="block font-medium">{label}</b><span className="text-ink/65">{note}</span></span>
-    </p>
+    <>
+      <Card className="p-5">
+        <form id="scan-form" className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => {
+          const v = formValues(e);
+          const tagHash = id(v.tag.trim());
+          void (async () => {
+            const [tokenId, active, frozen] = await read<[bigint, boolean, boolean]>({ ...C.tags, functionName: "verifyTag", args: [tagHash] });
+            setVerified(tokenId ? `Tag belongs to lot #${tokenId}${active ? "" : " (voided)"}${frozen ? ", lot frozen" : ""}` : "Unknown tag");
+            await send("Record tag scan", { ...C.tags, functionName: "recordScan", args: [tagHash, v.ocr ? id(v.ocr) : zeroHash, v.match === "yes", v.location ? id(v.location) : zeroHash] });
+            void refetch();
+          })().catch(() => toast("Scan not recorded", "error"));
+        }}>
+          <Field label="Tag code"><input name="tag" required className={inputClass} placeholder="ITSCI 004512" /></Field>
+          <Field label="Location"><input name="location" className={inputClass} placeholder="Rusizi border post" /></Field>
+          <Field label="What the OCR read (optional)"><input name="ocr" className={inputClass} /></Field>
+          <Field label="Does it match the lot record?"><Select name="match" defaultValue="yes"><option value="yes">Yes</option><option value="no">No, mismatch</option></Select></Field>
+          <div className="sm:col-span-2 flex items-center justify-between gap-3"><span className="text-sm text-ink/70">{verified}</span><SubmitButton form="scan-form">{busy ? "Waiting for wallet…" : "Sign scan"}</SubmitButton></div>
+        </form>
+      </Card>
+      <Card className="overflow-x-auto px-2 py-4">
+        <p className="px-3 pb-3 font-semibold">Your scans</p>
+        {!data ? <p className="px-3 text-sm text-ink/60">Reading…</p> : data.tagScanneds.length === 0 ? <Empty>No scans yet.</Empty> : (
+          <table className="w-full text-left text-sm">
+            <thead className="bg-head"><tr>{["Lot", "Result", "When"].map((h) => <th key={h} className="px-3 py-3 text-[13px] font-medium">{h}</th>)}</tr></thead>
+            <tbody>
+              {data.tagScanneds.map((s) => (
+                <tr key={s.id} className="border-b border-gray-100 last:border-0">
+                  <td className="px-3 py-3">{s.tokenId === "0" ? "—" : `Lot #${s.tokenId}`}</td>
+                  <td className="px-3"><StatusBadge tone={s.result === 0 ? "success" : "danger"}>{RESULTS[s.result] ?? `Result ${s.result}`}</StatusBadge></td>
+                  <td className="px-3">{fmtDateTime(s.blockTimestamp)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Card>
+    </>
   );
 }
