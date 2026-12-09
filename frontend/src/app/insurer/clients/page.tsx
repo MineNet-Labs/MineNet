@@ -1,49 +1,50 @@
 "use client";
 
-import { IconBuildingCommunity, IconCircleCheck } from "@tabler/icons-react";
-import { Card, CardTitle, PageHeader, StatusBadge } from "@/components/ui";
-import { useInsurer } from "@/components/insurer/common";
-import { fmtNum } from "@/lib/data";
+import { Card, Empty, PageHeader } from "@/components/ui";
+import { OrgGate } from "@/components/chain/HrShell";
+import { shortHex, useSubgraph } from "@/lib/subgraph";
 
-/** Companies you cover, with their validation status and loss history. */
+/** Clients: the companies that asked the insurer for cover on-chain. */
 export default function InsurerClientsPage() {
-  const { state, policies, claims } = useInsurer();
-  const org = state.org;
-  const active = policies.filter((p) => p.status === "Active");
-  const premiums = policies.filter((p) => p.status === "Active" || p.status === "Expired").reduce((n, p) => n + p.premium, 0);
-  const paid = claims.filter((c) => c.status === "Approved").reduce((n, c) => n + c.amount, 0);
-  const serious = state.incidents.filter((i) => i.severity !== "Low").length;
-
   return (
-    <>
-      <PageHeader title="Clients" subtitle="Companies that requested or hold cover with you. Only regulator-validated companies can request cover." />
-      <Card className="p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <CardTitle icon={IconBuildingCommunity} iconClass="text-[#1F5B3A]">{org.name}</CardTitle>
-          <StatusBadge tone={org.status === "Validated" ? "success" : org.status === "Pending" ? "pending" : "danger"} icon={org.status === "Validated" ? IconCircleCheck : undefined}>
-            {org.status === "Validated" ? `RMB validated until ${org.validatedUntil}` : org.status}
-          </StatusBadge>
-        </div>
-        <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 text-sm md:grid-cols-4">
-          {[
-            ["Type", org.kind],
-            ["Licence", org.licence],
-            ["RDB registration", org.rdbNumber],
-            ["Contact", `${org.contact} · ${org.phone}`],
-            ["Policies", `${policies.length} (${active.length} active)`],
-            ["Exposure", `USD ${fmtNum(active.reduce((n, p) => n + p.sumInsured, 0))}`],
-            ["Premiums", `USD ${fmtNum(premiums)}`],
-            ["Claims paid", `USD ${fmtNum(paid)} (${premiums ? Math.round((paid / premiums) * 100) : 0}% loss ratio)`],
-            ["Sites", `${state.sites.length} (${state.sites.filter((s) => s.status === "Active").length} active)`],
-            ["Serious incidents", `${serious} reported`],
-            ["Lots verified", `${state.lots.filter((l) => l.status === "Verified").length} of ${state.lots.length}`],
-            ["Address", org.address],
-          ].map(([k, v]) => (
-            <div key={k}><dt className="text-ink/60">{k}</dt><dd className="font-medium">{v}</dd></div>
-          ))}
-        </dl>
-      </Card>
-      <p className="pl-2 text-xs text-ink/55">More clients appear here as other validated companies request cover from you.</p>
-    </>
+    <div className="space-y-5">
+      <PageHeader title="Clients" subtitle="Companies that requested or hold cover with you on-chain. Only registered, unsuspended companies can request cover." />
+      <OrgGate what="see clients">{(me) => <Body org={me.orgId} />}</OrgGate>
+    </div>
+  );
+}
+
+function Body({ org }: { org: string }) {
+  const { data } = useSubgraph<{ covers: { status: string; holder: { id: string; organization: { id: string } | null } }[] }>(
+    ["insurer-clients", org],
+    `query($org: String!) { covers(first: 1000, where: { insurer_: { organization: $org } }) { status holder { id organization { id } } } }`,
+    { org },
+    { refetchMs: 30_000 },
+  );
+  const map = new Map<string, { requested: number; bound: number; wallets: Set<string> }>();
+  for (const c of data?.covers ?? []) {
+    const k = c.holder.organization?.id ?? c.holder.id;
+    const r = map.get(k) ?? { requested: 0, bound: 0, wallets: new Set<string>() };
+    r.requested++; if (c.status === "BOUND") r.bound++; r.wallets.add(c.holder.id);
+    map.set(k, r);
+  }
+  return (
+    <Card className="overflow-x-auto px-2 py-4">
+      {!data ? <p className="px-3 text-sm text-ink/60">Reading…</p> : map.size === 0 ? <Empty>No clients yet.</Empty> : (
+        <table className="w-full text-left text-sm">
+          <thead className="bg-head"><tr>{["Company", "Wallets", "Requests", "Bound"].map((h) => <th key={h} className="px-3 py-3 text-[13px] font-medium">{h}</th>)}</tr></thead>
+          <tbody>
+            {[...map.entries()].map(([k, r]) => (
+              <tr key={k} className="border-b border-gray-100 last:border-0">
+                <td className="px-3 py-3 font-mono text-xs">{shortHex(k)}</td>
+                <td className="px-3 font-mono text-xs">{[...r.wallets].map(shortHex).join(", ")}</td>
+                <td className="px-3">{r.requested}</td>
+                <td className="px-3">{r.bound}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Card>
   );
 }
