@@ -118,6 +118,17 @@ export type ResolvedEvidence = {
   [k: string]: unknown;
 };
 /** Public: an anchor (bytes32) or CID → its manifest from IPFS, hash-checked. */
+/* ----------------------------------------------------- role requests */
+
+/** An onboarding application from /register, waiting for its licensing authority. */
+export type RoleApplication = { id: string; walletAddress: string; role: string; orgName: string; email: string; status: "PENDING" | "APPROVED" | "REJECTED"; docs: string[]; details: Record<string, unknown> | null; createdAt: string };
+/** Public: anyone may apply; the regulator then registers the company on-chain. */
+export const submitRoleApplication = (v: { walletAddress: string; role: string; orgName: string; email: string; docs?: string[]; details?: Record<string, unknown> }) =>
+  request<RoleApplication>("/access/role-requests", { method: "POST", json: v });
+export const listRoleApplications = (token: string, status = "PENDING") => request<RoleApplication[]>(`/access/role-requests?status=${status}`, { token });
+export const decideRoleApplication = (token: string, id: string, status: "APPROVED" | "REJECTED", decidedBy: string) =>
+  request<RoleApplication>(`/access/role-requests/${id}/decide`, { method: "PATCH", json: { status, decidedBy }, token });
+
 export const resolveEvidence = (ref: string) => request<ResolvedEvidence>(`/evidence/resolve/${ref}`);
 
 /** File `index` of an evidence bundle, fetched from IPFS, verified and decrypted (access-checked). */

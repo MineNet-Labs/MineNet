@@ -5,7 +5,9 @@ import { IconBuildingFactory2, IconCertificate, IconChecklist, IconMapPin, IconS
 import { PageHeader } from "@/components/ui";
 import { CRUMB } from "@/components/regulator/common";
 import { ChainGate, EvidenceFiles, FilePicker, Go, In, Panel, Sel, StorageNotice, useMe, type PickedFile } from "@/components/chain/ChainUI";
-import { useAnchor, useChain } from "@/components/chain/useChain";
+import { useAnchor, useApiSession, useChain } from "@/components/chain/useChain";
+import { listRoleApplications, decideRoleApplication, type RoleApplication } from "@/lib/api";
+import { useQuery } from "@tanstack/react-query";
 import { Addr, ChainStatus } from "@/components/explorer/common";
 import { C, INSTITUTIONS, InspectorateKind, MINING_LICENCE, NATIONAL, Validation, dateToUnix, districtKey, id, orgIdOf, roleId, type RoleName } from "@/lib/chain/contracts";
 import { fmtTime, humanize, shortHex, useSubgraph } from "@/lib/subgraph";
@@ -81,6 +83,12 @@ function RegulatorConsole() {
         You act for <b>{institution ?? (myOrg ? shortHex(myOrg) : "an unknown institution")}</b>
         {licensed === null ? " · reading which roles it licenses…" : licensed.length ? ` · it licenses: ${licensed.join(", ")}` : " · it licenses no role yet (the admin sets this under Network setup)."}
       </p>
+      <Applications licensed={roleOptions} onUse={(a) => {
+        const d = (a.details ?? {}) as Record<string, string | undefined>;
+        setCo({ wallet: a.walletAddress, name: a.orgName, role: PORTAL_TO_ROLE[a.role] ?? "", licenceNo: d.licenceNo ?? "", expiry: d.licenceExpiry ?? "" });
+        document.getElementById("register-company")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }} />
+      <div id="register-company" className="contents" />
       <Panel title="Register a company" icon={IconBuildingFactory2} hint="Creates the organisation and grants its first wallet the role. For miners it also issues the mining licence. Your institution must be the role's licensing authority.">
         <form
           className="grid gap-3"
@@ -267,6 +275,56 @@ function InspectorRoster({ institution, myOrg, inspectors }: { institution?: str
               </span>
             </li>
           ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
+/** /register role names → on-chain roles. */
+const PORTAL_TO_ROLE: Record<string, RoleName> = { Miner: "MINER", Trader: "BUYER", Buyer: "BUYER", Transporter: "TRANSPORTER", Warehouse: "WAREHOUSE", Processor: "PROCESSOR", Refinery: "REFINERY", Exporter: "BUYER", Insurer: "INSURER" };
+
+/**
+ * Applications from /register waiting for this institution: those for a role it licenses, from wallets not yet
+ * registered on-chain. "Register" fills the company form; registering on-chain is the approval.
+ */
+function Applications({ licensed, onUse }: { licensed: RoleName[]; onUse: (a: RoleApplication) => void }) {
+  const { token, ensure, signing } = useApiSession();
+  const { address } = useMe();
+  const [hidden, setHidden] = useState<string[]>([]);
+  const q = useQuery({ queryKey: ["role-applications", token], queryFn: () => listRoleApplications(token!), enabled: Boolean(token), refetchInterval: 20_000 });
+  const wallets = (q.data ?? []).map((a) => a.walletAddress.toLowerCase());
+  const onChain = useSubgraph<{ accounts: { id: string }[] }>(["applicants-onchain", wallets.join()], `query($ids: [Bytes!]!) { accounts(where: { id_in: $ids, organization_not: null }) { id } }`, { ids: wallets }, { enabled: wallets.length > 0, refetchMs: 15_000 });
+  const registered = new Set((onChain.data?.accounts ?? []).map((a) => a.id.toLowerCase()));
+  const rows = (q.data ?? []).filter((a) => !hidden.includes(a.id) && !registered.has(a.walletAddress.toLowerCase()) && licensed.includes(PORTAL_TO_ROLE[a.role]));
+  return (
+    <Panel title="Applications waiting for verification" icon={IconUserCheck} hint="Companies that applied on /register for a role your institution licenses. Check their documents, then Register fills the company form below; signing it is the approval.">
+      {!token ? (
+        <div className="grid gap-2 text-sm text-ink/70">
+          <p>Sign in once with your wallet to read the applications (a free signature, no transaction).</p>
+          <div><button onClick={() => void ensure().catch(() => {})} disabled={signing} className="rounded-full bg-[#1F5B3A] px-4 py-2 text-xs font-medium text-white disabled:opacity-40">{signing ? "Check your wallet…" : "Sign in to read applications"}</button></div>
+        </div>
+      ) : q.isLoading ? <p className="text-sm text-ink/60">Reading applications…</p> : q.error ? <p className="text-sm text-danger">Could not read applications: {(q.error as Error).message}</p> : rows.length === 0 ? <p className="text-sm text-ink/60">No applications waiting.</p> : (
+        <ul className="grid gap-2 text-sm">
+          {rows.map((a) => {
+            const d = (a.details ?? {}) as Record<string, string | undefined>;
+            return (
+              <li key={a.id} className="rounded-xl border border-gray-100 px-4 py-3">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <span>
+                    <b>{a.orgName}</b> · {a.role}
+                    <span className="block text-xs text-ink/60">{shortHex(a.walletAddress)} · {a.email} · applied {new Date(a.createdAt).toLocaleDateString()}</span>
+                    <span className="block text-xs text-ink/60">{[d.regNo && `RDB ${d.regNo}`, d.licenceNo && `licence ${d.licenceNo}`, d.licenceExpiry && `until ${d.licenceExpiry}`, d.city, d.contactName].filter(Boolean).join(" · ")}</span>
+                    {a.docs.length > 0 && <span className="block text-xs text-ink/60">Documents: {a.docs.join(", ")}</span>}
+                  </span>
+                  <span className="flex gap-2">
+                    <button onClick={() => onUse(a)} className="rounded-full bg-[#1F5B3A] px-3 py-1.5 text-xs font-medium text-white">Register</button>
+                    <button onClick={() => { setHidden((h) => [...h, a.id]); void decideRoleApplication(token, a.id, "REJECTED", address ?? "regulator").catch(() => {}); }} className="rounded-full border border-gray-200 px-3 py-1.5 text-xs">Reject</button>
+                  </span>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
     </Panel>
