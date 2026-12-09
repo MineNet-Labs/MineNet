@@ -1,66 +1,51 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useState } from "react";
-import { IconAlertTriangle, IconArrowUpRight, IconPlus, IconSearch } from "@tabler/icons-react";
-import { Card, Empty, PageHeader, PrimaryButton, StatCard, toast } from "@/components/ui";
-import { Tabs } from "@/components/ui/Tabs";
-import { confirmAction } from "@/components/ui/Confirm";
-import { CRUMB, StatusBadge, caseTone, permHint, useCan } from "@/components/warehouse/common";
-import { CaseActionModal, RaiseCaseModal } from "@/components/warehouse/forms";
-import { useStore } from "@/lib/store";
-import { ESCALATE_AFTER_DAYS, attempt, daysSince, escalateCase, type WhCase } from "@/lib/warehouse";
+import { Card, Empty, PageHeader, StatusBadge } from "@/components/ui";
+import { EvidenceFiles } from "@/components/chain/ChainUI";
+import { OrgGate } from "@/components/chain/HrShell";
+import { CRUMB } from "@/components/warehouse/common";
+import { fmtDateTime, humanize, shortHex, useSubgraph } from "@/lib/subgraph";
 
-const TABS = ["Open", "Escalated", "Resolved"] as const;
+type Flag = { id: string; raisedBy: string; evidenceHash: string; status: string; raisedAt: string; resolvedAt: string | null };
 
-export default function CasesPage() {
-  const q = useSearchParams().get("q") ?? "";
-  const s = useStore((x) => x);
-  const canResolve = useCan("resolve");
-  const [tab, setTab] = useState<(typeof TABS)[number]>("Open");
-  const [modal, setModal] = useState<null | "new" | { c: WhCase; mode: "investigate" | "resolve" }>(null);
-  const rows = s.whCases.filter((c) => (tab === "Open" ? c.status === "Open" || c.status === "Investigating" : c.status === tab) && (!q || c.id === q || c.lotId === q));
-  const open = s.whCases.filter((c) => c.status === "Open" || c.status === "Investigating");
-  const btn = "rounded-full border border-gray-200 bg-white px-4 py-2 text-sm hover:border-[#1F5B3A] disabled:opacity-50";
-
+/** Discrepancy flags on the warehouse's lots: raised automatically by off-reference weights, resolved by the regulator. */
+export default function WarehouseDiscrepanciesPage() {
   return (
-    <>
-      <PageHeader crumb={CRUMB} title="Holds & Cases" subtitle={`Weight gaps, broken seals, count variances and damage. Opened automatically, lot frozen until resolved; escalated to the auditor after ${ESCALATE_AFTER_DAYS} days.`}
-        actions={<PrimaryButton icon={IconPlus} onClick={() => setModal("new")}>Open a case</PrimaryButton>} />
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-        <StatCard icon={IconAlertTriangle} tone="orange" label="Open" value={open.length} deltaDir="none" delta="" note={`${open.filter((c) => c.auto).length} opened by the system`} />
-        <StatCard icon={IconArrowUpRight} tone="gray" label="With the auditor" value={s.whCases.filter((c) => c.status === "Escalated").length} deltaDir="none" delta="" note="escalated" />
-        <StatCard icon={IconSearch} tone="green" label="Resolved" value={s.whCases.filter((c) => c.status === "Resolved").length} deltaDir="none" delta="" note="all time" />
-      </div>
-      <Card className="pt-5">
-        <div className="border-b border-gray-100 px-5"><Tabs items={TABS.map((t) => ({ key: t, label: t }))} value={tab} onChange={(k) => setTab(k as typeof tab)} /></div>
-        <ul className="divide-y divide-gray-100">
-          {rows.map((c) => {
-            const age = daysSince(c.opened);
-            return (
-              <li key={c.id} className="flex flex-wrap items-start justify-between gap-4 px-5 py-4">
-                <div className="min-w-0 flex-1">
-                  <p className="flex flex-wrap items-center gap-2"><b>{c.id}</b> · {c.kind} on <Link href={`/warehouse/stock/${c.lotId}`} className="font-medium text-[#1F5B3A]">{c.lotId}</Link> <StatusBadge tone={caseTone[c.status]}>{c.status}</StatusBadge>{c.auto && <span className="text-xs text-ink/55">opened by the system</span>}</p>
-                  <p className="mt-1 text-sm text-ink/75">{c.detail}</p>
-                  {c.findings && <p className="mt-1 text-sm"><span className="text-ink/55">Findings: </span>{c.findings}</p>}
-                  <p className="mt-1 text-xs text-ink/55">Opened {c.opened}{c.closed ? ` · closed ${c.closed}` : ` · ${age} days`}{(c.status === "Open") && age >= ESCALATE_AFTER_DAYS - 2 ? ` · escalates automatically after ${ESCALATE_AFTER_DAYS} days` : ""}</p>
-                </div>
-                {(c.status === "Open" || c.status === "Investigating" || c.status === "Escalated") && (
-                  <div className="flex flex-wrap gap-2">
-                    {c.status !== "Escalated" && <button disabled={!canResolve} title={!canResolve ? permHint("resolve") : undefined} className={btn} onClick={() => setModal({ c, mode: "investigate" })}>Add findings</button>}
-                    {c.status !== "Escalated" && <button disabled={!canResolve} className={btn} onClick={async () => { if (await confirmAction({ title: `Escalate ${c.id}?`, message: "The auditor is notified in the compliance portal and takes over.", confirmLabel: "Escalate" })) { const e = attempt(() => escalateCase(c.id)); if (e) toast(e, "error"); else toast("Sent to the auditor", "info"); } }}>Send to compliance</button>}
-                    <button disabled={!canResolve} className={`${btn} !border-[#1F5B3A] text-[#1F5B3A]`} onClick={() => setModal({ c, mode: "resolve" })}>Resolve</button>
-                  </div>
-                )}
-              </li>
-            );
-          })}
-          {rows.length === 0 && <li><Empty>No {tab.toLowerCase()} cases.</Empty></li>}
-        </ul>
-      </Card>
-      {modal === "new" && <RaiseCaseModal onClose={() => setModal(null)} />}
-      {modal && typeof modal === "object" && <CaseActionModal c={modal.c} mode={modal.mode} onClose={() => setModal(null)} />}
-    </>
+    <div className="space-y-5">
+      <PageHeader crumb={CRUMB} title="Discrepancies" subtitle="When a check-in or check-out weight is too far from the reference, the contract flags and freezes the lot. Only the regulator resolves a flag; attach your evidence to the checkpoint." />
+      <OrgGate what="see discrepancies">{(me) => <Flags org={me.orgId} />}</OrgGate>
+    </div>
+  );
+}
+
+function Flags({ org }: { org: string }) {
+  const { data } = useSubgraph<{ lots: { id: string; mineralName: string | null; flags: Flag[] }[] }>(
+    ["wh-flags", org],
+    `query($org: String!) { lots(first: 500, where: { custodian_: { organization: $org } }) { id mineralName flags(orderBy: raisedAt, orderDirection: desc) { id raisedBy evidenceHash status raisedAt resolvedAt } } }`,
+    { org },
+    { refetchMs: 20_000 },
+  );
+  const rows = (data?.lots ?? []).flatMap((l) => l.flags.map((f) => ({ ...f, lot: l })));
+  return (
+    <Card className="overflow-x-auto px-2 py-4">
+      {!data ? <p className="px-3 text-sm text-ink/60">Reading flags…</p> : rows.length === 0 ? <Empty>No discrepancies on the lots you hold.</Empty> : (
+        <table className="w-full text-left text-sm">
+          <thead className="bg-head"><tr>{["Flag", "Lot", "Raised by", "Raised", "Evidence", "Status"].map((h) => <th key={h} className="px-3 py-3 text-[13px] font-medium">{h}</th>)}</tr></thead>
+          <tbody>
+            {rows.map((f) => (
+              <tr key={f.id} className="border-b border-gray-100 last:border-0">
+                <td className="px-3 py-3 font-medium">#{f.id}</td>
+                <td className="px-3"><Link href={`/explorer/lot/${f.lot.id}`} className="underline">Lot #{f.lot.id}</Link> {humanize(f.lot.mineralName)}</td>
+                <td className="px-3 font-mono text-xs">{shortHex(f.raisedBy)}</td>
+                <td className="px-3">{fmtDateTime(f.raisedAt)}</td>
+                <td className="px-3">{/^0x0+$/.test(f.evidenceHash) ? "—" : <EvidenceFiles anchor={f.evidenceHash} compact />}</td>
+                <td className="px-3"><StatusBadge tone={f.status === "OPEN" ? "danger" : "success"}>{humanize(f.status)}</StatusBadge></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Card>
   );
 }

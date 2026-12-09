@@ -1,166 +1,68 @@
 "use client";
 
-import { openForm } from "@/components/FormHost";
-
 import Link from "next/link";
-import { confirmAction } from "@/components/ui/Confirm";
-import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
-import { IconCalendarTime, IconCircleCheck, IconClipboardCheck, IconDownload, IconEye, IconHourglass, IconPlus, IconShieldCheck, IconX } from "@tabler/icons-react";
-import {
-  Card,
-  Empty,
-  FilterSelect,
-  Initials,
-  Modal,
-  PageHeader,
-  Pagination,
-  PrimaryButton,
-  RowMenu,
-  StatCard,
-  StatusBadge,
-  toast,
-  usePaged,
-  type BadgeTone,
-} from "@/components/ui";
+import { useState } from "react";
+import { IconClipboardCheck, IconClock, IconPlus, IconSearch } from "@tabler/icons-react";
+import { Card, Empty, PageHeader, PrimaryButton, StatCard, StatusBadge, type BadgeTone } from "@/components/ui";
 import { Tabs } from "@/components/ui/Tabs";
-import type { Inspection, InspectionStatus } from "@/lib/data";
-import { siteName, update, useStore } from "@/lib/store";
-import { downloadFile } from "@/lib/csv";
+import { HrGate } from "@/components/chain/HrShell";
+import { INSPECTION_LOTS_QUERY, type InspLot } from "@/lib/chain/finance";
+import { fmtTime, humanize, shortHex, useSubgraph } from "@/lib/subgraph";
+import { RequestInspectionModal, inspectable } from "./RequestInspectionModal";
 
-const tone: Record<InspectionStatus, BadgeTone> = {
-  Pending: "pending",
-  Scheduled: "info",
-  "In Progress": "blue",
-  Completed: "success",
-  Rejected: "danger",
-};
-const tabs = ["All Requests", "Pending", "Scheduled", "In Progress", "Completed", "Rejected"];
+const tone: Record<string, BadgeTone> = { ASSIGNED: "pending", COMPLETED: "success", DECLINED: "danger", EXPIRED: "neutral" };
 
+/** Independent lot inspections on-chain (InspectionRegistry): request one, follow the drawn inspector to the result. */
 export default function InspectionsPage() {
-  const router = useRouter();
-  const state = useStore((s) => s);
-  const { inspections } = state;
-  const [tab, setTab] = useState("All Requests");
-  const [mineral, setMineral] = useState("");
-  const [site, setSite] = useState("");
-  const [type, setType] = useState("");
-  const [view, setView] = useState<Inspection | null>(null);
-
-  const rows = useMemo(
-    () =>
-      inspections.filter(
-        (r) =>
-          (tab === "All Requests" || r.status === tab) &&
-          (!mineral || r.mineral === mineral) &&
-          (!site || siteName(state, r.siteId) === site) &&
-          (!type || r.type === type),
-      ),
-    [inspections, tab, mineral, site, type, state],
+  return (
+    <>
+      <PageHeader title="Inspections" subtitle="Independent inspections of your lots. Each request draws an inspector at random from your licensing authority's roster; the result is anchored on the lot's passport." />
+      <HrGate what="request inspections">{(hr) => <Inspections org={hr.org!} />}</HrGate>
+    </>
   );
-  const { rows: page, pager } = usePaged(rows, 6);
-  const count = (t: string) => (t === "All Requests" ? inspections.length : inspections.filter((r) => r.status === t).length);
+}
 
-  const cancel = async (r: Inspection) => {
-    if (!(await confirmAction({ title: "Cancel inspection request?", message: `${r.id} for ${r.lotId} will be cancelled.`, confirmLabel: "Cancel request", tone: "danger" }))) return;
-    update((s) => ({ inspections: s.inspections.filter((x) => x.id !== r.id) }));
-    toast(`Request ${r.id} cancelled`, "info");
-  };
-
-  const certificate = (r: Inspection) => {
-    downloadFile(
-      `Certificate_${r.id}.txt`,
-      `MINENET INSPECTION CERTIFICATE\n\nRequest: ${r.id}\nLot: ${r.lotId}\nMineral: ${r.mineral}\nSite: ${siteName(state, r.siteId)} · ${r.shaft}\nInspection type: ${r.type}\nInspector: ${r.inspector ?? "—"}\nResult: ${r.status}\nSubmitted: ${r.submitted}\n\n(Sample certificate — the official PDF comes from the inspection service.)`,
-    );
-    toast(`Certificate for ${r.id} downloaded`);
-  };
+function Inspections({ org }: { org: string }) {
+  const [tab, setTab] = useState("All");
+  const [adding, setAdding] = useState(false);
+  const { data } = useSubgraph<{ lots: InspLot[] }>(["inspection-lots", org], INSPECTION_LOTS_QUERY, { org }, { refetchMs: 20_000 });
+  const lots = data?.lots ?? [];
+  const all = lots.flatMap((l) => l.inspections.map((i) => ({ ...i, lot: l })));
+  const rows = all.filter((i) => tab === "All" || i.status === tab.toUpperCase());
 
   return (
     <>
-      <PageHeader
-        title="Inspections"
-        subtitle="Request mineral inspections, follow their progress and access official results and certificates."
-        actions={<PrimaryButton icon={IconPlus} className="rounded-full py-3.5" onClick={() => openForm("inspection")}>Request Inspection</PrimaryButton>}
-      />
-
-      <div className="grid grid-cols-2 gap-5 xl:grid-cols-4">
-        <StatCard icon={IconClipboardCheck} tone="orange" label="Total Requests" value={inspections.length} />
-        <StatCard icon={IconCircleCheck} tone="green" label="Completed" value={count("Completed")} />
-        <StatCard icon={IconCalendarTime} tone="violet" label="Scheduled" value={count("Scheduled")} />
-        <StatCard icon={IconHourglass} tone="orange" label="Awaiting Review" value={count("Pending") + count("In Progress")} />
+      <div className="flex justify-end"><PrimaryButton icon={IconPlus} onClick={() => setAdding(true)} disabled={!lots.some(inspectable)}>Request inspection</PrimaryButton></div>
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+        <StatCard deltaDir="none" icon={IconClock} tone="orange" label="Under way" value={all.filter((i) => i.status === "ASSIGNED").length} delta="" note="inspections" />
+        <StatCard deltaDir="none" icon={IconClipboardCheck} tone="green" label="Completed" value={all.filter((i) => i.status === "COMPLETED").length} delta="" note="inspections" />
+        <StatCard deltaDir="none" icon={IconSearch} tone="violet" label="Ready to inspect" value={lots.filter(inspectable).length} delta="" note="lots cleared at site" />
       </div>
-
-      <Card className="overflow-hidden pt-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5">
-          <h3 className="flex items-center gap-3 font-sans text-lg font-semibold"><IconShieldCheck className="size-5 text-accent" /> Inspection Requests</h3>
-          <div className="flex gap-2">
-            <FilterSelect label="All minerals" options={[...new Set(inspections.map((i) => i.mineral))]} value={mineral} onChange={setMineral} />
-            <FilterSelect label="All mining sites" options={[...new Set(inspections.map((i) => siteName(state, i.siteId)))]} value={site} onChange={setSite} />
-            <FilterSelect label="All types" options={[...new Set(inspections.map((i) => i.type))]} value={type} onChange={setType} />
-          </div>
+      <Card className="pt-5">
+        <div className="border-b border-gray-100 px-5">
+          <Tabs value={tab} onChange={setTab} items={["All", "Assigned", "Completed", "Declined", "Expired"].map((k) => ({ key: k, label: k === "Assigned" ? "Under way" : k, count: k === "All" ? all.length : all.filter((i) => i.status === k.toUpperCase()).length }))} />
         </div>
-
-        <div className="mt-4 border-b border-gray-100 px-7">
-          <Tabs items={tabs.map((t) => ({ key: t, label: t, count: count(t) }))} value={tab} onChange={setTab} />
-        </div>
-
-        <div className="overflow-x-auto px-2">
-          {page.length === 0 ? (
-            <Empty>No inspection requests match these filters.</Empty>
-          ) : (
+        <div className="overflow-x-auto px-2 py-4">
+          {!data ? <p className="px-3 text-sm text-ink/60">Reading inspections…</p> : rows.length === 0 ? <Empty>No inspections {tab === "All" ? "yet" : `${tab.toLowerCase()}`}.</Empty> : (
             <table className="w-full text-left text-sm">
-              <thead className="bg-head">
-                <tr>
-                  {["Request ID", "Mineral Lot", "Mining Site", "Mine Shaft", "Submitted", "Inspection Type", "Assigned Inspector", "Status", ""].map((h, i) => (
-                    <th key={i} className="px-4 py-3.5 text-[13px] font-medium">{h}</th>
-                  ))}
-                </tr>
-              </thead>
+              <thead className="bg-head"><tr>{["Inspection", "Lot", "Site", "Inspector", "Due", "Status"].map((h) => <th key={h} className="px-3 py-3 text-[13px] font-medium">{h}</th>)}</tr></thead>
               <tbody>
-                {page.map((r) => (
-                  <tr key={r.id} className="border-b border-gray-100">
-                    <td className="px-4 py-4 font-semibold"><Link href={`/miner/inspections/${r.id}`} className="hover:text-[#1F5B3A] hover:underline">{r.id}</Link></td>
-                    <td className="px-4"><p><Link href={`/miner/mineral-lots/${r.lotId}`} className="hover:underline">{r.lotId}</Link></p><p className="text-xs text-ink/60">{r.mineral}</p></td>
-                    <td className="px-4"><Link href={`/miner/mining-sites/${r.siteId}`} className="hover:text-[#1F5B3A] hover:underline">{siteName(state, r.siteId)}</Link></td>
-                    <td className="px-4">{r.shaft}</td>
-                    <td className="px-4">{r.submitted}</td>
-                    <td className="px-4">{r.type}</td>
-                    <td className="px-4">
-                      {r.inspector ? <span className="flex items-center gap-2"><Initials name={r.inspector} />{r.inspector}</span> : <span className="text-ink/60">Not yet assigned</span>}
-                    </td>
-                    <td className="px-4"><StatusBadge tone={tone[r.status]}>{r.status}</StatusBadge></td>
-                    <td className="px-4 text-right">
-                      <RowMenu
-                        items={[
-                          { label: "View details", icon: IconEye, onClick: () => router.push(`/miner/inspections/${r.id}`) },
-                          ...(r.status === "Completed" ? [{ label: "Download certificate", icon: IconDownload, onClick: () => certificate(r) }] : []),
-                          ...(r.status === "Pending" ? [{ label: "Cancel request", icon: IconX, danger: true, onClick: () => cancel(r) }] : []),
-                        ]}
-                      />
-                    </td>
+                {rows.map((i) => (
+                  <tr key={i.id} className="border-b border-gray-100 last:border-0">
+                    <td className="px-3 py-3 font-medium"><Link href={`/miner/inspections/${i.id}`} className="hover:underline">#{i.id}</Link><span className="block text-xs font-normal text-ink/60">round {i.round} · {fmtTime(i.assignedAt)}</span></td>
+                    <td className="px-3"><Link href={`/explorer/lot/${i.lot.id}`} className="underline">Lot #{i.lot.id}</Link> {humanize(i.lot.mineralName)}</td>
+                    <td className="px-3">{i.lot.site ? <Link href={`/miner/mining-sites/${i.lot.site.id}`} className="hover:underline">#{i.lot.site.id}</Link> : "—"}</td>
+                    <td className="px-3 font-mono text-xs">{shortHex(i.inspector.id)}</td>
+                    <td className="px-3">{fmtTime(i.dueBy)}</td>
+                    <td className="px-3"><StatusBadge tone={tone[i.status] ?? "neutral"}>{i.status === "ASSIGNED" ? "Under way" : humanize(i.status)}</StatusBadge></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           )}
         </div>
-        <Pagination {...pager} noun="requests" />
       </Card>
-
-      {view && (
-        <Modal title={`Inspection ${view.id}`} subtitle={view.type} onClose={() => setView(null)}>
-          <dl className="grid grid-cols-2 gap-4 text-sm">
-            {[
-              ["Mineral lot", `${view.lotId} · ${view.mineral}`],
-              ["Mining site", siteName(state, view.siteId)],
-              ["Mine shaft", view.shaft],
-              ["Submitted", view.submitted],
-              ["Inspector", view.inspector ?? "Not yet assigned"],
-              ["Status", view.status],
-            ].map(([k, v]) => <div key={k}><dt className="text-ink/60">{k}</dt><dd className="font-medium">{v}</dd></div>)}
-          </dl>
-        </Modal>
-      )}
+      {adding && <RequestInspectionModal onClose={() => setAdding(false)} />}
     </>
   );
 }

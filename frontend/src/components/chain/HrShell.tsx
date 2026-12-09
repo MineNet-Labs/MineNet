@@ -5,8 +5,8 @@
 // to IPFS so the contract stores only their hash.
 
 import { useCallback } from "react";
-import { zeroHash, type Hex } from "viem";
-import { ChainGate, StorageNotice } from "./ChainUI";
+import { zeroHash, type Address, type Hex } from "viem";
+import { ChainGate, StorageNotice, useMe } from "./ChainUI";
 import { useAnchor } from "./useChain";
 import { useCompanyHr } from "@/lib/chain/hr";
 
@@ -46,5 +46,27 @@ export function useNote() {
     async (kind: string, text: string | undefined, extra: Record<string, unknown> = {}): Promise<Hex> =>
       text?.trim() ? anchor(kind, { data: { text: text.trim(), ...extra } }) : zeroHash,
     [anchor],
+  );
+}
+
+/** Any company's frame (buyers, refineries, traders…): wallet gate plus the wallet's organisation on-chain. */
+export function OrgGate({ what, children }: { what: string; children: (me: ReturnType<typeof useMe> & { orgId: string; address: Address }) => React.ReactNode }) {
+  return (
+    <ChainGate what={what}>
+      <OrgInner>{children}</OrgInner>
+    </ChainGate>
+  );
+}
+
+function OrgInner({ children }: { children: (me: ReturnType<typeof useMe> & { orgId: string; address: Address }) => React.ReactNode }) {
+  const me = useMe();
+  if (me.isLoading) return <p className="text-sm text-ink/60">Reading your company on-chain…</p>;
+  if (!me.orgId || !me.address)
+    return <p className="rounded-xl bg-accent-soft px-4 py-3 text-sm text-accent">This wallet is not part of a registered company on-chain yet. Your licensing authority registers the company first.</p>;
+  return (
+    <div className="space-y-5">
+      <StorageNotice />
+      {children({ ...me, orgId: me.orgId, address: me.address })}
+    </div>
   );
 }

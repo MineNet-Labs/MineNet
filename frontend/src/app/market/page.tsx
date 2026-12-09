@@ -24,7 +24,8 @@ import { toast } from "@/components/ui";
 import { PublicShell } from "@/components/landing/PublicShell";
 import { OnChainListings } from "@/components/explorer/OnChainListings";
 import { MineralArt } from "@/components/trade/common";
-import { getState, useStore } from "@/lib/store";
+import { getState } from "@/lib/store";
+import { shortHex, useSubgraph } from "@/lib/subgraph";
 import { PHOTOS, mineralPhoto } from "@/lib/images";
 import { USD_PER_KG } from "@/lib/supplyData";
 import { approvedRole, type PortalRole } from "@/lib/wallet";
@@ -36,6 +37,28 @@ const CAN_SELL: PortalRole[] = ["Miner", "Trader"];
 const W = "mx-auto max-w-[1600px] px-6 lg:px-12";
 const card = "rounded-[22px] bg-white shadow-[0_4px_24px_rgba(17,24,39,0.05)]";
 
+
+type MarketData = {
+  listings: { id: string; expiresAt: string; price: string; priceModel: string; seller: { id: string }; lot: { id: string; mineralName: string | null; quantity: string; site: { district: string; province: string } | null } }[];
+  buyRequests: { id: string; buyer: { id: string }; mineralName: string; maxQuantity: string; maxPricePerKg: string; expiresAt: string }[];
+  orders: { usdValue: string; lot: { mineralName: string | null } }[];
+};
+const MARKET_QUERY = `query {
+  listings(first: 300, where: { status: "ACTIVE" }, orderBy: createdAt, orderDirection: desc) { id expiresAt price priceModel seller { id } lot { id mineralName quantity site { district province } } }
+  buyRequests(first: 100, where: { status: "OPEN" }, orderBy: createdAt, orderDirection: desc) { id buyer { id } mineralName maxQuantity maxPricePerKg expiresAt }
+  orders(first: 1000, where: { status_in: ["SETTLED", "RESOLVED"] }) { usdValue lot { mineralName } }
+}`;
+/** Still open: called only once data has arrived, never while the page is prerendered. */
+const live = (x: { expiresAt: string }) => Number(x.expiresAt) * 1000 > Date.now();
+const title = (m: string | null | undefined) => (m ? m.charAt(0) + m.slice(1).toLowerCase() : "Mineral");
+/** A live on-chain listing, in the shape the market cards show. */
+const toCard = (l: MarketData["listings"][number]) => {
+  const availableKg = Number(l.lot.quantity) / 1000;
+  const price = Number(l.price) / 1e6;
+  return { id: l.id, mineral: title(l.lot.mineralName), product: `Lot #${l.lot.id}`, seller: shortHex(l.seller.id), origin: l.lot.site ? `${l.lot.site.district}, ${l.lot.site.province}` : "Rwanda", availableKg, priceKg: l.priceModel === "PER_KILOGRAM" ? price : availableKg ? price / availableKg : price };
+};
+/** An open on-chain buy request, in the shape the request cards show. */
+const toRequest = (r: MarketData["buyRequests"][number]) => ({ id: r.id, mineral: title(r.mineralName), product: `Up to ${money(Number(r.maxPricePerKg) / 1e6)}/kg`, buyer: shortHex(r.buyer.id), city: "Per terms", deadline: new Date(Number(r.expiresAt) * 1000).toLocaleDateString(), offers: "Escrow-backed", remainingKg: Number(r.maxQuantity) / 1000 });
 type Sort = "price-asc" | "price-desc" | "qty";
 const SORTS: [Sort, string][] = [["qty", "Most available"], ["price-asc", "Lowest price"], ["price-desc", "Highest price"]];
 
@@ -48,22 +71,24 @@ const STEPS: [TablerIcon, string, string][] = [
 
 export default function MarketPage() {
   const router = useRouter();
-  const s = useStore((x) => x);
+  const { data } = useSubgraph<MarketData>(["public-market"], MARKET_QUERY, {}, { refetchMs: 30_000 });
   const [q, setQ] = useState("");
   const [mineral, setMineral] = useState("All");
   const [sort, setSort] = useState<Sort>("qty");
 
+  const open = useMemo(() => (data ? data.listings.filter(live).map(toCard) : []), [data]);
+  const openRequests = useMemo(() => (data ? data.buyRequests.filter(live).map(toRequest) : []), [data]);
   const board = useMemo(
     () =>
       Object.keys(USD_PER_KG)
         .map((m) => {
-          const traded = s.contracts.filter((c) => c.mineral === m).reduce((n, c) => n + c.totalUsd, 0);
-          const demandKg = s.buyerRequests.filter((r) => r.mineral === m && r.status !== "Closed").reduce((n, r) => n + r.remainingKg, 0);
-          const listed = s.tradeListings.filter((l) => l.mineral === m && l.status === "Published").reduce((n, l) => n + l.availableKg, 0);
+          const traded = (data?.orders ?? []).filter((o) => title(o.lot.mineralName) === m).reduce((n, o) => n + Number(o.usdValue) / 1e6, 0);
+          const demandKg = openRequests.filter((r) => r.mineral === m).reduce((n, r) => n + r.remainingKg, 0);
+          const listed = open.filter((l) => l.mineral === m).reduce((n, l) => n + l.availableKg, 0);
           return { m, price: USD_PER_KG[m], traded, demandKg, listed };
         })
         .sort((a, b) => b.traded - a.traded || b.listed - a.listed || a.m.localeCompare(b.m)),
-    [s.contracts, s.buyerRequests, s.tradeListings],
+    [data, open, openRequests],
   );
   const mostListed = [...board].filter((r) => r.listed > 0).sort((a, b) => b.listed - a.listed)[0];
   const totals = {
@@ -72,12 +97,11 @@ export default function MarketPage() {
     traded: board.reduce((n, r) => n + r.traded, 0),
   };
 
-  const open = s.tradeListings.filter((l) => l.status === "Published" && l.availableKg > 0);
   const minerals = ["All", ...new Set(open.map((l) => l.mineral))];
   const listings = open
     .filter((l) => (mineral === "All" || l.mineral === mineral) && (!q || `${l.product} ${l.seller} ${l.origin} ${l.mineral}`.toLowerCase().includes(q.toLowerCase())))
     .sort((a, b) => (sort === "qty" ? b.availableKg - a.availableKg : sort === "price-asc" ? a.priceKg - b.priceKg : b.priceKg - a.priceKg));
-  const requests = s.buyerRequests.filter((r) => r.status !== "Closed" && r.remainingKg > 0).slice(0, 6);
+  const requests = openRequests.slice(0, 6);
 
   /** Buying needs an approved buyer or trader wallet; everyone else registers first. */
   const gate = (allowed: PortalRole[], to: string, what: string) => {
@@ -230,7 +254,7 @@ export default function MarketPage() {
                 <div className="flex items-center gap-3">
                   <Image src={mineralPhoto(r.mineral, 120)} alt="" width={44} height={44} className="size-11 rounded-full object-cover" />
                   <span className="min-w-0 flex-1"><b className="block truncate">{r.product}</b><span className="text-sm text-ink/60">{r.buyer}</span></span>
-                  <span className="rounded-full bg-accent-soft px-3 py-1 text-xs font-medium text-[#9a4a12]">{r.offers} offers</span>
+                  <span className="rounded-full bg-accent-soft px-3 py-1 text-xs font-medium text-[#9a4a12]">{r.offers}</span>
                 </div>
                 <div className="mt-5 grid grid-cols-3 gap-3 text-sm">
                   <span><span className="block text-xs text-ink/55">Still needed</span><b>{kg(r.remainingKg)}</b></span>

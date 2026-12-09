@@ -43,3 +43,14 @@ export function useCompanyFinance() {
     refetch: q.refetch,
   };
 }
+
+/** A company lot with its site QC and inspections, for the inspections pages. */
+export type InspLot = {
+  id: string; mineralName: string | null; quantity: string; status: string; siteQc: string | null; site: { id: string; district: string } | null;
+  inspections: { id: string; inspector: { id: string }; status: string; round: number; dueBy: string; assignedAt: string; closedAt: string | null; declineReasonHash: string | null }[];
+};
+/** Query for a company's lots with inspections; variables { org }. */
+export const INSPECTION_LOTS_QUERY = `query($org: String!) { lots(first: 300, where: { owner_: { organization: $org } }, orderBy: registeredAt, orderDirection: desc) {
+  id mineralName quantity status siteQc site { id district }
+  inspections(orderBy: assignedAt, orderDirection: desc) { id inspector { id } status round dueBy assignedAt closedAt declineReasonHash }
+} }`;

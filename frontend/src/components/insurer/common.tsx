@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import {
   IconAlertTriangle,
+  IconBuildingBank,
   IconArrowBackUp,
   IconBell,
   IconBuildingCommunity,
@@ -36,6 +37,7 @@ export const insurerNav: NavItem[] = [
   { label: "Insured Roster & Cargo", href: "/insurer/roster", icon: IconUsersGroup },
   { label: "Claims", href: "/insurer/claims", icon: IconAlertTriangle },
   { label: "Clients", href: "/insurer/clients", icon: IconBuildingCommunity },
+  { label: "Lot Loans", href: "/insurer/lending", icon: IconBuildingBank },
   { label: "Risk & Exposure", href: "/insurer/risk", icon: IconMapPin },
   { label: "Premiums & Billing", href: "/insurer/billing", icon: IconReceipt2 },
   { label: "Reports", href: "/insurer/reports", icon: IconChartBar },
