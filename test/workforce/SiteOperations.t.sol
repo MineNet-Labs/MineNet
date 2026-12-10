@@ -319,6 +319,45 @@ contract SiteOperationsTest is SiteTeamFixture {
         assertFalse(workforce.getWorker(NEW1).active);
     }
 
+    /// The company lets its site managers hire (frontend: Team page): the manager submits a worker, the company
+    /// approves, and the worker is onboarded on the site's payroll. Other site-manager permissions are kept.
+    function test_ManagerSubmitsWorkersOnceCompanyAllowsIt() public {
+        vm.prank(mgrW);
+        vm.expectRevert(abi.encodeWithSelector(SiteOpsLib.SiteOperations__NotSiteStaff.selector, mgrW, site));
+        siteOps.requestPosition(site, _position(2, SiteOpsLib.PayFrequency.Weekly, SiteOpsLib.PayBasis.Daily, RATE));
+
+        uint32 perms = workforce.rolePermissions("org-miner", StaffLib.SITE_MANAGER);
+        vm.prank(miner);
+        workforce.defineRole(StaffLib.SITE_MANAGER, perms | StaffLib.MANAGE_HIRING);
+        assertEq(workforce.staffOrg(mgrW, site, perms | StaffLib.MANAGE_HIRING), "org-miner");
+        assertEq(workforce.staffOrg(mgrW, site2, StaffLib.MANAGE_HIRING), bytes32(0)); // only at their own site
+
+        vm.startPrank(mgrW);
+        uint256 pid = siteOps.requestPosition(
+            site, _position(2, SiteOpsLib.PayFrequency.Weekly, SiteOpsLib.PayBasis.Daily, RATE)
+        );
+        vm.stopPrank();
+        vm.prank(miner);
+        siteOps.decidePosition(pid, 2, H);
+        vm.startPrank(mgrW);
+        siteOps.openVacancy(pid, 0, bytes32(0));
+        uint256 h1 = siteOps.submitHire(pid, NEW1, new1W, keccak256("c1"));
+        uint256 h2 = siteOps.submitHire(pid, NEW2, new2W, keccak256("c2"));
+        vm.expectRevert(abi.encodeWithSelector(SiteOpsLib.SiteOperations__NotCompany.selector, mgrW, site));
+        siteOps.decideHire(h1, true, H);
+        vm.stopPrank();
+
+        vm.startPrank(miner);
+        siteOps.decideHire(h1, true, H);
+        siteOps.decideHire(h2, false, H);
+        vm.stopPrank();
+        assertTrue(workforce.getWorker(NEW1).active);
+        assertEq(workforce.getWorker(NEW2).orgId, bytes32(0));
+        SiteOpsLib.Budget memory b = siteOps.budgetOf(site, USD);
+        assertEq(b.headcount, 1);
+        assertEq(b.monthlyPayroll, RATE * 26);
+    }
+
     function test_RevertWhen_HireHasNoWallet() public {
         uint256 pid = _openPosition(_position(1, SiteOpsLib.PayFrequency.Weekly, SiteOpsLib.PayBasis.Daily, RATE));
         vm.prank(hrW);

@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { IconCheck, IconPlus, IconSpeakerphone, IconUserPlus, IconUsers, IconX } from "@tabler/icons-react";
+import { IconCheck, IconPlus, IconSpeakerphone, IconTrash, IconUserPlus, IconUsers, IconX } from "@tabler/icons-react";
 import { CancelButton, Card, Empty, Field, Modal, PageHeader, PrimaryButton, StatusBadge, SubmitButton, formValues, inputClass, toast, type BadgeTone } from "@/components/ui";
 import { Select } from "@/components/ui/Select";
 import { Tabs } from "@/components/ui/Tabs";
 import { confirmAction } from "@/components/ui/Confirm";
 import { FilePicker, type PickedFile } from "@/components/chain/ChainUI";
-import { HrGate, useNote } from "@/components/chain/HrShell";
+import { HrGate, useManagerHiring, useNote } from "@/components/chain/HrShell";
 import { useAnchor, useChain } from "@/components/chain/useChain";
 import { C, short32 } from "@/lib/chain/contracts";
 import { PAY_BASES, PAY_FREQUENCIES, WAGE_CURRENCY, fmtRwf, workerLabel, type HrHire, type HrPosition, type HrSite } from "@/lib/chain/hr";
@@ -18,23 +18,30 @@ const posTone: Record<string, BadgeTone> = { REQUESTED: "pending", APPROVED: "in
 const hireTone: Record<string, BadgeTone> = { PENDING: "pending", ACTIVE: "success", REJECTED: "danger", ENDED: "neutral" };
 const cap = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
 
-/** Hiring on-chain (SiteOperations): HR requests a position, the company approves it, HR advertises and submits hires, the company approves each hire. */
+/**
+ * Hiring on-chain (SiteOperations): the site manager (or HR) requests a position, the company approves it, the
+ * manager submits the workers, the company approves each one, and an approved worker is on payroll from that day.
+ */
 export default function JobsPage() {
   return (
     <>
-      <PageHeader title="Jobs & hiring" subtitle="Positions, adverts and hires recorded on-chain. HR proposes; the company account approves positions and each hire." />
-      <HrGate what="manage hiring">{(hr) => <Jobs sites={hr.sites} positions={hr.positions} hires={hr.hires} isCompany={hr.me.has("MINER")} />}</HrGate>
+      <PageHeader title="Jobs & hiring" subtitle="The site manager submits workers; the company account approves each one. An approved worker goes on the site's payroll the same day." />
+      <HrGate what="manage hiring">{(hr) => <Jobs sites={hr.sites} positions={hr.positions} hires={hr.hires} isCompany={hr.me.has("MINER")} org={hr.org} managerOf={(hr.me.data?.managerOf ?? []).map((s) => s.id)} />}</HrGate>
     </>
   );
 }
 
 type Dialog = { kind: "position" } | { kind: "decide"; p: HrPosition } | { kind: "advert"; p: HrPosition } | { kind: "hire"; p: HrPosition } | null;
 
-function Jobs({ sites, positions, hires, isCompany }: { sites: HrSite[]; positions: HrPosition[]; hires: HrHire[]; isCompany: boolean }) {
+function Jobs({ sites, positions, hires, isCompany, org, managerOf }: { sites: HrSite[]; positions: HrPosition[]; hires: HrHire[]; isCompany: boolean; org: string | null; managerOf: string[] }) {
   const { send, busy } = useChain();
   const note = useNote();
   const anchor = useAnchor();
-  const [tab, setTab] = useState("Positions");
+  const hiring = useManagerHiring(org);
+  const isManager = managerOf.length > 0;
+  // A site manager works on their own sites; the company and HR see every site of the company.
+  const mySites = !isCompany && isManager ? sites.filter((s) => managerOf.includes(s.id)) : sites;
+  const [tab, setTab] = useState(() => (isCompany && hires.some((h) => h.status === "PENDING") ? "Waiting" : "Positions"));
   const [dialog, setDialog] = useState<Dialog>(null);
   const [files, setFiles] = useState<PickedFile[]>([]);
   const close = () => (setDialog(null), setFiles([]));
@@ -42,7 +49,7 @@ function Jobs({ sites, positions, hires, isCompany }: { sites: HrSite[]; positio
   const run = (p: Promise<unknown>) => p.then(close).catch(() => {});
 
   const decideHire = async (h: HrHire, approve: boolean) => {
-    if (!(await confirmAction({ title: approve ? "Approve hire?" : "Reject hire?", message: `${workerLabel(h.workerId)} as ${h.position.title}. Your wallet signs it.`, confirmLabel: approve ? "Approve" : "Reject", tone: approve ? undefined : "danger" }))) return;
+    if (!(await confirmAction({ title: approve ? "Approve hire?" : "Reject hire?", message: approve ? `${workerLabel(h.workerId)} joins site #${h.site.id} as ${h.position.title} at ${fmtRwf(h.position.rate)} ${h.position.basis === "DAILY" ? "per day" : "per month"} and goes on payroll today. Your wallet signs it.` : `${workerLabel(h.workerId)} as ${h.position.title}. Your wallet signs it.`, confirmLabel: approve ? "Approve" : "Reject", tone: approve ? undefined : "danger" }))) return;
     await send(approve ? "Approve hire" : "Reject hire", { ...C.siteOps, functionName: "decideHire", args: [BigInt(h.id), approve, zeroHash] }).catch(() => {});
   };
   const closePosition = async (p: HrPosition) => {
@@ -52,8 +59,16 @@ function Jobs({ sites, positions, hires, isCompany }: { sites: HrSite[]; positio
 
   return (
     <>
+      {isManager && !isCompany && hiring.canHire === false && (
+        <p className="rounded-xl bg-accent-soft px-4 py-3 text-sm text-accent">Your company hasn&apos;t let site managers submit workers yet. The company account allows it on the Team page; until then your signatures here will be refused.</p>
+      )}
+      {isCompany && pendingHires.length > 0 && tab !== "Waiting" && (
+        <button onClick={() => setTab("Waiting")} className="w-full rounded-xl bg-accent-soft px-4 py-3 text-left text-sm text-accent">
+          <IconUsers className="mr-1 inline size-4" />{pendingHires.length} worker{pendingHires.length === 1 ? "" : "s"} submitted by your site managers wait for your approval. <span className="underline">Review</span>
+        </button>
+      )}
       <div className="flex justify-end">
-        <PrimaryButton icon={IconPlus} onClick={() => setDialog({ kind: "position" })} disabled={!sites.length}>Request position</PrimaryButton>
+        <PrimaryButton icon={IconPlus} onClick={() => setDialog({ kind: "position" })} disabled={!mySites.length}>Request position</PrimaryButton>
       </div>
       <Card className="pt-5">
         <div className="border-b border-gray-100 px-5">
@@ -78,7 +93,7 @@ function Jobs({ sites, positions, hires, isCompany }: { sites: HrSite[]; positio
                         <span className="flex justify-end gap-2 whitespace-nowrap">
                           {p.status === "REQUESTED" && isCompany && <button onClick={() => setDialog({ kind: "decide", p })} className="rounded-full bg-[#1F5B3A] px-3 py-1.5 text-xs font-medium text-white">Decide</button>}
                           {p.status === "APPROVED" && <button onClick={() => setDialog({ kind: "advert", p })} className="inline-flex items-center gap-1 rounded-full bg-[#1F5B3A] px-3 py-1.5 text-xs font-medium text-white"><IconSpeakerphone className="size-3.5" /> Advertise</button>}
-                          {(p.status === "APPROVED" || p.status === "OPEN") && <button onClick={() => setDialog({ kind: "hire", p })} className="inline-flex items-center gap-1 rounded-full border border-gray-200 px-3 py-1.5 text-xs font-medium"><IconUserPlus className="size-3.5" /> Submit hire</button>}
+                          {(p.status === "APPROVED" || p.status === "OPEN") && <button onClick={() => setDialog({ kind: "hire", p })} className="inline-flex items-center gap-1 rounded-full border border-gray-200 px-3 py-1.5 text-xs font-medium"><IconUserPlus className="size-3.5" /> Submit workers</button>}
                           {(p.status === "APPROVED" || p.status === "OPEN") && <button disabled={!!busy} onClick={() => void closePosition(p)} className="text-xs text-ink/60 underline">Close</button>}
                         </span>
                       </td>
@@ -138,7 +153,7 @@ function Jobs({ sites, positions, hires, isCompany }: { sites: HrSite[]; positio
             }}
           >
             <Field label="Site" className="col-span-2">
-              <Select name="site" required defaultValue={sites[0]?.id}>{sites.map((s) => <option key={s.id} value={s.id}>#{s.id} · {s.district}, {s.province}</option>)}</Select>
+              <Select name="site" required defaultValue={mySites[0]?.id}>{mySites.map((s) => <option key={s.id} value={s.id}>#{s.id} · {s.district}, {s.province}</option>)}</Select>
             </Field>
             <Field label="Job title"><input name="title" required placeholder="Driller" className={inputClass} /></Field>
             <Field label="People needed"><input name="headcount" type="number" min={1} required defaultValue={1} className={inputClass} /></Field>
@@ -186,29 +201,93 @@ function Jobs({ sites, positions, hires, isCompany }: { sites: HrSite[]; positio
         </Modal>
       )}
 
-      {dialog?.kind === "hire" && (
-        <Modal title={`Submit hire: ${dialog.p.title}`} subtitle="Use a staff code, not the person's name: the chain is public. The company account approves the hire." onClose={close} footer={<><CancelButton onClick={close} /><SubmitButton form="hire-form">{busy ? "Waiting for wallet…" : "Sign & submit"}</SubmitButton></>}>
-          <form
-            id="hire-form"
-            className="grid gap-4"
-            onSubmit={(e) => {
-              const v = formValues(e);
-              if (!isAddress(v.wallet)) return toast("Enter the worker's wallet address", "error");
-              if (new TextEncoder().encode(v.code).length > 31) return toast("Keep the staff code under 32 characters", "error");
-              void run(
-                (async () => {
-                  const contractHash = await anchor("EMPLOYMENT_CONTRACT", { files, data: { staffCode: v.code, position: dialog.p.id } });
-                  await send("Submit hire", { ...C.siteOps, functionName: "submitHire", args: [BigInt(dialog.p.id), short32(v.code.trim()), v.wallet, contractHash] });
-                })(),
-              );
-            }}
-          >
-            <Field label="Staff code"><input name="code" required placeholder="WRK-0042" className={inputClass} /></Field>
-            <Field label="Worker wallet"><input name="wallet" required placeholder="0x…" pattern="^0x[0-9a-fA-F]{40}$" className={inputClass} /></Field>
-            <FilePicker value={files} onChange={setFiles} docType="Employment contract" label="Signed employment contract" required />
-          </form>
-        </Modal>
-      )}
+      {dialog?.kind === "hire" && <HireModal p={dialog.p} onClose={close} />}
     </>
+  );
+}
+
+type Row = { key: number; code: string; wallet: string; files: PickedFile[] };
+let rowKey = 0;
+const blankRow = (): Row => ({ key: ++rowKey, code: "", wallet: "", files: [] });
+
+/**
+ * Submits one or more workers for a position, each with their signed employment contract, for the company's
+ * approval. An approved position that was never advertised is opened first (open-ended), as the contract only
+ * takes hires for an open position. Each worker is its own signature; rows already submitted leave the form, so
+ * a refused signature can be retried without submitting anyone twice.
+ */
+function HireModal({ p, onClose }: { p: HrPosition; onClose: () => void }) {
+  const { send, busy } = useChain();
+  const anchor = useAnchor();
+  const [rows, setRows] = useState<Row[]>(() => [blankRow()]);
+  const [opened, setOpened] = useState(p.status === "OPEN");
+  const [working, setWorking] = useState(false);
+  const free = (p.approvedHeadcount ?? p.requestedHeadcount) - p.filled - p.pending;
+  const set = (key: number, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+
+  const submit = async () => {
+    for (const r of rows) {
+      if (!r.code.trim()) return toast("Give every worker a staff code", "error");
+      if (new TextEncoder().encode(r.code.trim()).length > 31) return toast(`Keep staff code ${r.code} under 32 characters`, "error");
+      if (!isAddress(r.wallet.trim())) return toast(`Enter the wallet of ${r.code.trim()}`, "error");
+      if (!r.files.length) return toast(`Attach the signed employment contract of ${r.code.trim()}`, "error");
+    }
+    const codes = rows.map((r) => r.code.trim().toUpperCase());
+    if (new Set(codes).size !== codes.length) return toast("Each worker needs a different staff code", "error");
+    if (rows.length > free) return toast(`Only ${free} place${free === 1 ? "" : "s"} left in this position`, "error");
+
+    setWorking(true);
+    try {
+      if (!opened) {
+        await send("Open position for hires", { ...C.siteOps, functionName: "openVacancy", args: [BigInt(p.id), BigInt(0), zeroHash] });
+        setOpened(true);
+      }
+      for (const r of rows) {
+        const code = r.code.trim();
+        const contractHash = await anchor("EMPLOYMENT_CONTRACT", { files: r.files, data: { staffCode: code, position: p.id } });
+        await send(`Submit ${code}`, { ...C.siteOps, functionName: "submitHire", args: [BigInt(p.id), short32(code), r.wallet.trim() as `0x${string}`, contractHash] });
+        setRows((rs) => rs.filter((x) => x.key !== r.key));
+      }
+      toast(`${rows.length === 1 ? "Worker" : `${rows.length} workers`} sent to the company for approval`);
+      onClose();
+    } catch {
+      // send/anchor already showed why; rows submitted so far have left the form.
+    } finally {
+      setWorking(false);
+    }
+  };
+
+  return (
+    <Modal
+      title={`Submit workers: ${p.title}`}
+      subtitle={`${fmtRwf(p.rate)} ${p.basis === "DAILY" ? "per day" : "per month"} · ${free} place${free === 1 ? "" : "s"} left. Use staff codes, not names: the chain is public. The company approves each worker, and approved workers go on payroll.`}
+      onClose={onClose}
+      footer={
+        <>
+          <CancelButton onClick={onClose} />
+          <SubmitButton form="hire-form">{working || busy ? "Waiting for wallet…" : `Sign & submit ${rows.length > 1 ? `${rows.length} workers` : "worker"}`}</SubmitButton>
+        </>
+      }
+    >
+      <form id="hire-form" className="grid gap-4" onSubmit={(e) => (e.preventDefault(), void submit())}>
+        {rows.map((r, i) => (
+          <fieldset key={r.key} className="grid grid-cols-2 gap-3 rounded-xl border border-gray-100 p-4">
+            <legend className="flex items-center gap-2 px-1 text-xs font-medium text-ink/60">
+              Worker {i + 1}
+              {rows.length > 1 && <button type="button" aria-label="Remove worker" onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))} className="text-ink/50 hover:text-danger"><IconTrash className="size-3.5" /></button>}
+            </legend>
+            <Field label="Staff code"><input value={r.code} onChange={(e) => set(r.key, { code: e.target.value })} required placeholder="WRK-0042" className={inputClass} /></Field>
+            <Field label="Worker wallet (wages are paid here)"><input value={r.wallet} onChange={(e) => set(r.key, { wallet: e.target.value })} required placeholder="0x…" pattern="^0x[0-9a-fA-F]{40}$" className={inputClass} /></Field>
+            <div className="col-span-2"><FilePicker value={r.files} onChange={(files) => set(r.key, { files })} docType="Employment contract" label="Signed employment contract" required /></div>
+          </fieldset>
+        ))}
+        {rows.length < free && (
+          <button type="button" onClick={() => setRows((rs) => [...rs, blankRow()])} className="inline-flex items-center gap-1 justify-self-start text-sm font-medium text-[#1F5B3A] underline">
+            <IconPlus className="size-4" /> Add another worker
+          </button>
+        )}
+        {!opened && <p className="text-xs text-ink/60">This position isn&apos;t open yet: the first signature opens it for hires.</p>}
+      </form>
+    </Modal>
   );
 }
