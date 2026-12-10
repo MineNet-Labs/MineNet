@@ -119,6 +119,8 @@ export class EvidenceService {
       organizationId:
         input.organizationId ??
         (actor.userId ? (actor.organizationId ?? undefined) : undefined),
+      // The signed-in wallet is who stored it; a client-sent name never overrides it.
+      createdBy: actor.wallet ?? input.createdBy,
       createdById: actor.userId,
     });
   }
@@ -457,8 +459,26 @@ export class EvidenceService {
         })
       : [];
     const byId = new Map(docs.map((d) => [d.id, d]));
+    // Older bundles kept no wallet: take the uploader's from their account.
+    const userIds = [
+      ...new Set(
+        rows
+          .filter((r) => !r.createdBy && r.createdById)
+          .map((r) => r.createdById!),
+      ),
+    ];
+    const users = userIds.length
+      ? await this.prisma.user.findMany({
+          where: { id: { in: userIds } },
+          select: { id: true, walletAddress: true },
+        })
+      : [];
+    const walletOf = new Map(users.map((u) => [u.id, u.walletAddress]));
     return rows.map((r) => ({
       ...this.serialize(r),
+      createdBy:
+        r.createdBy ??
+        (r.createdById ? (walletOf.get(r.createdById) ?? null) : null),
       files: r.documentIds.map((id, index) => {
         const d = byId.get(id);
         return {

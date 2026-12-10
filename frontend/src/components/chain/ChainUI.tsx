@@ -170,7 +170,8 @@ export function EvidenceFiles({ anchor, compact, initialOpen }: { anchor?: strin
   if (!API_URL) return <span className="font-mono text-xs">{shortHex(anchor)}</span>;
   if (isLoading) return <span className="text-xs text-ink/50">Loading documents…</span>;
   if (error || !data) return <span className="font-mono text-xs text-ink/50" title={error ? explain(error) : ""}>{shortHex(anchor)} · not found on IPFS</span>;
-  const files = data.manifest?.files ?? [];
+  // Private form details are stored as one more encrypted file, after the uploads.
+  const files = [...(data.manifest?.files ?? []), ...(data.manifest?.dataFile ? [{ ...data.manifest.dataFile, name: data.manifest.dataFile.name ?? "Form details" }] : [])];
   return (
     <div className={`grid gap-1.5 ${compact ? "" : "text-sm"}`}>
       <span className="flex flex-wrap items-center gap-2">

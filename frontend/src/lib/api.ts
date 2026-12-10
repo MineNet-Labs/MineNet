@@ -109,12 +109,13 @@ export async function confirmEvidence(token: string, anchor: string, txHash: str
   }
 }
 
+export type ManifestFile = { docType?: string; mimeType?: string; size?: number; name?: string; cid?: string; sha256?: string };
 export type ResolvedEvidence = {
   anchorHash: string;
   cid: string | null;
   gatewayUrl: string | null;
   verified?: boolean;
-  manifest?: { kind?: string; visibility?: Visibility; createdAt?: string; data?: Record<string, unknown>; files?: { docType?: string; mimeType?: string; size?: number; name?: string; cid?: string; sha256?: string }[] };
+  manifest?: { kind?: string; visibility?: Visibility; createdAt?: string; data?: Record<string, unknown>; files?: ManifestFile[]; dataFile?: ManifestFile | null };
   [k: string]: unknown;
 };
 /** Public: an anchor (bytes32) or CID → its manifest from IPFS, hash-checked. */
