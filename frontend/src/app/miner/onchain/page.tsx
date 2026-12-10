@@ -5,6 +5,7 @@ import { IconBox, IconMapPin, IconPick, IconScale, IconTruck, IconUsers } from "
 import { PageHeader, StatusBadge } from "@/components/ui";
 import { ChainGate, EvidenceFiles, FilePicker, Go, In, Panel, Sel, StorageNotice, useMe, type PickedFile } from "@/components/chain/ChainUI";
 import { useAnchor, useChain } from "@/components/chain/useChain";
+import { PhotoPicker } from "@/components/chain/LotPhotos";
 import { Addr, ChainStatus, LotLink } from "@/components/explorer/common";
 import { C, MINERALS, PriceModel, SiteSeat, USDC, daysFromNow, dateToUnix, id, kgToGrams, microDegrees, randomId, short32, usd6, type MineralName } from "@/lib/chain/contracts";
 import { fmtGrams, humanize, shortHex, useSubgraph } from "@/lib/subgraph";
@@ -202,6 +203,7 @@ function ManagerPanel({ data, sites }: { data?: Data; sites: string[] }) {
   const anchor = useAnchor();
   const [v, setV] = useState({ siteId: sites[0] ?? "", mineral: "CASSITERITE", kg: "", seals: "" });
   const [files, setFiles] = useState<PickedFile[]>([]);
+  const [photos, setPhotos] = useState<PickedFile[]>([]);
   const company = data?.organization?.admin?.id;
   const site = data?.sites.find((s) => s.id === v.siteId);
   const available = site?.minerals.find((m) => m.mineralName === v.mineral);
@@ -213,9 +215,11 @@ function ManagerPanel({ data, sites }: { data?: Data; sites: string[] }) {
           e.preventDefault();
           if (!company) return;
           const seals = v.seals.split(",").map((s) => s.trim()).filter(Boolean);
-          const docsHash = await anchor("LOT_REGISTRATION", { files, data: { siteId: v.siteId, mineral: v.mineral, kg: v.kg, seals } });
+          // Photos first, then the weigh ticket: one bundle, one docsHash on the passport.
+          const docsHash = await anchor("LOT_REGISTRATION", { files: [...photos, ...files], data: { siteId: v.siteId, mineral: v.mineral, kg: v.kg, seals, photos: photos.length } });
           await send("Register lot", { ...C.siteOps, functionName: "registerLotAtSite", args: [company, randomId(), id(v.mineral as MineralName), kgToGrams(v.kg), BigInt(v.siteId), docsHash, seals.map((s) => id(`SEAL:${s}`))] });
           setFiles([]);
+          setPhotos([]);
           setV({ ...v, kg: "", seals: "" });
         }}
       >
@@ -225,8 +229,10 @@ function ManagerPanel({ data, sites }: { data?: Data; sites: string[] }) {
           <In label="Net weight (kg)" value={v.kg} onChange={(e) => setV({ ...v, kg: e.target.value })} required inputMode="decimal" hint={available ? `${fmtGrams(String(BigInt(available.extracted) - BigInt(available.lotted)))} available` : "Nothing extracted yet"} />
         </div>
         <In label="Bag seal numbers" placeholder="ITSCI-NB-19300, ITSCI-NB-19301" value={v.seals} onChange={(e) => setV({ ...v, seals: e.target.value })} required hint="One per sealed bag, comma separated" />
-        <FilePicker value={files} onChange={setFiles} docType="WeighTicket" label="Weigh ticket and photos" required />
-        <div><Go busy={busy === "Register lot"} disabled={!company || !files.length}>Register lot</Go></div>
+        <PhotoPicker value={photos} onChange={setPhotos} required hint="The sealed bags on the scale and the seals up close. Buyers and regulators see these on the lot passport. Large photos are resized and their location data removed before upload." />
+        <FilePicker value={files} onChange={setFiles} docType="WeighTicket" label="Weigh ticket" required />
+        <div><Go busy={busy === "Register lot"} disabled={!company || !files.length || !photos.length}>Register lot</Go></div>
+        {company && (!photos.length || !files.length) && <p className="text-xs text-ink/55">Add at least one lot photo and the weigh ticket to register.</p>}
         {!company && <p className="text-xs text-danger">The company account for this site is not indexed yet.</p>}
       </form>
     </Panel>
