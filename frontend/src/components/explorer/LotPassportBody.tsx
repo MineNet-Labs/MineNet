@@ -3,6 +3,7 @@
 // The body of a lot passport (facts, history, certificates, flags, listings,
 // orders, shipments, finance), shared by the public explorer and the portals.
 
+import { LotPhotos } from "@/components/chain/LotPhotos";
 import { Addr, ChainStatus, EmptyRow, Fact, LotLink, TH, Tx, card } from "./common";
 import { fmtAmount, fmtBps, fmtDateTime, fmtGrams, fmtTime, fmtUsd6, humanize, shortHex, type LotDetail } from "@/lib/subgraph";
 
@@ -39,6 +40,8 @@ export function LotPassportBody({ lot }: { lot: LotDetail }) {
           {lot.children.length > 0 && <Fact label="Split into"><span className="flex flex-wrap gap-2">{lot.children.map((c) => <LotLink key={c.id} id={c.id} />)}</span></Fact>}
         </div>
       </div>
+
+      <LotPhotos hashes={lot.history.map((e) => e.dataHash)} />
 
       <h2 className="mt-8 mb-3 pl-2 text-2xl font-bold">History</h2>
       <div className={`${card} overflow-x-auto`}>
