@@ -5,9 +5,11 @@
 // to IPFS so the contract stores only their hash.
 
 import { useCallback } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { zeroHash, type Address, type Hex } from "viem";
 import { ChainGate, StorageNotice, useMe } from "./ChainUI";
-import { useAnchor } from "./useChain";
+import { useAnchor, useChain } from "./useChain";
+import { C, short32 } from "@/lib/chain/contracts";
 import { useCompanyHr } from "@/lib/chain/hr";
 
 /** Renders children with the company's HR data once a company wallet is connected. */
@@ -69,4 +71,29 @@ function OrgInner({ children }: { children: (me: ReturnType<typeof useMe> & { or
       {children({ ...me, orgId: me.orgId, address: me.address })}
     </div>
   );
+}
+
+/** StaffLib.MANAGE_HIRING: may request positions and submit hires for the company's approval. */
+export const MANAGE_HIRING = 1 << 9;
+const SITE_MANAGER_ROLE = short32("SITE_MANAGER");
+
+/**
+ * Whether the company's site managers may submit workers. Built-in, only the HR seat may; the company account
+ * grants it by redefining its SITE_MANAGER role with `MANAGE_HIRING` added (WorkforceManager.defineRole), keeping
+ * every other permission the role has.
+ */
+export function useManagerHiring(org: string | null) {
+  const { read, send } = useChain();
+  const q = useQuery({
+    queryKey: ["manager-hiring", org],
+    enabled: Boolean(org),
+    queryFn: () => read<number>({ ...C.workforce, functionName: "rolePermissions", args: [org as Hex, SITE_MANAGER_ROLE] }),
+  });
+  const perms = q.data;
+  const allow = useCallback(async () => {
+    if (perms == null) throw new Error("Site manager permissions not read yet.");
+    await send("Let site managers submit workers", { ...C.workforce, functionName: "defineRole", args: [SITE_MANAGER_ROLE, perms | MANAGE_HIRING] });
+    await q.refetch();
+  }, [perms, send, q]);
+  return { canHire: perms == null ? null : (perms & MANAGE_HIRING) !== 0, allow };
 }
