@@ -137,5 +137,31 @@ export async function evidenceFile(token: string | null, anchor: string, index: 
   return res.blob();
 }
 
+/** One stored bundle as the API lists it: who stored it, what it holds, whether it reached the chain. */
+export type EvidenceRow = {
+  id: string;
+  anchorHash: string;
+  kind: string;
+  visibility: Visibility;
+  createdBy: string | null;
+  createdAt: string;
+  lotId: string | null;
+  organizationId: string | null;
+  anchoredTxHash: string | null;
+  anchoredContract: string | null;
+  anchoredFunction: string | null;
+  gatewayUrl: string | null;
+  files: { index: number; fileName: string | null; mimeType: string | null; sizeBytes: number | null; docType: string | null }[];
+};
+export type Pager = { page: number; pages: number; limit: number; from: number; to: number; total: number };
+
+/** Bundles the signed-in wallet may read, newest first (regulators, auditors and admins: all of them). */
+export function listEvidence(token: string, q: { page: number; limit?: number; kind?: string; anchored?: "true" | "false" }) {
+  const p = new URLSearchParams({ page: String(q.page), limit: String(q.limit ?? 20) });
+  if (q.kind) p.set("kind", q.kind);
+  if (q.anchored) p.set("anchored", q.anchored);
+  return request<{ data: EvidenceRow[]; pager: Pager }>(`/evidence?${p}`, { token });
+}
+
 /** "0xabc…" (64 hex) → bytes32; tolerates a missing 0x. */
 export const asBytes32 = (h: string) => (`0x${h.replace(/^0x/, "").padStart(64, "0")}` as `0x${string}`);

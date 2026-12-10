@@ -189,9 +189,9 @@ export function EvidenceFiles({ anchor, compact, initialOpen }: { anchor?: strin
 }
 
 /** Fetches one file from IPFS through the API (verified, decrypted) and shows it. */
-function FilePreview({ anchor, index, name, onClose }: { anchor: string; index: number; name: string; onClose: () => void }) {
+export function FilePreview({ anchor, index, name, onClose }: { anchor: string; index: number; name: string; onClose: () => void }) {
   const { token, ensure } = useApiSession();
-  const [blob, setBlob] = useState<{ url: string; type: string } | null>(null);
+  const [blob, setBlob] = useState<{ url: string; type: string; text?: string } | null>(null);
   const [err, setErr] = useState("");
 
   useEffect(() => {
@@ -202,7 +202,9 @@ function FilePreview({ anchor, index, name, onClose }: { anchor: string; index: 
         const t = token ?? (await ensure());
         const b = await evidenceFile(t, anchor, index);
         url = URL.createObjectURL(b);
-        if (live) setBlob({ url, type: b.type });
+        // Text is shown as text, never rendered: an uploaded HTML or SVG file can't run here.
+        const text = b.type.startsWith("text/") || b.type === "application/json" ? (await b.text()).slice(0, 200_000) : undefined;
+        if (live) setBlob({ url, type: b.type, text });
       } catch (e) {
         if (live) setErr(explain(e));
       }
@@ -223,8 +225,10 @@ function FilePreview({ anchor, index, name, onClose }: { anchor: string; index: 
       ) : blob.type.startsWith("image/") ? (
         // eslint-disable-next-line @next/next/no-img-element -- blob URL
         <img src={blob.url} alt={name} className="max-h-[70vh] w-full object-contain" />
-      ) : blob.type === "application/pdf" || blob.type.startsWith("text/") || blob.type === "application/json" ? (
+      ) : blob.type === "application/pdf" ? (
         <iframe src={blob.url} title={name} className="h-[70vh] w-full rounded-lg border border-gray-200" />
+      ) : blob.text !== undefined ? (
+        <pre className="max-h-[70vh] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-gray-200 bg-gray-50 p-4 font-mono text-xs">{blob.text}</pre>
       ) : (
         <p className="text-sm">No in-app preview for {blob.type || "this file type"}.</p>
       )}
