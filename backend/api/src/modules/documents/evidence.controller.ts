@@ -18,6 +18,7 @@ import {
   accessContextOf,
   type AuthedRequest,
 } from './document-access.service.js';
+import { detect } from './document-preview.js';
 import { ConfirmAnchorDto, CreateEvidenceDto } from './dto/document.dto.js';
 import { EvidenceService } from './evidence.service.js';
 
@@ -65,10 +66,9 @@ export class EvidenceController {
       },
       accessContextOf(req),
     );
-    return paginateArray(
-      rows.map((r) => this.evidence.serialize(r)),
-      parsePagination(page, limit),
-    );
+    const paged = paginateArray(rows, parsePagination(page, limit));
+    if (Array.isArray(paged)) return this.evidence.withFiles(paged);
+    return { ...paged, data: await this.evidence.withFiles(paged.data) };
   }
 
   @Public()
@@ -105,9 +105,15 @@ export class EvidenceController {
       index,
       accessContextOf(req),
     );
+    // The type comes from the bytes, never from what the uploader declared:
+    // a file sent as text/html must not render as a page in a reviewer's
+    // browser. Anything that isn't PDF, an image or text goes out as bytes.
+    const { inlineType } = detect(buffer, doc.fileName);
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Content-Type', doc.mimeType);
+    res.setHeader('Content-Type', inlineType ?? 'application/octet-stream');
+    if (inlineType !== 'application/pdf')
+      res.setHeader('Content-Security-Policy', 'sandbox');
     res.setHeader(
       'Content-Disposition',
       `attachment; filename="${encodeURIComponent(doc.fileName)}"`,

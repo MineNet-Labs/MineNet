@@ -438,6 +438,40 @@ export class EvidenceService {
     return { doc, buffer: await this.storage.read(doc) };
   }
 
+  /**
+   * The files inside each bundle, by name, in bundle order. Only for rows the
+   * reader may already list: the public manifest leaves private names out.
+   */
+  async withFiles(rows: Evidence[]) {
+    const ids = [...new Set(rows.flatMap((r) => r.documentIds))];
+    const docs = ids.length
+      ? await this.prisma.document.findMany({
+          where: { id: { in: ids } },
+          select: {
+            id: true,
+            fileName: true,
+            mimeType: true,
+            sizeBytes: true,
+            docType: true,
+          },
+        })
+      : [];
+    const byId = new Map(docs.map((d) => [d.id, d]));
+    return rows.map((r) => ({
+      ...this.serialize(r),
+      files: r.documentIds.map((id, index) => {
+        const d = byId.get(id);
+        return {
+          index,
+          fileName: d?.fileName ?? null,
+          mimeType: d?.mimeType ?? null,
+          sizeBytes: d?.sizeBytes ?? null,
+          docType: d?.docType ?? null,
+        };
+      }),
+    }));
+  }
+
   serialize(e: Evidence) {
     return {
       ...e,
