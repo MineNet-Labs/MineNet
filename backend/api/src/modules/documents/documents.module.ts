@@ -5,6 +5,7 @@ import { DocumentsController } from './documents.controller.js';
 import { DocumentsService } from './documents.service.js';
 import { EvidenceController } from './evidence.controller.js';
 import { EvidenceService } from './evidence.service.js';
+import { LotLinks } from './lot-disclosure.js';
 
 @Module({
   controllers: [DocumentsController, EvidenceController],
@@ -13,6 +14,7 @@ import { EvidenceService } from './evidence.service.js';
     DocumentStorageService,
     DocumentsService,
     EvidenceService,
+    LotLinks,
   ],
   exports: [
     DocumentsService,

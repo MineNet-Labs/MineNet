@@ -162,10 +162,10 @@ export function StorageNotice() {
  * against the hash, and previews each file in the app (private files after the
  * wallet signs in to the API).
  */
-export function EvidenceFiles({ anchor, compact }: { anchor?: string | null; compact?: boolean }) {
+export function EvidenceFiles({ anchor, compact, initialOpen }: { anchor?: string | null; compact?: boolean; initialOpen?: number }) {
   const empty = !anchor || /^0x0+$/.test(anchor);
   const { data, isLoading, error } = useQuery({ queryKey: ["evidence", anchor], queryFn: () => resolveEvidence(anchor!), enabled: !empty && Boolean(API_URL), staleTime: 60_000, retry: 0 });
-  const [open, setOpen] = useState<number | null>(null);
+  const [open, setOpen] = useState<number | null>(initialOpen ?? null);
   if (empty) return <span className="text-ink/40">—</span>;
   if (!API_URL) return <span className="font-mono text-xs">{shortHex(anchor)}</span>;
   if (isLoading) return <span className="text-xs text-ink/50">Loading documents…</span>;

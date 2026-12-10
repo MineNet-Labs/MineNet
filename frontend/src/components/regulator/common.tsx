@@ -1,5 +1,7 @@
 "use client";
 
+import { IconSignature as IconActions } from "@tabler/icons-react";
+
 import { IconLink as IconOnchain } from "@tabler/icons-react";
 import { useMemo } from "react";
 import {
@@ -33,6 +35,7 @@ export const regulatorNav: NavItem[] = [
   { label: "Remediation (CAPA)", href: "/regulator/remediation", icon: IconTool },
   { label: "Statutory Reports", href: "/regulator/reports", icon: IconFileAnalytics },
   { label: "Licensing on-chain", href: "/regulator/onchain", icon: IconOnchain },
+  { label: "Licences & enforcement", href: "/regulator/actions", icon: IconActions },
 ];
 
 export const CRUMB = { icon: IconScale, label: "RMB REGULATOR" };

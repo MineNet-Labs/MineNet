@@ -1,5 +1,6 @@
 "use client";
 
+import { UploadReceipts } from "@/components/chain/UploadReceipts";
 import "@rainbow-me/rainbowkit/styles.css";
 import { RainbowKitProvider, connectorsForWallets, lightTheme, type DisclaimerComponent, type Theme } from "@rainbow-me/rainbowkit";
 import { coinbaseWallet, injectedWallet, metaMaskWallet, rainbowWallet, walletConnectWallet } from "@rainbow-me/rainbowkit/wallets";
@@ -107,6 +108,7 @@ export function Web3Providers({ children }: { children: React.ReactNode }) {
         <RainbowKitProvider theme={theme} modalSize="wide" initialChain={baseSepolia} appInfo={{ appName, disclaimer: Disclaimer, learnMoreUrl: "https://ethereum.org/en/wallets/" }}>
           <WalletSync />
           {children}
+          <UploadReceipts />
         </RainbowKitProvider>
       </QueryClientProvider>
     </WagmiProvider>

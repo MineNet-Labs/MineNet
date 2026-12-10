@@ -6,6 +6,7 @@ import { PageHeader, StatusBadge } from "@/components/ui";
 import { CRUMB } from "@/components/admin/common";
 import { ChainGate, FilePicker, Go, In, Panel, Sel, StorageNotice, type PickedFile } from "@/components/chain/ChainUI";
 import { useAnchor, useChain } from "@/components/chain/useChain";
+import { SchemeSetup } from "@/components/chain/AuditDesk";
 import { C, INSTITUTIONS, INSTITUTION_OPTIONS, LICENSING, ROLES, USDC, dateToUnix, orgIdOf, roleId, short32, type RoleName } from "@/lib/chain/contracts";
 import { shortHex } from "@/lib/subgraph";
 import { isAddress, zeroHash, type Hex } from "viem";
@@ -148,6 +149,8 @@ function AdminConsole() {
           <Go busy={busy === "Enable USDC"} disabled={status?.usdc}>{status?.usdc ? "USDC enabled" : "Enable USDC"}</Go>
         </form>
       </Panel>
+
+      <SchemeSetup />
     </div>
   );
 }

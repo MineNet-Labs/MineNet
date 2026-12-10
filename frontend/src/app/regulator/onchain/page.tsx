@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { IconBuildingFactory2, IconCertificate, IconChecklist, IconMapPin, IconShieldCheck, IconUserCheck } from "@tabler/icons-react";
-import { PageHeader } from "@/components/ui";
+import { PageHeader, toast } from "@/components/ui";
 import { CRUMB } from "@/components/regulator/common";
 import { ChainGate, EvidenceFiles, FilePicker, Go, In, Panel, Sel, StorageNotice, useMe, type PickedFile } from "@/components/chain/ChainUI";
 import { useAnchor, useApiSession, useChain } from "@/components/chain/useChain";
-import { listRoleApplications, decideRoleApplication, type RoleApplication } from "@/lib/api";
+import { ApiError, listRoleApplications, decideRoleApplication, type RoleApplication } from "@/lib/api";
 import { useQuery } from "@tanstack/react-query";
 import { Addr, ChainStatus } from "@/components/explorer/common";
 import { C, INSTITUTIONS, InspectorateKind, MINING_LICENCE, NATIONAL, Validation, dateToUnix, districtKey, id, orgIdOf, roleId, type RoleName } from "@/lib/chain/contracts";
@@ -289,7 +289,7 @@ const PORTAL_TO_ROLE: Record<string, RoleName> = { Miner: "MINER", Trader: "BUYE
  * registered on-chain. "Register" fills the company form; registering on-chain is the approval.
  */
 function Applications({ licensed, onUse }: { licensed: RoleName[]; onUse: (a: RoleApplication) => void }) {
-  const { token, ensure, signing } = useApiSession();
+  const { token, ensure, reset, signing } = useApiSession();
   const { address } = useMe();
   const [hidden, setHidden] = useState<string[]>([]);
   const q = useQuery({ queryKey: ["role-applications", token], queryFn: () => listRoleApplications(token!), enabled: Boolean(token), refetchInterval: 20_000 });
@@ -319,7 +319,24 @@ function Applications({ licensed, onUse }: { licensed: RoleName[]; onUse: (a: Ro
                   </span>
                   <span className="flex gap-2">
                     <button onClick={() => onUse(a)} className="rounded-full bg-[#1F5B3A] px-3 py-1.5 text-xs font-medium text-white">Register</button>
-                    <button onClick={() => { setHidden((h) => [...h, a.id]); void decideRoleApplication(token, a.id, "REJECTED", address ?? "regulator").catch(() => {}); }} className="rounded-full border border-gray-200 px-3 py-1.5 text-xs">Reject</button>
+                    <button
+                      onClick={() => {
+                        setHidden((h) => [...h, a.id]);
+                        decideRoleApplication(token, a.id, "REJECTED", address ?? "regulator")
+                          .then(() => toast(`${a.orgName}'s application rejected`, "success"))
+                          .catch((e) => {
+                            setHidden((h) => h.filter((x) => x !== a.id));
+                            // A session signed before this wallet became a regulator carries its old roles.
+                            if (e instanceof ApiError && (e.status === 403 || e.status === 401)) {
+                              reset();
+                              toast("Sign in again so the API sees your regulator role, then reject", "info");
+                            } else toast(`Could not reject: ${(e as Error).message}`, "error");
+                          });
+                      }}
+                      className="rounded-full border border-gray-200 px-3 py-1.5 text-xs"
+                    >
+                      Reject
+                    </button>
                   </span>
                 </div>
               </li>

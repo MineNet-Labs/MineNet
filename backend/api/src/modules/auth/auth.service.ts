@@ -3,12 +3,15 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { InviteStatus, ParticipantRole } from '@prisma/client';
-import { verifyMessage } from 'viem';
+import { keccak256, toHex, verifyMessage, zeroHash } from 'viem';
+import { ChainService } from '../web3/chain/chain.service.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import {
   AcceptInviteDto,
@@ -35,10 +38,42 @@ function verifyPassword(password: string, stored: string): boolean {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
+    @Optional() private readonly chain?: ChainService,
   ) {}
+
+  /**
+   * The roles a wallet holds on-chain (MineNetRegistry), which are the source
+   * of truth for wallet users. null when the chain cannot be read.
+   */
+  private async onChainRoles(
+    wallet: string,
+  ): Promise<ParticipantRole[] | null> {
+    if (!this.chain) return null;
+    const roles = Object.values(ParticipantRole);
+    try {
+      const held = await Promise.all(
+        roles.map((r) =>
+          this.chain!.read('MineNetRegistry', 'hasRole', [
+            r === ParticipantRole.ADMIN
+              ? zeroHash
+              : keccak256(toHex(`${r}_ROLE`)),
+            wallet,
+          ]),
+        ),
+      );
+      return roles.filter((_, i) => held[i] === true);
+    } catch (e) {
+      this.logger.warn(
+        `Could not read on-chain roles: ${(e as Error).message}`,
+      );
+      return null;
+    }
+  }
 
   private sanitizeUser<T extends { passwordHash?: string | null }>(user: T) {
     const { passwordHash: _passwordHash, ...safe } = user;
@@ -147,13 +182,19 @@ export class AuthService {
       throw new UnauthorizedException('Invalid wallet signature');
     }
 
-    await this.prisma.user.update({
+    // Wallet users carry the roles they hold on-chain (a regulator onboarded
+    // there is a REGULATOR here); a wallet with none keeps what it had.
+    const chainRoles = await this.onChainRoles(normalized);
+    const updated = await this.prisma.user.update({
       where: { id: user.id },
-      data: { nonce: null },
+      data: {
+        nonce: null,
+        ...(chainRoles?.length ? { roles: chainRoles } : {}),
+      },
     });
 
-    const token = await this.signToken(user);
-    return { ...token, user: this.sanitizeUser(user) };
+    const token = await this.signToken(updated);
+    return { ...token, user: this.sanitizeUser(updated) };
   }
 
   async getProfile(userId: string) {
@@ -174,7 +215,9 @@ export class AuthService {
       where: { id: dto.organizationId },
     });
     if (!org) {
-      throw new NotFoundException(`Organization ${dto.organizationId} not found`);
+      throw new NotFoundException(
+        `Organization ${dto.organizationId} not found`,
+      );
     }
 
     const token = randomBytes(20).toString('hex');

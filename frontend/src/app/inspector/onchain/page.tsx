@@ -1,5 +1,8 @@
 "use client";
 
+import { ActionList } from "@/components/chain/ContractActions";
+import { INSPECTOR_ACTIONS } from "@/components/chain/actionCatalog";
+
 import { useState } from "react";
 import { IconShieldCheck } from "@tabler/icons-react";
 import { PageHeader, StatusBadge } from "@/components/ui";
@@ -34,6 +37,7 @@ export default function InspectorOnchainPage() {
       <PageHeader title="Independent inspections" subtitle="Lots the platform drew to you at random. Your result and report become part of the lot's passport." crumb={{ icon: IconShieldCheck, label: "On-chain" }} />
       <ChainGate what="inspect lots">
         <Console />
+        <div className="mt-5"><ActionList title="Other actions" actions={INSPECTOR_ACTIONS} /></div>
       </ChainGate>
     </>
   );

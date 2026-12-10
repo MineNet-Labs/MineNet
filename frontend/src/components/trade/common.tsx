@@ -1,5 +1,7 @@
 "use client";
 
+import { IconSignature as IconActions } from "@tabler/icons-react";
+
 import { IconLink as IconOnchain } from "@tabler/icons-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -43,6 +45,7 @@ export const tradeNav: NavItem[] = [
   { label: "Trade Documents & Traceability", href: "/trade/documents", icon: IconFileText },
   { label: "Reports & Analytics", href: "/trade/reports", icon: IconChartBar },
   { label: "On-chain trading", href: "/trade/onchain", icon: IconOnchain },
+  { label: "On-chain actions", href: "/trade/actions", icon: IconActions },
 ];
 
 export function TradeTopbar() {

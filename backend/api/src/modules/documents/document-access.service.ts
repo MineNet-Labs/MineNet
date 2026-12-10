@@ -2,6 +2,7 @@ import {
   ForbiddenException,
   Injectable,
   Logger,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import {
@@ -15,6 +16,7 @@ import {
 } from '@prisma/client';
 import type { Request } from 'express';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { LotLinks, disclosureClass } from './lot-disclosure.js';
 import type { JwtUserPayload } from '../auth/guards/jwt-auth.guard.js';
 
 /*
@@ -37,6 +39,16 @@ import type { JwtUserPayload } from '../auth/guards/jwt-auth.guard.js';
  *                   of an accepted offer
  *   customs         CUSTOMS, for documents attached to a lot
  *
+ * Evidence bundles (and their files) are further split by what they prove,
+ * see lot-disclosure.ts. Lots are found on-chain through the anchor:
+ *   lot-disclosure  a lot's buyer-facing records (registration, QC,
+ *                   inspections, certificates, listing terms…): any licensed
+ *                   buyer (BUYER, REFINERY, PROCESSOR) and the lot's parties
+ *   lot-participant custody records: the lot's on-chain owner, custodian,
+ *                   escrow buyer or pending handover recipient; CUSTOMS
+ *   (company-private kinds — licences, sites, staff, payroll, loans… — never
+ *   go past the uploader, their company and oversight, even on a lot.)
+ *
  * Manage access (delete, re-pin): ADMIN, the uploader, or a member of the
  * owning organisation. The access log: those, plus REGULATOR and AUDITOR.
  *
@@ -50,6 +62,7 @@ export type AccessReason =
   | 'uploader'
   | 'organization'
   | 'lot-participant'
+  | 'lot-disclosure'
   | 'customs'
   | 'auth-disabled';
 
@@ -68,6 +81,11 @@ export type AccessTarget = {
   organizationId: string | null;
   lotId: string | null;
   ownerUserId: string | null;
+  /** Evidence kind and anchor: set for evidence bundles and their files. */
+  kind?: string;
+  anchor?: string;
+  /** Wallet that stored the bundle (for an on-chain same-company check). */
+  ownerWallet?: string | null;
 };
 
 export const documentTarget = (doc: Document): AccessTarget => ({
@@ -82,6 +100,22 @@ export const evidenceTarget = (e: Evidence): AccessTarget => ({
   organizationId: e.organizationId,
   lotId: e.lotId,
   ownerUserId: e.createdById,
+  kind: e.kind,
+  anchor: e.anchorHash,
+  ownerWallet: /^0x[0-9a-fA-F]{40}$/.test(e.createdBy ?? '')
+    ? e.createdBy
+    : null,
+});
+
+/** A file read through its evidence bundle: the bundle's kind decides who may see it. */
+export const fileInEvidenceTarget = (
+  doc: Document,
+  e: Evidence,
+): AccessTarget => ({
+  ...documentTarget(doc),
+  kind: e.kind,
+  anchor: e.anchorHash,
+  ownerWallet: evidenceTarget(e).ownerWallet,
 });
 
 export type AccessContext = {
@@ -91,6 +125,12 @@ export type AccessContext = {
 };
 
 export type AuthedRequest = Request & { user?: JwtUserPayload };
+
+const LICENSED_BUYERS: string[] = [
+  ParticipantRole.BUYER,
+  ParticipantRole.REFINERY,
+  ParticipantRole.PROCESSOR,
+];
 
 const OVERSIGHT_ROLES: string[] = [
   ParticipantRole.ADMIN,
@@ -111,7 +151,10 @@ export function accessContextOf(req: AuthedRequest): AccessContext {
 export class DocumentAccessService {
   private readonly logger = new Logger(DocumentAccessService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly links?: LotLinks,
+  ) {}
 
   private get authEnabled() {
     return process.env.AUTH_ENABLED === 'true';
@@ -219,11 +262,41 @@ export class DocumentAccessService {
     ) {
       return 'organization';
     }
+    if (target.kind && target.anchor) return this.evidenceReason(actor, target);
     if (target.lotId) {
       if (await this.participatesInLot(actor, target.lotId))
         return 'lot-participant';
       if (actor.roles.includes(ParticipantRole.CUSTOMS)) return 'customs';
     }
+    return null;
+  }
+
+  /**
+   * Past public/oversight/uploader/company: an evidence bundle is opened by
+   * what it proves and the lots it was recorded against on-chain.
+   */
+  private async evidenceReason(
+    actor: Actor,
+    target: AccessTarget,
+  ): Promise<AccessReason | null> {
+    if (
+      actor.wallet &&
+      target.ownerWallet &&
+      (await this.links?.sameCompany(actor.wallet, target.ownerWallet))
+    )
+      return 'organization';
+    const cls = disclosureClass(target.kind!);
+    if (cls === 'private' || !this.links) return null;
+    const lots = await this.links.lotsOfAnchor(target.anchor!);
+    if (!lots.length) return null;
+    if (
+      cls === 'disclosure' &&
+      LICENSED_BUYERS.some((r) => actor.roles.includes(r))
+    )
+      return 'lot-disclosure';
+    if (actor.roles.includes(ParticipantRole.CUSTOMS)) return 'customs';
+    if (actor.wallet && (await this.links.isParty(actor.wallet, lots)))
+      return 'lot-participant';
     return null;
   }
 

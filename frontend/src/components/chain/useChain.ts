@@ -12,6 +12,7 @@ import { dismissToast } from "@/components/ui/Toast";
 import { txUrl } from "@/lib/subgraph";
 import { API_URL, ApiError, anchorEvidence, asBytes32, clearSession, sessionFor, signIn, type Visibility } from "@/lib/api";
 import { CHAIN_ID } from "@/lib/chain/contracts";
+import { showUploadReceipt } from "./UploadReceipts";
 
 export type Call = { address: Address; abi: Abi; functionName: string; args?: readonly unknown[] };
 export type Sent = { hash: Hash; receipt: TransactionReceipt; result: unknown };
@@ -136,7 +137,13 @@ export function useApiSession() {
     }
   }, [address, signMessageAsync]);
 
-  return { token, ensure, signing, enabled: Boolean(API_URL) };
+  /** Drops the stored session (e.g. its roles are out of date); the next ensure() signs in again. */
+  const reset = useCallback(() => {
+    if (address) clearSession(address);
+    sessionListeners.forEach((l) => l());
+  }, [address]);
+
+  return { token, ensure, reset, signing, enabled: Boolean(API_URL) };
 }
 
 /** API failures that should not block the transaction: unreachable, server errors, not configured. */
@@ -162,17 +169,19 @@ function canonical(v: unknown): string {
  * Pins files + data to IPFS as one evidence manifest and returns its bytes32
  * anchor, the value every `…Hash` argument takes. Signs in to the API first if needed.
  *
- * If the API cannot be reached, the transaction still goes ahead: the same
- * content is hashed in the browser (a manifest of each file's sha256 plus the
- * data) and that hash is anchored, with a warning that the files were not
- * stored on IPFS. Cancelling the sign-in or an API refusal (e.g. not allowed)
- * still stops the action.
+ * Stored files are listed in an upload receipt with links to view them. If storage
+ * fails for any reason (unreachable, refused, not configured) the transaction still
+ * goes ahead with the fingerprint computed in the browser (each file's sha256 plus
+ * the data) and a notice saying why. Declining the sign-in stops the action.
  */
 /**
- * Document uploads to the API/IPFS. Off unless NEXT_PUBLIC_UPLOADS=on: every action then anchors only the
- * fingerprint (sha256 of the manifest) on-chain, with no sign-in and no upload.
+ * Document uploads to the API/IPFS: on unless NEXT_PUBLIC_UPLOADS=off, in which case every action anchors only
+ * the fingerprint (sha256 of the manifest) on-chain, with no sign-in and no upload.
  */
-const UPLOADS_ENABLED = process.env.NEXT_PUBLIC_UPLOADS === "on";
+const UPLOADS_ENABLED = process.env.NEXT_PUBLIC_UPLOADS !== "off";
+
+/** The wallet refused a signature (sign-in or transaction). */
+const walletRejected = (e: unknown) => e instanceof BaseError && Boolean(e.walk((x) => x instanceof UserRejectedRequestError));
 
 /** The bytes32 fingerprint of an action's data and files, computed in the browser. */
 async function localAnchor(kind: string, v: { files?: { file: File; docType: string }[]; data?: Record<string, unknown> }) {
@@ -188,9 +197,12 @@ export function useAnchor() {
   return useCallback(
     async (kind: string, v: { files?: { file: File; docType: string }[]; data?: Record<string, unknown>; visibility?: Visibility } = {}) => {
       if (!UPLOADS_ENABLED) return (await localAnchor(kind, v)).anchor;
+      const visibility = v.visibility ?? "PRIVATE";
       const store = async () => {
         const token = await ensure();
-        const ev = await anchorEvidence(token, { kind, files: v.files, data: v.data, uploadedBy: address ?? "wallet", visibility: v.visibility ?? "PRIVATE" });
+        const ev = await anchorEvidence(token, { kind, files: v.files, data: v.data, uploadedBy: address ?? "wallet", visibility });
+        if (ev.documents.length)
+          showUploadReceipt({ anchor: ev.anchor, kind, visibility, manifestUrl: ev.gatewayUrl, files: ev.documents.map((d) => ({ name: d.fileName, cid: d.cid, url: d.gatewayUrl })) });
         return ev.anchor;
       };
       try {
@@ -205,13 +217,15 @@ export function useAnchor() {
           throw e;
         }
       } catch (e) {
-        if (!API_URL || apiUnavailable(e)) {
-          const { anchor, files } = await localAnchor(kind, v);
-          toast(`Document storage is unreachable, so ${files.length ? "the files were not stored on IPFS" : "the details were not stored"}; only their fingerprint goes on-chain. Keep your copies.`, "info");
-          return anchor;
+        // Declining the sign-in stops the action; any storage failure only downgrades it to the fingerprint.
+        if (walletRejected(e)) {
+          toast("You declined the sign-in, so nothing was stored or signed.", "info");
+          throw e;
         }
-        toast(`Could not store the documents: ${explain(e)}`, "error");
-        throw e;
+        const { anchor, files } = await localAnchor(kind, v);
+        const why = !API_URL ? "document storage is not configured" : apiUnavailable(e) ? "document storage is unreachable" : `document storage refused it: ${explain(e)}`;
+        toast(`${files.length ? "Files not stored on IPFS" : "Details not stored"} (${why}). Only their fingerprint goes on-chain; keep your copies.`, "info");
+        return anchor;
       }
     },
     [address, ensure],
